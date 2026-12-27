@@ -5,9 +5,11 @@ import path from 'node:path';
 import yaml from 'js-yaml';
 
 const SORTS = ['newest', 'oldest', 'title'];
-// type은 목록에서 보이는 모양, view는 글을 열었을 때의 모양이다. 둘 다 page.yaml에 적는다.
+// 목록에서 보이는 모양은 page.yaml의 type이, 글을 열었을 때의 모양은 글 옆 yaml의 view가 정한다.
 const LIST_TYPES = ['about', 'portfolio', 'post'];
 const VIEWS = ['md', 'marp', 'marp-reactive', 'split'];
+// 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
+const BESIDE_KEYS = ['view', 'source', 'link', 'thumbnail', 'image_position', 'summary', 'social'];
 const FOLDERS = {
   about: 'about', 소개: 'about',
   portfolio: 'portfolio', projects: 'portfolio', 포트폴리오: 'portfolio', 프로젝트: 'portfolio',
@@ -62,11 +64,17 @@ function readSection(section, where) {
   if (!section?.source) throw new Error(`${where}: 보여줄 문서나 폴더(source)가 없습니다`);
   if (section.sort && !SORTS.includes(section.sort)) throw new Error(`${where}: 모르는 sort "${section.sort}" (가능한 값: ${SORTS.join(', ')})`);
   if (section.limit !== undefined && !(Number.isInteger(Number(section.limit)) && Number(section.limit) > 0)) throw new Error(`${where}: limit은 1 이상의 정수여야 합니다`);
-  if (Array.isArray(section.source)) throw new Error(`${where}: source를 둘 적으려면 view: split도 적어야 합니다`);
+  if (Array.isArray(section.source)) throw new Error(`${where}: source는 하나만 적어야 합니다. 소스를 나란히 놓는 split은 글 옆의 yaml에 적으세요`);
   const source = cleanSource(section.source);
   const type = section.type !== undefined ? checkType(section.type, LIST_TYPES, where)
     : /\.md$/i.test(source) ? 'about' : folderType(source.split('/')) ?? 'post';
   return { ...section, source, type };
+}
+
+/** page.yaml과 글 옆의 yaml에 적는 사이트 안의 주소. 쓸 수 없는 값이면 null */
+function cleanLink(value) {
+  const link = typeof value === 'string' ? value.normalize('NFC') : '';
+  return link.startsWith('/') && !/[?#\\]|\/\/|(^|\/)\./.test(link) ? link : null;
 }
 
 function makePage({ link, sections, ...page }) {
@@ -75,33 +83,21 @@ function makePage({ link, sections, ...page }) {
     url: slug ? `/${slug.split('/').map(encodeURIComponent).join('/')}/` : '/' };
 }
 
-const isDocument = (source) => /\.md$/i.test(source) && !/^(?:[a-z][a-z\d+.-]*:|\/\/|<)/i.test(source);
-
-/** view를 적은 페이지는 목록이 아니라 글 하나를 여는 페이지다. split은 소스 두 개를 나란히 놓는다. */
-function readView({ view, source, ...page }, where) {
-  checkType(view, VIEWS, where, 'view');
-  if (page.sections || page.type) throw new Error(`${where}: view는 글을 여는 페이지에 적습니다. sections나 type과 함께 쓸 수 없습니다`);
-  const sources = [source ?? []].flat().map((s) => String(s).trim()).map((s) => (isDocument(s) ? cleanSource(s) : s));
-  if (view === 'split' && (sources.length !== 2 || !sources.some(isDocument))) throw new Error(`${where}: split은 source에 [왼쪽, 오른쪽] 두 개를 적고, 하나는 .md여야 합니다`);
-  if (view !== 'split' && (sources.length !== 1 || !isDocument(sources[0]))) throw new Error(`${where}: view가 ${view}이면 source에 .md 파일 하나를 적어야 합니다`);
-  return { ...makePage({ ...page, sections: [] }), view, sources };
-}
-
 function readPages(root) {
   const file = readYaml(root, 'page');
   if (!file) return [];
   const { name, data } = file;
   if (!Array.isArray(data.pages) || !data.pages.length) throw new Error(`${name}: pages에 페이지를 하나 이상 적어야 합니다`);
   const pages = data.pages.map((page, i) => {
-    const link = typeof page?.link === 'string' ? page.link.normalize('NFC') : '';
-    if (!link.startsWith('/') || /[?#\\]|\/\/|(^|\/)\./.test(link)) throw new Error(`${name}: pages의 ${i + 1}번째 link는 /blog/처럼 적어야 합니다`);
+    const link = cleanLink(page?.link);
+    if (!link) throw new Error(`${name}: pages의 ${i + 1}번째 link는 /blog/처럼 적어야 합니다`);
     const where = `${name}: ${link}`;
-    if (page.view !== undefined) return { ...readView({ ...page, link }, where), order: i };
+    if (page.view !== undefined) throw new Error(`${where}: view는 글 옆의 yaml에 적습니다. 예: notation.md 옆의 notation.yaml`);
     if (page.sections !== undefined && !Array.isArray(page.sections)) throw new Error(`${where}의 sections는 목록이어야 합니다`);
     if (page.source && page.sections) throw new Error(`${where}에는 source와 sections 중 하나만 적어야 합니다`);
     const { title, description, nav, link: _, sections, ...single } = page;
-    return { order: i, ...makePage({ link, title, description, nav, sections: (page.sections ? sections : [single])
-      .map((section, n) => readSection(section, page.sections ? `${where}의 ${n + 1}번째 구역` : where)) }) };
+    return makePage({ link, title, description, nav, sections: (page.sections ? sections : [single])
+      .map((section, n) => readSection(section, page.sections ? `${where}의 ${n + 1}번째 구역` : where)) });
   });
   pages.forEach((page, i) => {
     if (pages.findIndex((other) => other.url === page.url) !== i) throw new Error(`${name}: link ${decodeURI(page.url)}가 두 번 나옵니다`);
@@ -109,12 +105,12 @@ function readPages(root) {
   return pages;
 }
 
-function findMarkdown(root, skip, dir = '') {
+function findFiles(root, skip, pattern, dir = '') {
   return readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((entry) => {
     const rel = path.posix.join(dir, entry.name);
     if (/^[._]/.test(entry.name) || entry.name === 'node_modules' || path.resolve(root, rel) === skip) return [];
-    if (entry.isDirectory()) return findMarkdown(root, skip, rel);
-    return entry.isFile() && /\.md$/i.test(entry.name) ? [rel] : [];
+    if (entry.isDirectory()) return findFiles(root, skip, pattern, rel);
+    return entry.isFile() && pattern.test(entry.name) ? [rel] : [];
   });
 }
 
@@ -133,35 +129,80 @@ function gitDates(root) {
   return dates;
 }
 
-function readDocuments(root, files, pages, views, warnings) {
+const isDocument = (source) => /\.md$/i.test(source) && !/^(?:[a-z][a-z\d+.-]*:|\/\/|<)/i.test(source);
+
+/** 글 옆에 같은 이름으로 둔 yaml. 글의 id마다 그 글을 보여주는 방법을 담는다. */
+function readBeside(root, skip, documents, warnings) {
+  const beside = new Map();
+  const ids = new Map(documents.map((file) => [file.normalize('NFC').replace(/\.md$/i, ''), file.normalize('NFC')]));
+  for (const file of findFiles(root, skip, /\.ya?ml$/i).sort()) {
+    if (/^(configure|page)\.ya?ml$/.test(file)) continue;
+    const id = ids.get(file.normalize('NFC').replace(/\.ya?ml$/i, ''));
+    const text = readFileSync(path.join(root, file), 'utf8');
+    if (!id) {
+      // 사이트와 상관없는 yaml일 수 있으니 view를 적은 것만 이름을 잘못 지었다고 본다.
+      if (/^view:/m.test(text)) warnings.push(`${file}: 이름이 같은 .md가 옆에 없어 쓰지 않았습니다`);
+      continue;
+    }
+    const data = parseYaml(text, file);
+    const keys = Object.keys(data);
+    if (!keys.some((key) => BESIDE_KEYS.includes(key))) continue;
+    const unknown = keys.find((key) => !BESIDE_KEYS.includes(key));
+    if (unknown) throw new Error(`${file}: 모르는 설정 "${unknown}" (가능한 값: ${BESIDE_KEYS.join(', ')})`);
+    if (beside.has(id)) throw new Error(`${file}: ${id}의 yaml이 둘입니다. 하나만 남기세요`);
+    if (data.view !== undefined) checkType(data.view, VIEWS, file, 'view');
+    const link = data.link === undefined ? undefined : cleanLink(data.link);
+    if (link === null || link === '/') throw new Error(`${file}: link는 /notation처럼 적어야 합니다`);
+    const resolve = (source) => (source.startsWith('/') ? cleanSource(source) : path.posix.join(path.posix.dirname(id), source.normalize('NFC')));
+    const sources = [data.source ?? []].flat().map((source) => String(source).trim()).map((source) => (isDocument(source) ? resolve(source) : source));
+    if (data.view === 'split') {
+      if (sources.length !== 2 || !sources.includes(id)) throw new Error(`${file}: split은 source에 [왼쪽, 오른쪽] 두 개를 적고, 하나는 ${path.posix.basename(id)}여야 합니다`);
+    } else if (sources.length) throw new Error(`${file}: source는 view가 split일 때만 적습니다`);
+    beside.set(id, { ...data, file, link, sources });
+  }
+  return beside;
+}
+
+function readDocuments(root, files, pages, beside, warnings) {
   const dates = gitDates(root);
   const documents = [];
   // 상세 페이지의 틀은 문서를 모아 둔 페이지를 따르므로 첫 화면은 나중에 본다.
   const sections = [...pages.filter((page) => page.url !== '/'), ...pages.filter((page) => page.url === '/')]
     .flatMap((page) => page.sections).filter((section) => section.source);
+  // split에 함께 놓인 글은 따로 열리지 않고 그 페이지에서 보인다. 자기 yaml이 있으면 따로도 연다.
+  const partOf = new Map();
+  for (const [id, { sources }] of beside) {
+    const other = sources.find((source) => isDocument(source) && source !== id);
+    if (other && !beside.has(other) && !partOf.has(other)) partOf.set(other, id);
+  }
   for (const file of files) {
     const { data, body } = splitFrontMatter(readFileSync(path.join(root, file), 'utf8'), file);
     if (data.draft === true) continue;
     const id = file.normalize('NFC');
-    const linked = sections.filter((section) => inSource(id, section.source));
-    const opened = views.some((view) => view.sources.includes(id));
-    if (REPO_DOCS.test(path.basename(id)) && !opened && !linked.some((s) => s.source === id)) continue;
-    if (pages.length && !linked.length && !opened) {
+    const linked = sections.filter((section) => inSource(partOf.get(id) ?? id, section.source));
+    if (REPO_DOCS.test(path.basename(id)) && !partOf.has(id) && !linked.some((s) => s.source === id)) continue;
+    if (pages.length && !linked.length) {
       warnings.push(`${file}: page.yaml의 어느 source에도 들어 있지 않아 뺐습니다`);
       continue;
     }
     const listType = (linked.find((s) => s.type !== 'about') ?? linked[0])?.type
         ?? folderType(id.split('/').slice(0, -1))
         ?? (FOLDERS[baseName(id).toLowerCase()] === 'about' ? 'about' : 'post');
-    if (data.preview) warnings.push(`${file}: preview는 쓰지 않습니다. page.yaml에 view: split 페이지를 만드세요`);
+    const moved = [...BESIDE_KEYS, 'preview'].filter((key) => data[key] !== undefined && key !== 'source');
+    if (moved.length) warnings.push(`${file}: ${moved.join(', ')}은(는) 글에서 읽지 않습니다. 옆의 ${baseName(id)}.yaml에 적으세요`);
     const named = /^(\d{4}-\d{2}-\d{2})-(.+)$/.exec(baseName(id));
     const date = data.date ? String(data.date).slice(0, 10) : named?.[1] ?? dates.get(id) ?? '';
     if (date && !(/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)))) {
       throw new Error(`${file}: date는 2026-01-31처럼 적어야 합니다`);
     }
-    documents.push({ file, id, view: data.marp === true ? 'marp-reactive' : 'md', listType, data, body, date, name: named?.[2] ?? baseName(id), tags: [data.tags ?? []].flat().map(String) });
+    documents.push({ file, id, partOf: partOf.get(id), beside: beside.get(id) ?? {}, view: beside.get(id)?.view ?? (data.marp === true ? 'marp-reactive' : 'md'), listType, data, body, date, name: named?.[2] ?? baseName(id), tags: [data.tags ?? []].flat().map(String) });
   }
-  return documents.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+  const byId = new Map(documents.map((doc) => [doc.id, doc]));
+  for (const { id, beside: { file, sources = [] } } of documents) {
+    const missing = sources.find((source) => isDocument(source) && !byId.has(source));
+    if (missing) throw new Error(`${file}: ${missing} 문서가 없거나 draft입니다`);
+  }
+  return documents.filter((doc) => !doc.partOf || byId.has(doc.partOf)).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
 }
 
 /** page.yaml에 없는 첫 화면이나, page.yaml이 없는 저장소의 기본 페이지. 타입별로 모든 문서를 보여준다. */
@@ -169,16 +210,11 @@ const defaultPage = (link, types, title) => makePage({ link, title,
   sections: types.map((type) => ({ type, source: '.', all: true, title: title ? '' : DEFAULT_TITLES[type] })) });
 
 export function readSite(root, skip, warnings) {
-  const entries = readPages(root);
-  const pages = entries.filter((page) => !page.view);
-  const documents = readDocuments(root, findMarkdown(root, skip).sort(), pages, entries.filter((page) => page.view), warnings);
-  const views = entries.filter((page) => page.view).filter((page) => {
-    page.documents = page.sources.map((source) => isDocument(source) && documents.find((doc) => doc.id === source));
-    const missing = page.sources.find((source, i) => isDocument(source) && !page.documents[i]);
-    if (missing) warnings.push(`page.yaml: ${decodeURI(page.url)}의 ${missing} 문서가 없어 페이지를 만들지 않았습니다`);
-    return !missing;
-  });
-  const types = LIST_TYPES.filter((type) => documents.some((doc) => doc.listType === type));
+  const pages = readPages(root);
+  const files = findFiles(root, skip, /\.md$/i).sort();
+  const documents = readDocuments(root, files, pages, readBeside(root, skip, files, warnings), warnings);
+  const listed = documents.filter((doc) => !doc.partOf);
+  const types = LIST_TYPES.filter((type) => listed.some((doc) => doc.listType === type));
   if (!pages.length && types.includes('post')) pages.push(defaultPage('/blog/', ['post'], DEFAULT_TITLES.post));
   if (!pages.some((page) => page.url === '/')) pages.push(defaultPage('/', types));
 
@@ -189,7 +225,7 @@ export function readSite(root, skip, warnings) {
       section.id = `${section.type === 'post' ? 'blog' : section.type}${count > 1 ? `-${count}` : ''}`;
       section.title = String(section.title ?? '');
       if (section.type === 'list') continue;
-      section.matched = documents.filter((doc) => inSource(doc.id, section.source)
+      section.matched = listed.filter((doc) => inSource(doc.id, section.source)
         && (!section.all || doc.listType === section.type)
         && (!section.tag || doc.tags.includes(String(section.tag)))
         && ![section.exclude_tag ?? []].flat().some((tag) => doc.tags.includes(String(tag))));
@@ -203,5 +239,5 @@ export function readSite(root, skip, warnings) {
       if (more && section.type !== 'about') section.more = more.url;
     }
   }
-  return { documents, pages, views };
+  return { documents, pages };
 }

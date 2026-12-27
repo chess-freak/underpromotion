@@ -1,0 +1,13 @@
+# split은 소스 두 개를 왼쪽, 오른쪽에 놓는다.
+view: split
+link: /notation
+source: [https://chess-freak.github.io/notation/, notation.md]
+thumbnail: notation.png
+summary: "🌟 바이브 코딩&#10;🎮 상태: 개발 완료"
+social:
+  - title: github
+    info: Code
+    url: https://github.com/chess-freak/notation
+  - title: edge
+    info: App
+    url: https://chess-freak.github.io/notation/

@@ -16,8 +16,8 @@ layout: default
     {% case section.type %}
     {% when 'about' %}
       {% for doc in section.documents %}
-      <div class="about-wrapper{% if doc.data.image_position == "right" %} about-wrapper--image-right{% endif %}">
-        {% if doc.data.thumbnail %}
+      <div class="about-wrapper{% if doc.beside.image_position == "right" %} about-wrapper--image-right{% endif %}">
+        {% if doc.beside.thumbnail %}
         <div class="about-profile-side"><img src="{{ doc.thumbnail }}" alt="{{ doc.title }}" class="profile-img"></div>
         {% endif %}
         <div class="about-text-side">

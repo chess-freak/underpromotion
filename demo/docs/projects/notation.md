@@ -2,15 +2,6 @@
 title: notation
 date: 2025-07-01
 tags: [개인 프로젝트, uml, 바이브 코딩]
-thumbnail: notation.png
-summary: "🌟 바이브 코딩&#10;🎮 상태: 개발 완료"
-social:
-  - title: github
-    info: Code
-    url: https://github.com/chess-freak/notation
-  - title: edge
-    info: App
-    url: https://chess-freak.github.io/notation/
 ---
 
 # 💡 프로젝트 개요

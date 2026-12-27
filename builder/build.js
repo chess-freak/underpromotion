@@ -38,7 +38,7 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
 
   const warnings = [];
   const config = readConfig(root);
-  const { documents, pages, views } = readSite(root, out, warnings);
+  const { documents, pages } = readSite(root, out, warnings);
   if (!documents.length) throw new Error('사이트로 만들 Markdown 문서가 없습니다');
   const byId = new Map(documents.map((doc) => [doc.id, doc]));
 
@@ -47,9 +47,11 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
     const home = pages.find((page) => page.url === '/');
     const list = pages.find((page) => page !== home && lists(page)) ?? home;
     doc.list_url = list.url;
-    const opened = views.find((view) => view.documents.includes(doc));
-    if (opened) doc.url = opened.url;
-    else {
+    if (doc.beside.link) {
+      const slug = doc.beside.link.replace(/^\/+|\/+$/g, '');
+      doc.output = `${slug}/index.html`;
+      doc.url = `/${encodePath(slug)}/`;
+    } else {
       // 목록 페이지의 link 아래에 source 안의 경로를 잇는다. 자동으로 만든 페이지는 정해진 link가 없으니 파일 경로를 쓴다.
       const section = lists(list);
       const inside = !section || section.all || section.source === '.' ? doc.id
@@ -58,8 +60,8 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
       doc.output = path.posix.join(folder, inside).replace(/\.md$/i, '.html');
       doc.url = `/${encodePath(doc.output)}`;
     }
-    if (opened || doc.listType !== 'about') continue;
-    // 소개는 구역 안에 본문이 모두 나오므로 따로 페이지를 만들지 않는다.
+    if (doc.listType !== 'about' || doc.beside.view || doc.beside.link) continue;
+    // 소개는 구역 안에 본문이 모두 나오므로 yaml에서 정하지 않으면 따로 페이지를 만들지 않는다.
     for (const page of pages) {
       const section = page.sections.find((s) => s.type === 'about' && s.documents.includes(doc));
       if (!section) continue;
@@ -68,7 +70,8 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
       break;
     }
   }
-  const articles = documents.filter((doc) => !doc.inline);
+  for (const doc of documents) if (doc.partOf) doc.url = byId.get(doc.partOf).url;
+  const articles = documents.filter((doc) => !doc.inline && !doc.partOf);
   const posts = articles.filter((doc) => doc.listType === 'post');
 
   prepareOutput(out, root);
@@ -106,7 +109,7 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
       return href;
     }
     const trim = (link) => decodeLink(link).replace(/\/$/, '');
-    const page = target.startsWith('/') && [...pages, ...views, ...documents.filter((d) => !d.inline)].find((p) => trim(p.url) === trim(target));
+    const page = target.startsWith('/') && [...pages, ...documents.filter((d) => !d.inline)].find((p) => trim(p.url) === trim(target));
     if (page) return base + page.url + suffix;
     if (target.endsWith('/')) return href;
     const asset = useAsset(target, doc.file);
@@ -152,9 +155,9 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
     const image = tokens.flatMap((t) => t.children ?? []).find((t) => t.type === 'image');
     doc.title = escape(doc.data.title ?? (heading || doc.name));
     doc.excerpt = paragraph < 0 ? '' : plain(tokens[paragraph + 1]);
-    doc.summary = escape(doc.data.summary ?? doc.excerpt.slice(0, 120));
-    const thumbnail = doc.data.thumbnail && String(doc.data.thumbnail);
-    doc.thumbnail = escape(thumbnail ? resolveLink(thumbnail, doc) : image?.attrGet('src') ?? '');
+    doc.summary = escape(doc.beside.summary ?? doc.excerpt.slice(0, 120));
+    const thumbnail = doc.beside.thumbnail && String(doc.beside.thumbnail);
+    doc.thumbnail = escape(thumbnail ? resolveLink(thumbnail, { id: doc.id, file: doc.beside.file }) : image?.attrGet('src') ?? '');
     doc.html = toHtml(tokens);
     Object.assign(doc, { heading, headingTokens, tokens });
   }
@@ -181,32 +184,28 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
     return deck;
   };
   /** split의 한쪽. 문서는 카드나 슬라이드로, 나머지는 그림이나 iframe으로 보여준다. */
-  const makeSide = async (source, doc, title) => {
-    if (doc) return doc.view === 'md' ? { cards: makeCards(doc, title) } : { deck: await makeDeck(doc, doc.view) };
-    const from = { id: 'page.yaml', file: 'page.yaml' };
+  const makeSide = async (source, main) => {
+    const doc = byId.get(source);
+    const { title } = main;
+    if (doc) return doc.data.marp === true ? { deck: await makeDeck(doc, 'marp-reactive') } : { cards: makeCards(doc, title) };
+    const from = { id: main.id, file: main.beside.file };
     if (source.startsWith('<')) return { html: resolveHtml(source, from) };
     const link = escape(resolveLink(source, from));
     return { html: /\.(?:png|jpe?g|gif|webp|svg|avif)$/i.test(source.split(/[?#]/)[0]) ? `<img src="${link}" alt="${title}">`
       : `<iframe class="split-frame" src="${link}" title="${title}" allowfullscreen></iframe>` };
   };
-  const articlePage = async (doc, view) => {
-    const page = { ...doc, social: doc.data.social, content: doc.html, layout: doc.listType === 'portfolio' ? 'portfolio' : 'blog' };
-    return view.startsWith('marp') ? { ...page, deck: await makeDeck(doc, view), layout: 'marp' } : page;
+  const articlePage = async (doc) => {
+    const page = { ...doc, social: doc.beside.social, content: doc.html, layout: doc.listType === 'portfolio' ? 'portfolio' : 'blog' };
+    if (doc.view === 'split') {
+      const [left, right] = [await makeSide(doc.beside.sources[0], doc), await makeSide(doc.beside.sources[1], doc)];
+      return { ...page, left, right, layout: 'split' };
+    }
+    return doc.view.startsWith('marp') ? { ...page, deck: await makeDeck(doc, doc.view), layout: 'marp' } : page;
   };
-  for (const view of views) {
-    const main = view.documents.find(Boolean);
-    view.heading = view.title ? escape(view.title) : main.title;
-    view.page = { ...await articlePage(main, view.view), url: view.url, title: view.heading };
-    if (view.view !== 'split') continue;
-    const [left, right] = await Promise.all(view.sources.map((source, i) => makeSide(source, view.documents[i], view.heading)));
-    Object.assign(view.page, { left, right, layout: 'split' });
-  }
 
   const icon = config.icon ? useAsset(String(config.icon), 'configure.yaml') : null;
   const title = escape(config.title ?? path.basename(root));
-  // 글을 여는 페이지는 목록에서 들어가므로 nav: true일 때만 메뉴에 넣는다.
-  const menu = [...pages.filter((page) => page.url !== '/' && page.nav !== false), ...views.filter((page) => page.nav === true)]
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((page) => ({ name: page.heading ?? escape(page.title ?? page.name), link: page.url }));
+  const menu = pages.filter((page) => page.url !== '/' && page.nav !== false).map((page) => ({ name: escape(page.title ?? page.name), link: page.url }));
   const navigation = [{ name: '홈', link: '/' }, ...menu, { name: '검색', link: '/search/' }];
   const site = {
     title, url: url || null, baseurl: base, time: new Date(),
@@ -258,9 +257,8 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
   }
   write('search/index.html', await render('pages/search.html', { url: '/search/', title: '검색' }));
   write('404.html', await render('pages/404.html', { url: '/404.html', title: '404' }));
-  for (const { output, page } of views) write(output, await render(`layouts/${page.layout}.html`, page, page.content));
-  for (const doc of articles.filter((doc) => doc.output)) {
-    const page = await articlePage(doc, doc.view);
+  for (const doc of articles) {
+    const page = await articlePage(doc);
     write(doc.output, await render(`layouts/${page.layout}.html`, page, page.content));
   }
 
@@ -275,7 +273,7 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
   if (url) {
     const absolute = (link) => url + base + link;
     write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${
-      [...new Set([...pages, ...views, ...articles].map((d) => d.url))].map((l) => `<url><loc>${absolute(l)}</loc></url>`).join('\n')}\n</urlset>\n`);
+      [...pages, ...articles].map((d) => d.url).map((l) => `<url><loc>${absolute(l)}</loc></url>`).join('\n')}\n</urlset>\n`);
     const time = (doc) => `${doc?.date || site.time.toISOString().slice(0, 10)}T00:00:00Z`;
     write('feed.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom">\n<title type="html">${escapeXml(title)}</title><id>${absolute('/')}</id><link href="${absolute('/')}"/><link rel="self" href="${absolute('/feed.xml')}"/><updated>${time(posts[0])}</updated><author><name>${site.meta_author || title}</name></author>\n${
       posts.slice(0, 20).map((d) => `<entry><title type="html">${escapeXml(d.title)}</title><id>${absolute(d.url)}</id><link href="${absolute(d.url)}"/><updated>${time(d)}</updated><summary type="html">${escapeXml(d.summary)}</summary></entry>`).join('\n')}\n</feed>\n`);

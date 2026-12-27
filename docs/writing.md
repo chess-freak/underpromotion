@@ -11,15 +11,46 @@
 title: 프로젝트 이름              # 없으면 첫 번째 # 제목
 date: 2026-01-31                 # 없으면 파일 이름의 날짜, 그다음 처음 커밋된 날
 tags: [개인 프로젝트, 게임]
-thumbnail: thumb.png             # 문서 기준 경로. 없으면 본문의 첫 그림
-summary: 한 줄 소개
 marp: true                       # Marp 문서
-social:
-  - { title: github, info: Code, url: https://github.com/owner/project }
+draft: true                      # 사이트에 넣지 않는다
 ---
 ```
 
-글의 주소와 여는 모양은 글이 아니라 [page.yaml](page.md)에 적습니다.
+## 글 옆의 yaml
+
+글을 보여주는 방법을 바꾸고 싶을 때만, 글 옆에 이름이 같은 yaml을 둡니다. 없어도 글은 그대로 나옵니다.
+
+```
+docs/projects/
+├ chess.md
+├ notation.md
+├ notation.yaml       notation.md를 보여주는 방법
+└ notation.png
+```
+
+```yaml
+# notation.yaml. 모두 선택이고, 경로는 이 파일이 있는 폴더에서 본 것이다
+view: split                      # 여는 모양. 아래 표
+source: [https://example.com/, notation.md]   # view가 split일 때만. [왼쪽, 오른쪽]
+link: /notation                  # 글의 주소. 없으면 목록 페이지의 link를 따른다
+thumbnail: notation.png          # 없으면 본문의 첫 그림
+summary: 한 줄 소개               # 없으면 본문의 첫 문단
+social:                          # 글 아래의 버튼
+  - { title: github, info: Code, url: https://github.com/owner/project }
+```
+
+소개(`about`)에 쓰는 글은 `thumbnail`을 적을 때만 사진이 나오고, `image_position: right`를 적으면 사진이 오른쪽에 놓입니다.
+
+| `view` | 모양 |
+| --- | --- |
+| `md` | 보통 글 |
+| `marp` | [Marp](https://marp.app/) 슬라이드. `theme`, `size`, `paginate`, `![bg]` 등을 그대로 쓴다. 화면 폭에 맞춰 통째로 커지고 작아지며, 한 장을 넘친 내용은 잘린다 |
+| `marp-reactive` | Marp 테마와 배경을 쓰는 반응형 슬라이드. 좁은 화면에서도 글자 크기를 지키며 줄이 바뀌고, 내용이 길면 장이 늘어난다. 좌우로 나눈 배경은 위아래로 놓인다 |
+| `split` | 소스 두 개를 나란히 놓는다. 좁은 화면에서는 오른쪽이 위로 온다 |
+
+`view`를 적지 않으면 `marp: true`인 글은 `marp-reactive`, 나머지는 `md`입니다.
+
+`split`의 소스에는 `.md`, 웹 주소, 그림, PDF, `<iframe>`을 적을 수 있고 하나는 이 글이어야 합니다. `.md`는 `---`마다 카드로 나뉘고 각 장의 첫 제목이 카드 제목이 됩니다. `marp: true`가 있으면 슬라이드로 보입니다. 함께 놓은 다른 `.md`는 목록에 따로 나오지 않습니다. 따로도 열고 싶으면 그 글에도 yaml을 둡니다.
 
 ## 링크와 그림
 

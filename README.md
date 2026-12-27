@@ -33,14 +33,16 @@ npx github:chess-freak/underpromotion build --out _site
 
 ## 구조
 
-Markdown은 모두 소스입니다. 글에는 Markdown만 있으면 되고, 사이트 정보는 `configure.yaml`, 페이지 구성은 `page.yaml`에 적습니다. 둘 다 선택이고, 전체 예시는 [demo/](demo/)에 있습니다.
+Markdown은 모두 소스입니다. 글에는 Markdown만 있으면 되고, 사이트 정보는 `configure.yaml`, 페이지 구성은 `page.yaml`에 적습니다. 모두 선택이고, 전체 예시는 [demo/](demo/)에 있습니다.
 
 ```
 configure.yaml        사이트 이름, 이메일, 색, CSS
-page.yaml             페이지마다 링크, 소스, 보여줄 모양
+page.yaml             페이지마다 링크, 소스, 목록의 모양
 docs/                 소스. 폴더 이름과 구조는 자유
 ├ 소개.md
 ├ projects/
+│ ├ notation.md
+│ └ notation.yaml     선택. 이 글의 여는 모양, 주소, 썸네일, 버튼
 └ blog/
 ```
 
@@ -57,8 +59,8 @@ pages:
 
 ## 더 알아보기
 
-- [글 쓰기](docs/writing.md): 글 맨 위의 설정, 링크와 그림, 장 나누기
-- [페이지 구성](docs/page.md): `page.yaml`의 목록과 글 페이지, Marp, 나란히 보기, 글의 주소
+- [글 쓰기](docs/writing.md): 글 맨 위의 설정, 글 옆의 yaml(썸네일, 버튼, Marp, 나란히 보기), 링크와 그림
+- [페이지 구성](docs/page.md): `page.yaml`의 목록, 글의 주소
 - [사이트 정보와 모양](docs/configure.md): `configure.yaml`, CSS 바꾸기
 - [원칙](docs/principles.md): 설정과 기능을 정하는 기준
 - [빌더 개발](docs/development.md): 테스트, 폴더 구조, 배포

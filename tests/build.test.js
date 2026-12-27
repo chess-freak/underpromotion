@@ -72,37 +72,52 @@ test('잘못 적은 page.yaml을 알려준다', async (t) => {
   assert.match(s.warnings.join(), /빈 곳/);
 });
 
-test('글의 주소는 목록 페이지의 link를 따르고, view 페이지는 그 link를 쓴다', async (t) => {
+test('글의 주소는 목록 페이지의 link를 따르고, 옆의 yaml이 바꿀 수 있다', async (t) => {
   const s = await site(t, {
     'page.yaml': `pages:
   - {link: /, sections: [{source: docs/works, type: portfolio}, {source: docs/blog, type: post}, {source: docs/one.md, type: post}]}
   - {link: /log/, source: docs/blog, type: post}
-  - {link: /가 나, source: docs/works/a.md, view: md, title: 새 제목, nav: true}
 `,
-    'docs/works/a.md': '# A\n\n[b](b.md) [c](/log/2026/c.html)', 'docs/works/b.md': '# B\n\n[a](a.md#x) [a](/가%20나)',
+    'docs/works/a.yaml': 'link: /가 나', 'docs/works/a.md': '# A\n\n[b](b.md) [c](/log/2026/c.html)', 'docs/works/b.md': '# B\n\n[a](a.md#x) [a](/가%20나)',
     'docs/blog/2026/c.md': '# C', 'docs/one.md': '# One',
   }, { url: 'https://example.com', base: '/repo' });
   for (const file of ['가 나/index.html', 'b.html', 'log/2026/c.html', 'one.html']) assert.ok(s.has(file), file);
   assert.equal(s.has('a.html'), false);
   assert.equal(s.read('b.html').match(/<a href="\/repo\/%EA%B0%80%20%EB%82%98\/(#x)?">a/g).length, 2);
-  assert.match(s.read('가 나/index.html'), /<h1>새 제목<\/h1>[\s\S]*href="\/repo\/b\.html"[\s\S]*href="\/repo\/log\/2026\/c\.html"/);
+  assert.match(s.read('가 나/index.html'), /<h1>A<\/h1>[\s\S]*href="\/repo\/b\.html"[\s\S]*href="\/repo\/log\/2026\/c\.html"/);
   assert.match(s.read('index.html'), /href="\/repo\/%EA%B0%80%20%EB%82%98\/" title/);
-  assert.match(s.read('log/index.html'), /nav-link-modern[^>]*>\s*새 제목/);
   assert.equal(s.read('sitemap.xml').match(/%EA%B0%80/g).length, 1);
 });
 
-test('잘못 적은 view 페이지를 알려준다', async (t) => {
-  const wrong = (page, message) => assert.rejects(site(t, { 'page.yaml': `pages:\n  - {link: /x, ${page}}`, 'a.md': '# A' }), message);
-  await wrong('view: slide, source: a.md', /모르는 view "slide"/);
-  await wrong('view: split, source: a.md', /두 개/);
-  await wrong('view: split, source: [a.png, b.png]', /\.md여야/);
-  await wrong('view: marp, source: [a.md, a.md]', /하나를/);
-  await wrong('view: md, source: a.md, type: post', /함께 쓸 수 없습니다/);
-  await wrong('source: [a.md, a.md]', /view: split/);
-  const s = await site(t, { 'page.yaml': 'pages:\n  - {link: /x, view: md, source: none.md}', 'a.md': '# A' });
-  assert.match(s.warnings.join(), /none\.md/);
-  assert.equal(s.has('x/index.html'), false);
-  assert.ok(s.has('a.html'));
+test('글 옆의 yaml이 카드와 버튼을 정하고, 없으면 본문에서 가져온다', async (t) => {
+  const s = await site(t, {
+    'projects/a.md': '# A\n\n첫 문단\n\n![](body.png)', 'projects/a.yaml': 'thumbnail: ../img/t.png\nsummary: 한 줄 & 소개\nsocial: [{title: github, info: Code, url: "https://example.com/a"}]',
+    'projects/b.md': '# B\n\n둘째 문단\n\n![](body.png)', 'projects/body.png': 'b', 'img/t.png': 't',
+    '소개.md': '안녕', '소개.yaml': 'thumbnail: img/t.png\nimage_position: right',
+    'projects/openapi.yaml': 'openapi: 3', 'projects/b.yml': 'version: 1',
+  });
+  const home = s.read('index.html');
+  assert.match(home, /title="한 줄 &amp; 소개"[\s\S]*src="\/img\/t\.png"/);
+  assert.match(home, /title="둘째 문단"[\s\S]*src="\/projects\/body\.png"/);
+  assert.match(home, /about-wrapper--image-right[\s\S]*about-profile-side"><img src="\/img\/t\.png"/);
+  assert.match(s.read('projects/a.html'), /href="https:\/\/example\.com\/a"/);
+  assert.equal(s.has('소개.html'), false);
+  assert.deepEqual(s.warnings, []);
+});
+
+test('잘못 적은 글 옆의 yaml을 알려준다', async (t) => {
+  const wrong = (yaml, message) => assert.rejects(site(t, { 'a.yaml': yaml, 'a.md': '# A', 'c.md': '# C' }), message);
+  await wrong('view: slide', /a\.yaml: 모르는 view "slide"/);
+  await wrong('view: split\nsource: a.md', /두 개/);
+  await wrong('view: split\nsource: [c.md, b.png]', /하나는 a\.md여야/);
+  await wrong('view: split\nsource: [a.md, none.md]', /none\.md 문서가 없거나/);
+  await wrong('view: marp\nsource: a.md', /split일 때만/);
+  await wrong('view: md\nthumnail: a.png', /모르는 설정 "thumnail"/);
+  await wrong('link: ../x', /link는/);
+  await assert.rejects(site(t, { 'a.md': '', 'a.yaml': 'link: /x', 'b.md': '', 'b.yaml': 'link: /x/' }), /둘 이상/);
+  await assert.rejects(site(t, { 'a.md': '', 'page.yaml': 'pages: [{link: /x, view: md, source: a.md}]' }), /글 옆의 yaml/);
+  const s = await site(t, { 'a.md': '---\nsummary: x\n---\n# A', 'b.yaml': 'view: md' });
+  assert.match(s.warnings.join(), /b\.yaml: 이름이 같은[\s\S]*a\.md: summary/);
 });
 
 test('링크와 그림에 base를 붙이고 가리킨 파일만 복사한다', async (t) => {
@@ -125,12 +140,12 @@ test('split은 소스 두 개를 왼쪽과 오른쪽에 놓는다', async (t) =>
   const s = await site(t, {
     'page.yaml': `pages:
   - {link: /, source: projects, type: portfolio}
-  - {link: /app, view: split, source: [https://example.com/, projects/a.md]}
-  - {link: /talk, view: split, source: [projects/deck.md, projects/note.md]}
-  - {link: /pic, view: split, source: [projects/pic.md, projects/p.png]}
 `,
+    'projects/a.yaml': 'view: split\nlink: /app\nsource: [https://example.com/, a.md]',
+    'projects/deck.yaml': 'view: split\nlink: /talk\nsource: [deck.md, ../notes/note.md]',
+    'projects/pic.yaml': 'view: split\nlink: /pic\nsource: [pic.md, p.png]',
     'projects/a.md': '---\ntitle: 앱\n---\n# 개요 & 소개\n\n본문\n\n---\n\n제목 없는 장\n\n> 인용\n>\n> ---\n>\n> 안쪽 줄',
-    'projects/deck.md': '---\nmarp: true\n---\n# 발표', 'projects/note.md': '# 노트\n\n말할 것', 'projects/pic.md': '# 그림', 'projects/p.png': 'p',
+    'projects/deck.md': '---\nmarp: true\n---\n# 발표', 'notes/note.md': '# 노트\n\n말할 것', 'projects/pic.md': '# 그림\n\n[노트](../notes/note.md)', 'projects/p.png': 'p',
   }, { base: '/repo' });
   const app = s.read('app/index.html');
   assert.match(app, /portfolio-right-content[\s\S]*splide[\s\S]*portfolio-left-preview[^>]*>[\s\S]*<iframe class="split-frame" src="https:\/\/example\.com\/"/);
@@ -141,14 +156,17 @@ test('split은 소스 두 개를 왼쪽과 오른쪽에 놓는다', async (t) =>
   assert.match(talk, /<h1[^>]*>발표<\/h1>[\s\S]*<h2>노트<\/h2>[\s\S]*portfolio-left-preview[\s\S]*class="slide"/);
   assert.match(s.read('pic/index.html'), /<img src="\/repo\/projects\/p\.png"/);
   assert.ok(s.has('projects/p.png'));
-  // 카드와 노트 모두 나란히 보는 페이지로 간다.
-  assert.equal(s.read('index.html').match(/href="\/repo\/talk\/"/g).length, 2);
+  // 함께 놓인 노트는 따로 카드가 되지 않고, 노트로 가는 링크는 그 페이지로 간다.
+  assert.equal(s.read('index.html').match(/href="\/repo\/talk\/"/g).length, 1);
+  assert.match(s.read('pic/index.html'), /<a href="\/repo\/talk\/">노트/);
+  assert.equal(s.has('note.html'), false);
   assert.deepEqual(s.warnings, []);
 });
 
 test('marp는 Marp 엔진으로 그리고 그림 경로를 고친다', async (t) => {
   const s = await site(t, {
-    'page.yaml': 'pages:\n  - {link: /blog/, source: blog}\n  - {link: /deck, source: blog/a.md, view: marp}',
+    'page.yaml': 'pages:\n  - {link: /blog/, source: blog}',
+    'blog/a.yaml': 'view: marp\nlink: /deck',
     'blog/a.md': '---\nmarp: true\nsize: 4:3\n---\n# 표지\n\n![](a.png)\n\n---\n\n![bg](b.png)\n\n[글](c.md)', 'blog/a.png': 'a', 'blog/b.png': 'b', 'blog/c.md': '# C',
   }, { base: '/repo' });
   const page = s.read('deck/index.html');
