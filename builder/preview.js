@@ -36,6 +36,9 @@ export async function preview({ root = '.', port = 4000 }) {
     let name;
     try { name = decodeURIComponent(request.url.split('?')[0]); } catch { name = '/404.html'; }
     let file = path.join(out, name.endsWith('/') ? `${name}index.html` : name);
+    if (!name.endsWith('/') && file.startsWith(out + path.sep) && existsSync(path.join(file, 'index.html'))) {
+      return response.writeHead(301, { location: `${encodeURI(name)}/` }).end();
+    }
     let status = 200;
     if (!file.startsWith(out + path.sep) || !existsSync(file) || !statSync(file).isFile()) {
       status = 404;

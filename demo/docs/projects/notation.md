@@ -1,9 +1,7 @@
 ---
-type: split-preview
 title: notation
 date: 2025-07-01
 tags: [개인 프로젝트, uml, 바이브 코딩]
-preview: '<iframe frameborder="0" src="https://chess-freak.github.io/notation/" allowfullscreen="" style="aspect-ratio: 0.6"></iframe>'
 thumbnail: notation.png
 summary: "🌟 바이브 코딩&#10;🎮 상태: 개발 완료"
 social:

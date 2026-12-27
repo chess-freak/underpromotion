@@ -47,8 +47,8 @@ test('page.yaml의 링크마다 source의 문서를 type대로 보여준다', as
   assert.ok(rest.includes('다라') && !rest.includes('가나'));
   assert.match(s.read('게임 모음/index.html'), /<h1[^>]*>모음<\/h1>[\s\S]*모두 모았다[\s\S]*blog-post-item[\s\S]*가나[\s\S]*다라[\s\S]*마바/);
   // 상세 페이지는 첫 화면의 카드가 아니라 글을 모아 둔 페이지의 type을 따른다.
-  assert.match(s.read('works/a.html'), /blog-post-content[\s\S]*href="\/repo\/%EA[^"]*\/">목록<[\s\S]*목록으로/);
-  assert.ok(s.has('works/c.html'));
+  assert.match(s.read('게임 모음/a.html'), /blog-post-content[\s\S]*href="\/repo\/%EA[^"]*\/">목록<[\s\S]*목록으로/);
+  assert.ok(s.has('게임 모음/c.html'));
   assert.equal(s.has('memo.html'), false);
   assert.equal(s.has('blog/index.html'), false);
   assert.match(s.warnings.join(), /memo\.md/);
@@ -56,7 +56,7 @@ test('page.yaml의 링크마다 source의 문서를 type대로 보여준다', as
 
 test('page.yaml의 type이 폴더 이름보다 앞서고, 첫 화면을 빼면 자동으로 만든다', async (t) => {
   const s = await site(t, { 'page.yaml': 'pages:\n  - {link: /log/, source: blog, type: portfolio}', 'blog/a.md': '# A' });
-  assert.match(s.read('blog/a.html'), /portfolio-body/);
+  assert.match(s.read('log/a.html'), /portfolio-body/);
   assert.match(s.read('log/index.html'), /portfolio-flex-row/);
   assert.match(s.read('index.html'), /<section id="portfolio"/);
 });
@@ -70,6 +70,39 @@ test('잘못 적은 page.yaml을 알려준다', async (t) => {
   await wrong('  - {link: /x, source: a.md}\n  - {link: /x/, source: a.md}', /두 번/);
   const s = await site(t, { 'page.yaml': 'pages:\n  - {link: /, sections: [{title: 빈 곳, source: 없음}, {source: a.md}]}', 'a.md': '# A' });
   assert.match(s.warnings.join(), /빈 곳/);
+});
+
+test('글의 주소는 목록 페이지의 link를 따르고, view 페이지는 그 link를 쓴다', async (t) => {
+  const s = await site(t, {
+    'page.yaml': `pages:
+  - {link: /, sections: [{source: docs/works, type: portfolio}, {source: docs/blog, type: post}, {source: docs/one.md, type: post}]}
+  - {link: /log/, source: docs/blog, type: post}
+  - {link: /가 나, source: docs/works/a.md, view: md, title: 새 제목, nav: true}
+`,
+    'docs/works/a.md': '# A\n\n[b](b.md) [c](/log/2026/c.html)', 'docs/works/b.md': '# B\n\n[a](a.md#x) [a](/가%20나)',
+    'docs/blog/2026/c.md': '# C', 'docs/one.md': '# One',
+  }, { url: 'https://example.com', base: '/repo' });
+  for (const file of ['가 나/index.html', 'b.html', 'log/2026/c.html', 'one.html']) assert.ok(s.has(file), file);
+  assert.equal(s.has('a.html'), false);
+  assert.equal(s.read('b.html').match(/<a href="\/repo\/%EA%B0%80%20%EB%82%98\/(#x)?">a/g).length, 2);
+  assert.match(s.read('가 나/index.html'), /<h1>새 제목<\/h1>[\s\S]*href="\/repo\/b\.html"[\s\S]*href="\/repo\/log\/2026\/c\.html"/);
+  assert.match(s.read('index.html'), /href="\/repo\/%EA%B0%80%20%EB%82%98\/" title/);
+  assert.match(s.read('log/index.html'), /nav-link-modern[^>]*>\s*새 제목/);
+  assert.equal(s.read('sitemap.xml').match(/%EA%B0%80/g).length, 1);
+});
+
+test('잘못 적은 view 페이지를 알려준다', async (t) => {
+  const wrong = (page, message) => assert.rejects(site(t, { 'page.yaml': `pages:\n  - {link: /x, ${page}}`, 'a.md': '# A' }), message);
+  await wrong('view: slide, source: a.md', /모르는 view "slide"/);
+  await wrong('view: split, source: a.md', /두 개/);
+  await wrong('view: split, source: [a.png, b.png]', /\.md여야/);
+  await wrong('view: marp, source: [a.md, a.md]', /하나를/);
+  await wrong('view: md, source: a.md, type: post', /함께 쓸 수 없습니다/);
+  await wrong('source: [a.md, a.md]', /view: split/);
+  const s = await site(t, { 'page.yaml': 'pages:\n  - {link: /x, view: md, source: none.md}', 'a.md': '# A' });
+  assert.match(s.warnings.join(), /none\.md/);
+  assert.equal(s.has('x/index.html'), false);
+  assert.ok(s.has('a.html'));
 });
 
 test('링크와 그림에 base를 붙이고 가리킨 파일만 복사한다', async (t) => {
@@ -88,22 +121,37 @@ test('링크와 그림에 base를 붙이고 가리킨 파일만 복사한다', a
   assert.match(s.read('index.html'), /href="\/repo\/projects\/%ED/);
 });
 
-test('split-preview는 미리보기 옆에 ---로 나눈 카드를 보여준다', async (t) => {
-  const s = await site(t, { 'projects/a.md': '---\ntype: split-preview\ntitle: 앱\npreview: https://example.com/\n---\n# 개요 & 소개\n\n본문\n\n---\n\n제목 없는 장\n\n> 인용\n>\n> ---\n>\n> 안쪽 줄' });
-  const page = s.read('projects/a.html');
-  assert.match(page, /<iframe src="https:\/\/example\.com\/"/);
-  assert.equal(page.match(/class="splide__slide"/g).length, 2);
-  assert.match(page, /<h1[^>]*>앱<\/h1>[\s\S]*<h2>개요 &amp; 소개<\/h2>/);
-  assert.match(page, /<hr>/);
-  await assert.rejects(site(t, { 'a.md': '---\ntype: split-preview\n---\n' }), /preview에/);
-  await assert.rejects(site(t, { 'a.md': '---\ntype: slide\n---\n' }), /모르는 type "slide"/);
+test('split은 소스 두 개를 왼쪽과 오른쪽에 놓는다', async (t) => {
+  const s = await site(t, {
+    'page.yaml': `pages:
+  - {link: /, source: projects, type: portfolio}
+  - {link: /app, view: split, source: [https://example.com/, projects/a.md]}
+  - {link: /talk, view: split, source: [projects/deck.md, projects/note.md]}
+  - {link: /pic, view: split, source: [projects/pic.md, projects/p.png]}
+`,
+    'projects/a.md': '---\ntitle: 앱\n---\n# 개요 & 소개\n\n본문\n\n---\n\n제목 없는 장\n\n> 인용\n>\n> ---\n>\n> 안쪽 줄',
+    'projects/deck.md': '---\nmarp: true\n---\n# 발표', 'projects/note.md': '# 노트\n\n말할 것', 'projects/pic.md': '# 그림', 'projects/p.png': 'p',
+  }, { base: '/repo' });
+  const app = s.read('app/index.html');
+  assert.match(app, /portfolio-right-content[\s\S]*splide[\s\S]*portfolio-left-preview[^>]*>[\s\S]*<iframe class="split-frame" src="https:\/\/example\.com\/"/);
+  assert.equal(app.match(/class="splide__slide"/g).length, 2);
+  assert.match(app, /<h1[^>]*>앱<\/h1>[\s\S]*<h2>개요 &amp; 소개<\/h2>/);
+  assert.match(app, /<hr>/);
+  const talk = s.read('talk/index.html');
+  assert.match(talk, /<h1[^>]*>발표<\/h1>[\s\S]*<h2>노트<\/h2>[\s\S]*portfolio-left-preview[\s\S]*class="slide"/);
+  assert.match(s.read('pic/index.html'), /<img src="\/repo\/projects\/p\.png"/);
+  assert.ok(s.has('projects/p.png'));
+  // 카드와 노트 모두 나란히 보는 페이지로 간다.
+  assert.equal(s.read('index.html').match(/href="\/repo\/talk\/"/g).length, 2);
+  assert.deepEqual(s.warnings, []);
 });
 
 test('marp는 Marp 엔진으로 그리고 그림 경로를 고친다', async (t) => {
   const s = await site(t, {
-    'blog/a.md': '---\ntype: marp\nsize: 4:3\n---\n# 표지\n\n![](a.png)\n\n---\n\n![bg](b.png)\n\n[글](c.md)', 'blog/a.png': 'a', 'blog/b.png': 'b', 'blog/c.md': '# C',
+    'page.yaml': 'pages:\n  - {link: /blog/, source: blog}\n  - {link: /deck, source: blog/a.md, view: marp}',
+    'blog/a.md': '---\nmarp: true\nsize: 4:3\n---\n# 표지\n\n![](a.png)\n\n---\n\n![bg](b.png)\n\n[글](c.md)', 'blog/a.png': 'a', 'blog/b.png': 'b', 'blog/c.md': '# C',
   }, { base: '/repo' });
-  const page = s.read('blog/a.html');
+  const page = s.read('deck/index.html');
   assert.equal(page.match(/<svg data-marpit-svg/g).length, 2);
   assert.match(page, /viewBox="0 0 960 720"/);
   assert.match(page, /src="\/repo\/blog\/a\.png"/);
@@ -115,7 +163,7 @@ test('marp는 Marp 엔진으로 그리고 그림 경로를 고친다', async (t)
 
 test('marp-reactive는 테마와 배경을 두고 SVG 틀만 없앤다', async (t) => {
   const s = await site(t, {
-    'a.md': '---\ntype: marp-reactive\ntheme: gaia\n---\n# 표지\n\n<svg viewBox="0 0 1 1"><path d="M0 0"/></svg>\n\n---\n\n![bg right:40%](b.png)\n\n본문\n\n```js\nx\n```', 'b.png': 'b',
+    'a.md': '---\nmarp: true\ntheme: gaia\n---\n# 표지\n\n<svg viewBox="0 0 1 1"><path d="M0 0"/></svg>\n\n---\n\n![bg right:40%](b.png)\n\n본문\n\n```js\nx\n```', 'b.png': 'b',
   });
   const page = s.read('a.html');
   assert.equal(page.match(/<div class="slide">/g).length, 2);

@@ -31,3 +31,8 @@ pages:
     description: 작업 중 떠오른 생각과 배운 것들을 주제에 구애받지 않고 정리합니다.
     source: docs/blog
     type: post
+
+  # view를 적으면 글 하나를 여는 페이지다. split은 소스 두 개를 왼쪽, 오른쪽에 놓는다.
+  - link: /notation
+    view: split
+    source: [https://chess-freak.github.io/notation/, docs/projects/notation.md]

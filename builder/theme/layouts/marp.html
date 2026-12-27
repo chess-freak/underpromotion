@@ -13,48 +13,9 @@ layout: default
       </ul>
       <h1 class="display-4">{{ page.title }}</h1>
     </div>
-    <div class="deck" id="deck" tabindex="0" aria-label="슬라이드">
-      <div class="deck-slides" id="deck-slides">
-        <template shadowrootmode="open">
-          <style>{{ page.deck.css }}</style>
-          {{ page.deck.html }}
-        </template>
-      </div>
-      <div class="deck-controls" id="deck-controls" hidden>
-        <button type="button" data-step="-1" aria-label="이전 장"><i class="fa-solid fa-chevron-left"></i></button>
-        <span id="deck-count" aria-live="polite"></span>
-        <button type="button" data-step="1" aria-label="다음 장"><i class="fa-solid fa-chevron-right"></i></button>
-        <button type="button" id="deck-full" aria-label="전체 화면"><i class="fa-solid fa-expand"></i></button>
-      </div>
-    </div>
+    {% include deck.html deck=page.deck %}
   </div>
   {% include page_links.html %}
 </section>
 
-<script src="{{ '/js/marp.js' | relative_url }}"></script>
-<script>
-  // 스크립트가 꺼져 있으면 모든 장이 차례로 보인다.
-  (() => {
-    const deck = document.getElementById('deck');
-    const root = document.getElementById('deck-slides').shadowRoot;
-    if (!root) return;
-    window.marpBrowser?.(root);
-    const slides = [...root.querySelectorAll('.marpit > :is(svg, .slide)')];
-    let current = 0;
-    const show = (index) => {
-      current = Math.max(0, Math.min(slides.length - 1, index));
-      slides.forEach((slide, i) => slide.toggleAttribute('hidden', i !== current));
-      document.getElementById('deck-count').textContent = `${current + 1} / ${slides.length}`;
-    };
-    deck.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () => show(current + Number(button.dataset.step))));
-    deck.addEventListener('keydown', (event) => {
-      const step = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[event.key];
-      if (step) { event.preventDefault(); show(current + step); }
-    });
-    const full = document.getElementById('deck-full');
-    if (deck.requestFullscreen) full.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : deck.requestFullscreen()));
-    else full.hidden = true;
-    document.getElementById('deck-controls').hidden = false;
-    show(0);
-  })();
-</script>
+{% include deck_script.html %}
