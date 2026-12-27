@@ -1,6 +1,5 @@
 ---
-title: chess-freak
-image: portfolio/chess-freak.png
+thumbnail: chess-freak.png
 ---
 
 1. 열심히 하면 강퇴

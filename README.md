@@ -1,68 +1,98 @@
-Underpromotion Theme
-=========================
+# Underpromotion
 
-개발자를 위한 Jekyll 기반의 포트폴리오 블로그 테마입니다.
-**Soft UI / Glassmorphism** 스타일의 현대적인 디자인과 프로젝트 전시에 최적화된 기능을 제공합니다.
+Markdown 문서만 있는 저장소를 포트폴리오와 블로그 사이트로 만드는 npm 패키지와 GitHub Action입니다. 사용하는 저장소에는 문서와 짧은 워크플로 하나만 둡니다.
 
-## ✨ 주요 특징
-- **Modern UI**: 유리 질감(Glassmorphism)과 부드러운 애니메이션이 적용된 세련된 디자인.
-- **데이터 기반 그리드**: `_posts`에 작성된 프로젝트를 태그별로 자동 분류하여 메인 화면에 표시.
-- **다양한 프리뷰 지원**: 이미지 썸네일뿐만 아니라 iframe(itch.io, 동영상 등)을 통한 프로젝트 미리보기 지원.
-- **반응형 디자인**: 모바일과 데스크탑 환경 모두에 최적화된 레이아웃.
+## 사이트 붙이기
 
-## 🚀 시작하기
-### 필수 요구 사항
-- Ruby 3.2.2 이상
-- Bundler & Jekyll
+1. 문서 저장소에 `.github/workflows/site.yml`을 추가합니다.
 
-### Bundler 오류가 날 때
-`bundler ~> 2.0` 제약 때문에 최신 Bundler(예: 4.x)에서 설치가 막히면, 이 저장소는 Bundler 2.x 이상에서 동작하도록 설정되어 있습니다. 그래도 로컬 환경이 꼬여 있다면 아래처럼 실행하면 됩니다.
+   ```yaml
+   name: 사이트
+   on:
+     push: { branches: [main] }
+     workflow_dispatch:
+   permissions: { contents: read, pages: write, id-token: write }
+   jobs:
+     site:
+       uses: chess-freak/underpromotion/.github/workflows/build.yml@main
+   ```
+
+2. 저장소 Settings → Pages에서 Source를 **GitHub Actions**로 바꿉니다.
+3. Markdown을 push합니다.
+
+문서가 하위 폴더에 있으면 `with: { docs_dir: 폴더 }`를 추가합니다.
+
+## 내 컴퓨터에서 보기
+
+Node.js 22 이상이 필요합니다. 문서 폴더에서 실행하면 저장할 때마다 새로고침됩니다.
 
 ```bash
-gem install bundler -v 2.7.2
-bundle _2.7.2_ install
+npx github:chess-freak/underpromotion preview
+npx github:chess-freak/underpromotion build --out _site
 ```
 
-### 설치 및 실행
-1. 저장소를 클론합니다.
-2. 의존성 라이브러리를 설치합니다:
-   ```bash
-   bundle install
-   ```
-3. 로컬 서버를 실행합니다:
-   ```bash
-   bundle exec jekyll serve
-   ```
-4. 브라우저에서 `http://localhost:4000`에 접속합니다.
+## 타깃
 
-## 📝 콘텐츠 관리
-### 프로젝트 추가하기
-`_posts` 디렉토리에 새로운 마크다운(`.md`) 파일을 생성합니다. 파일 이름은 `YYYY-MM-DD-title.md` 형식을 권장합니다.
+| target | 보이는 모습 | 자동으로 정해지는 폴더 |
+| --- | --- | --- |
+| `about` | 첫 화면의 소개 | `about`, `소개`(파일 이름도 가능) |
+| `portfolio` | 썸네일 카드와 상세 페이지 | `portfolio`, `projects`, `포트폴리오`, `프로젝트` |
+| `post` | 블로그 목록과 글 | `post`, `posts`, `blog`, `블로그`, `글` |
 
-**작성 예시 (Front-matter):**
+문서에 적은 `target`, `configure.yaml`의 `source`, 폴더 이름 순으로 정합니다. 모두 없으면 `post`가 됩니다. 단, `configure.yaml`에 `sections`를 적었다면 사이트에서 빠지고 빌드할 때 알려줍니다. `README.md` 같은 저장소 안내 문서와 `draft: true`인 문서도 넣지 않습니다.
+
+문서 맨 위의 설정은 모두 선택입니다.
+
 ```yaml
 ---
-layout: portfolio_with_preview   # 프리뷰 기능을 사용하려면 이 레이아웃 선택
-tags: [개인 프로젝트, 게임]       # 메인 화면의 카테고리 분류에 사용
-thumbnail: project-thumb.png     # /img/portfolio/ 경로 내의 이미지 파일명
-summary: "🔧 Unity&#10;🌟 장르 정보&#10;🎮 상태: 완료" # 카드에 표시될 요약 문구
-preview: <iframe ...></iframe>   # 상세 페이지 상단에 노출될 미리보기 요소
-social:                          # 프로젝트 관련 링크들
-  - title: github
-    info: Code
-    url: https://github.com/...
-  - title: itch-io
-    info: Play
-    url: https://...
+target: portfolio
+title: 프로젝트 이름              # 없으면 첫 번째 # 제목
+date: 2026-01-31                 # 없으면 파일 이름의 날짜, 그다음 처음 커밋된 날
+tags: [개인 프로젝트, 게임]
+thumbnail: thumb.png             # 문서 기준 경로. 없으면 본문의 첫 그림
+summary: 한 줄 소개
+preview: https://example.com/    # 상세 페이지에 띄울 주소나 <iframe>
+social:
+  - { title: github, info: Code, url: https://github.com/owner/project }
 ---
 ```
 
-## Demo
-View this jekyll theme in action [here](https://chess-freak.github.io/underpromotion/)
+`preview`를 쓰는 문서는 본문을 `<!-- card:제목 -->`으로 나누면 슬라이드가 됩니다. 그림과 파일은 문서가 가리키는 것만 사이트에 복사합니다.
 
-<!--
-## Screenshot
-![screenshot](https://raw.githubusercontent.com/jeromelachaud/freelancer-theme/master/screenshot.png)-->
+## configure.yaml
 
----------
-For more details, read the [documentation](http://jekyllrb.com/)
+없어도 됩니다. 사이트 이름이나 첫 화면의 구역을 정할 때 문서 폴더에 둡니다. 전체 예시는 [example/](example/)에 있습니다.
+
+```yaml
+title: 내 포트폴리오
+description: 사이트 설명
+author: 이름
+copyright: 이름                   # 맨 아래 저작권 표시. 없으면 author
+email: me@example.com            # 적으면 연락 구역이 생긴다
+icon: icon.png
+color: { accent-color: "#6799fa" }
+sections:
+  - { title: 소개, target: about, source: 소개.md }
+  - { title: 게임, target: portfolio, tag: 게임 }
+  - { title: 기타 작업물, target: portfolio }   # 다른 구역에 없는 나머지
+  - { title: 블로그, target: post, limit: 4 }
+  - { title: 활동, items: [교육 활동], nav: false }   # 상단 메뉴에서는 뺀다
+```
+
+## 빌더 개발
+
+```bash
+npm install
+npm test
+npm run example
+```
+
+| 위치 | 내용 |
+| --- | --- |
+| `bin/`, `lib/` | 명령과 빌더 |
+| `templates/`, `_layouts/`, `_includes/`, `search/` | 화면을 그리는 Liquid 템플릿 |
+| `style/`, `js/`, `img/` | 사이트에 함께 넣는 정적 파일 |
+| `example/` | [데모 사이트](https://chess-freak.github.io/underpromotion/)의 문서 |
+| `.github/workflows/build.yml` | 문서 저장소가 부르는 워크플로 |
+
+`main`에 push하면 데모 사이트가 배포되고, `@main`을 쓰는 문서 저장소에도 다음 빌드부터 적용됩니다.

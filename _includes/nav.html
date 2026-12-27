@@ -4,7 +4,7 @@
     <div class="navbar-header page-scroll" style="flex: 1">
       <a class="navbar-brand-modern" href="{{ site.baseurl }}/">
         <div id="nav-icon-box">
-          <img id="nav-icon-img" src="{{ site.baseurl }}/img/myicon.png" alt="profile-pic" />
+          <img id="nav-icon-img" src="{{ site.icon | default: '/img/myicon.png' | relative_url }}" alt="profile-pic" />
         </div>
         <span class="brand-name">{{ site.title }}</span>
       </a>

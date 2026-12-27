@@ -1,0 +1,36 @@
+---
+layout: default
+---
+{% for section in page.sections %}
+<section id="{{ section.id }}" class="section{% if section.target == 'portfolio' %} portfolio-grid{% endif %}">
+  <div class="container">
+    {% if section.title != "" %}<h2 class="section-title">{{ section.title }}</h2>{% endif %}
+    {% case section.target %}
+    {% when 'about' %}
+      {% for doc in section.documents %}
+      <div class="about-wrapper"{% if doc.data.image_position == "right" %} style="display: flex; flex-direction: row-reverse;"{% endif %}>
+        {% if doc.data.thumbnail %}
+        <div class="about-profile-side"><img src="{{ doc.thumbnail }}" alt="{{ doc.title }}" class="profile-img"></div>
+        {% endif %}
+        <div class="about-text-side"{% unless doc.data.thumbnail %} style="width: 100%; flex: 1;"{% endunless %}>
+          <div class="about-description">{{ doc.html }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    {% when 'portfolio' %}
+      <div class="portfolio-flex-row">
+        {% for doc in section.documents %}
+          {% assign doc_url = doc.url | relative_url %}
+          {% include portfolio_card.html url=doc_url summary=doc.summary title=doc.title thumbnail=doc.thumbnail %}
+        {% endfor %}
+      </div>
+    {% when 'post' %}
+      {% include post_list.html posts=section.documents %}
+      <div class="blog-home-more"><a class="blog-home-more-link" href="{{ '/blog/' | relative_url }}">더보기</a></div>
+    {% when 'list' %}
+      {% include activity_list.html items=section.items %}
+    {% endcase %}
+  </div>
+</section>
+{% endfor %}
+{% if site.email != "" %}{% include contact.html %}{% endif %}

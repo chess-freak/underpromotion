@@ -1,0 +1,29 @@
+# 문서 저장소들이 main의 빌더를 바로 쓰므로, 고칠 때마다 확인한다.
+name: 테스트
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+
+  workflow:
+    uses: ./.github/workflows/build.yml
+    with:
+      docs_dir: example
+      builder_repository: ${{ github.repository }}
+      builder_ref: ${{ github.sha }}
+      deploy: false

@@ -1,5 +1,6 @@
 ---
-layout: portfolio
+title: Classic Cinema Chess
+date: 2025-02-09
 tags: [팀 프로젝트, 체스]
 thumbnail: classic-cinema-chess.png
 summary: "🔧 &#10;🌟 온라인 체스&#10;🎮 상태: 진행중"

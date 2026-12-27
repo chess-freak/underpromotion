@@ -1,0 +1,70 @@
+# 문서 저장소가 호출하는 재사용 워크플로: Markdown으로 사이트를 만들어 그 저장소의 GitHub Pages에 올린다.
+name: Markdown 사이트
+
+on:
+  workflow_call:
+    inputs:
+      docs_dir:
+        description: 사이트로 만들 폴더. 비우면 저장소 전체
+        type: string
+        default: '.'
+      builder_repository:
+        description: 빌더를 가져올 저장소. 포크했다면 바꾼다
+        type: string
+        default: chess-freak/underpromotion
+      builder_ref:
+        description: 빌더의 브랜치나 태그
+        type: string
+        default: main
+      deploy:
+        description: false면 배포하지 않고 만든 사이트를 site-preview 아티팩트로 남긴다
+        type: boolean
+        default: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: docs
+          fetch-depth: 0  # 날짜를 적지 않은 문서는 처음 커밋된 날을 쓴다
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.builder_repository }}
+          ref: ${{ inputs.builder_ref }}
+          path: builder
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci --omit=dev --prefix builder
+      - id: pages
+        if: inputs.deploy
+        uses: actions/configure-pages@v5
+      - name: 사이트 만들기
+        env:
+          DOCS_DIR: ${{ inputs.docs_dir }}
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: node builder/bin/cli.js build "docs/$DOCS_DIR" --out _site --url="$SITE_URL" --base="$BASE_PATH"
+      - uses: actions/upload-pages-artifact@v5
+        if: inputs.deploy
+        with:
+          path: _site
+      - uses: actions/upload-artifact@v7
+        if: ${{ !inputs.deploy }}
+        with:
+          name: site-preview
+          path: _site
+          retention-days: 7
+
+  deploy:
+    if: inputs.deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

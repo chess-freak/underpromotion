@@ -149,3 +149,8 @@
         flex-wrap: wrap;
     }
 }
+
+/* section과 달리 article에는 상단 바만큼의 여백이 없다 */
+.blog-post {
+    padding-top: 80px;
+}

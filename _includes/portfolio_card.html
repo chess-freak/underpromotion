@@ -7,7 +7,7 @@
             <i class="fa fa-search-plus fa-1.5x"></i>
           </div>
         </div>
-        <img src="{{ include.thumbnail }}" class="img-modal" alt="{{ include.title }}">
+        {% if include.thumbnail and include.thumbnail != "" %}<img src="{{ include.thumbnail }}" class="img-modal" alt="{{ include.title }}">{% endif %}
       </div>
     </div>
     <p class="portfolio-txt">{{ include.title }}</p>
