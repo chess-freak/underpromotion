@@ -1,0 +1,32 @@
+{
+  "name": "underpromotion",
+  "version": "0.1.0",
+  "description": "Markdown 문서를 포트폴리오와 블로그 사이트로 만드는 빌더",
+  "type": "module",
+  "bin": {
+    "underpromotion": "builder/cli.js"
+  },
+  "exports": "./builder/build.js",
+  "files": [
+    "builder",
+    "LICENCE"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "demo": "node builder/cli.js preview demo"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chess-freak/underpromotion.git"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@marp-team/marp-core": "^4.4.0",
+    "js-yaml": "^4.1.0",
+    "liquidjs": "^10.31.1",
+    "markdown-it": "^14.1.0"
+  }
+}

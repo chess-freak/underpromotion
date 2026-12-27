@@ -1,0 +1,241 @@
+/* 썸네일 카드 */
+.portfolio-flex-row {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: stretch;
+    justify-content: center;
+}
+
+.portfolio-item {
+    position: relative;
+    width: 100px;
+    height: 100px;
+    margin: 15px 15px 60px;
+}
+
+.portfolio-link {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0 auto;
+}
+
+.portfolio-inner {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+}
+
+.box-modal {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    background-color: var(--primary-bg);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    transition: var(--transition);
+}
+
+.box-modal:hover {
+    background-color: var(--accent-soft);
+    box-shadow: 0 15px 30px color-mix(in srgb, var(--accent-color) 20%, transparent), 0 5px 15px rgba(0, 0, 0, 0.2);
+    transform: translateY(-5px);
+}
+
+.img-modal {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* 마우스를 올리면 그림을 흐리고 돋보기를 띄운다 */
+.portfolio-link .caption {
+    position: absolute;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+    transition: all 0.5s ease;
+}
+
+.portfolio-item:hover .caption {
+    opacity: 0.6;
+}
+
+.caption-content {
+    position: absolute;
+    top: 50%;
+    width: 100%;
+    height: 20px;
+    margin-top: -12px;
+    font-size: 20px;
+    text-align: center;
+}
+
+.caption-content i {
+    margin-top: -12px;
+    color: black;
+}
+
+.portfolio-txt {
+    position: absolute;
+    top: 100px;
+    width: 100%;
+    font-size: 15px;
+    font-weight: bold;
+    text-align: center;
+}
+
+/* 프로젝트 본문 */
+.portfolio-body {
+    padding: 1.5rem 2rem 2rem;
+    font-size: 1rem;
+    line-height: 1.7;
+    color: #444;
+}
+
+.portfolio-body :is(ul, ol) {
+    margin-bottom: 1.5rem;
+    list-style: none;
+}
+
+.portfolio-body li {
+    position: relative;
+    margin-bottom: 0.4rem;
+    padding-left: 1.25rem;
+}
+
+.portfolio-body ul > li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    font-weight: bold;
+    color: var(--accent-color);
+}
+
+.portfolio-body li > :is(ul, ol) {
+    margin: 0.5rem 0 0.5rem 0.2rem;
+    padding-left: 1.2rem;
+    border-left: 1.5px solid #eee;
+}
+
+.portfolio-body li > ul > li::before {
+    content: "◦";
+    color: #888;
+}
+
+/* split: 왼쪽과 오른쪽 소스. 좁은 화면에서는 오른쪽이 위 */
+.portfolio-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 40px;
+    margin-top: 40px;
+}
+
+.portfolio-wrapper > div {
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    width: 100%;
+    min-width: 0; /* 내용의 크기와 상관없이 반씩 나눈다 */
+    max-height: 80vh;
+}
+
+.portfolio-wrapper > div > * {
+    max-width: 100%;
+    max-height: 80vh;
+    border-radius: 16px;
+}
+
+.split-frame {
+    width: 100%;
+    height: 80vh;
+    border: 0;
+}
+
+.portfolio-wrapper .deck {
+    width: 100%;
+    margin: 0;
+    overflow: auto;
+}
+
+@media (min-width: 768px) {
+    .portfolio-wrapper {
+        flex-direction: row-reverse;
+        align-items: flex-start;
+    }
+
+    .portfolio-right-content {
+        padding-bottom: 60px;
+    }
+}
+
+.portfolio-card {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+    overflow-y: auto;
+}
+
+.portfolio-card :is(h1, h2, h3) {
+    text-align: left;
+}
+
+.portfolio-card :is(h1, h2, h3)::after {
+    content: none;
+}
+
+.portfolio-card h2 {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    margin: 0;
+    padding: 2rem 2rem 1rem;
+    border-bottom: 2px solid var(--accent-soft);
+    background: #fff;
+    font-size: 1.5rem;
+}
+
+/* 카드를 넘기는 Splide */
+.splide {
+    width: 100%;
+    padding: 0 10px 50px;
+}
+
+.splide__track {
+    height: 100%;
+}
+
+.splide__slide {
+    display: flex; /* 카드가 슬라이드의 높이를 채운다 */
+}
+
+.splide__arrow--prev {
+    left: -20px;
+}
+
+.splide__arrow--next {
+    right: -20px;
+}
+
+.splide__pagination {
+    bottom: 12px;
+}
+
+.splide__pagination__page.is-active {
+    background: var(--accent-color);
+    opacity: 1;
+}

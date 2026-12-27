@@ -1,0 +1,30 @@
+---
+layout: default
+title: Tag Search
+---
+<section class="section portfolio-grid">
+    <div class="container">
+        <div class="search-page-header text-center">
+            <div class="search-bar-wrapper">
+                <i class="fa fa-search"></i>
+                <input type="text" id="search-input" class="form-control" placeholder="찾으시는 키워드를 입력하세요...">
+            </div>
+            <h2 id="search-title" class="section-title" style="display: none;">태그 검색</h2>
+        </div>
+        <div id="search-status" class="text-center"></div>
+        <div id="search-results" class="portfolio-flex-row mt-5">
+            <!-- 검색 결과가 여기에 주입됩니다 -->
+        </div>
+    </div>
+</section>
+
+<!-- 디자인 동기화를 위한 템플릿 -->
+<template id="portfolio-card-template">
+    {% include portfolio_card.html 
+        url="{url}" 
+        summary="{summary}" 
+        title="{title}" 
+        thumbnail="{thumbnail}" %}
+</template>
+
+<script src="{{ '/search/search.js' | relative_url }}"></script>

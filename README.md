@@ -1,68 +1,68 @@
-Underpromotion Theme
-=========================
+# Underpromotion
 
-개발자를 위한 Jekyll 기반의 포트폴리오 블로그 테마입니다.
-**Soft UI / Glassmorphism** 스타일의 현대적인 디자인과 프로젝트 전시에 최적화된 기능을 제공합니다.
+Markdown 문서만 있는 저장소를 포트폴리오와 블로그 사이트로 만드는 npm 패키지와 GitHub Action입니다. 사용하는 저장소에는 문서와 짧은 워크플로 하나만 둡니다.
 
-## ✨ 주요 특징
-- **Modern UI**: 유리 질감(Glassmorphism)과 부드러운 애니메이션이 적용된 세련된 디자인.
-- **데이터 기반 그리드**: `_posts`에 작성된 프로젝트를 태그별로 자동 분류하여 메인 화면에 표시.
-- **다양한 프리뷰 지원**: 이미지 썸네일뿐만 아니라 iframe(itch.io, 동영상 등)을 통한 프로젝트 미리보기 지원.
-- **반응형 디자인**: 모바일과 데스크탑 환경 모두에 최적화된 레이아웃.
+## 사이트 붙이기
 
-## 🚀 시작하기
-### 필수 요구 사항
-- Ruby 3.2.2 이상
-- Bundler & Jekyll
+1. 문서 저장소에 `.github/workflows/site.yml`을 추가합니다.
 
-### Bundler 오류가 날 때
-`bundler ~> 2.0` 제약 때문에 최신 Bundler(예: 4.x)에서 설치가 막히면, 이 저장소는 Bundler 2.x 이상에서 동작하도록 설정되어 있습니다. 그래도 로컬 환경이 꼬여 있다면 아래처럼 실행하면 됩니다.
+   ```yaml
+   name: 사이트
+   on:
+     push: { branches: [main] }
+     workflow_dispatch:
+   permissions: { contents: read, pages: write, id-token: write }
+   jobs:
+     site:
+       uses: chess-freak/underpromotion/.github/workflows/build.yml@main
+   ```
+
+2. 저장소 Settings → Pages에서 Source를 **GitHub Actions**로 바꿉니다.
+3. Markdown을 push합니다.
+
+문서가 하위 폴더에 있으면 `with: { docs_dir: 폴더 }`를 추가합니다.
+
+## 내 컴퓨터에서 보기
+
+Node.js 22 이상이 필요합니다. 문서 폴더에서 실행하면 저장할 때마다 새로고침됩니다.
 
 ```bash
-gem install bundler -v 2.7.2
-bundle _2.7.2_ install
+npx github:chess-freak/underpromotion preview
+npx github:chess-freak/underpromotion build --out _site
 ```
 
-### 설치 및 실행
-1. 저장소를 클론합니다.
-2. 의존성 라이브러리를 설치합니다:
-   ```bash
-   bundle install
-   ```
-3. 로컬 서버를 실행합니다:
-   ```bash
-   bundle exec jekyll serve
-   ```
-4. 브라우저에서 `http://localhost:4000`에 접속합니다.
+## 구조
 
-## 📝 콘텐츠 관리
-### 프로젝트 추가하기
-`_posts` 디렉토리에 새로운 마크다운(`.md`) 파일을 생성합니다. 파일 이름은 `YYYY-MM-DD-title.md` 형식을 권장합니다.
+Markdown은 모두 소스입니다. 글에는 Markdown만 있으면 되고, 사이트 정보는 `configure.yaml`, 페이지 구성은 `page.yaml`에 적습니다. 모두 선택이고, 전체 예시는 [demo/](demo/)에 있습니다.
 
-**작성 예시 (Front-matter):**
+```
+configure.yaml        사이트 이름, 이메일, 색, CSS
+page.yaml             페이지마다 링크, 소스, 목록의 모양
+docs/                 소스. 폴더 이름과 구조는 자유
+├ 소개.md
+├ projects/
+│ ├ notation.md
+│ └ notation.yaml     선택. 이 글의 여는 모양, 주소, 썸네일, 버튼
+└ blog/
+```
+
+가장 짧은 `page.yaml`은 이렇습니다.
+
 ```yaml
----
-layout: portfolio_with_preview   # 프리뷰 기능을 사용하려면 이 레이아웃 선택
-tags: [개인 프로젝트, 게임]       # 메인 화면의 카테고리 분류에 사용
-thumbnail: project-thumb.png     # /img/portfolio/ 경로 내의 이미지 파일명
-summary: "🔧 Unity&#10;🌟 장르 정보&#10;🎮 상태: 완료" # 카드에 표시될 요약 문구
-preview: <iframe ...></iframe>   # 상세 페이지 상단에 노출될 미리보기 요소
-social:                          # 프로젝트 관련 링크들
-  - title: github
-    info: Code
-    url: https://github.com/...
-  - title: itch-io
-    info: Play
-    url: https://...
----
+pages:
+  - link: /
+    sections:
+      - { title: 소개, source: docs/소개.md, type: about }
+      - { title: 프로젝트, source: docs/projects, type: portfolio }
+  - { link: /blog/, title: 블로그, source: docs/blog, type: post }
 ```
 
-## Demo
-View this jekyll theme in action [here](https://chess-freak.github.io/underpromotion/)
+## 더 알아보기
 
-<!--
-## Screenshot
-![screenshot](https://raw.githubusercontent.com/jeromelachaud/freelancer-theme/master/screenshot.png)-->
+- [글 쓰기](docs/writing.md): 글 맨 위의 설정, 글 옆의 yaml(썸네일, 버튼, Marp, 나란히 보기), 링크와 그림
+- [페이지 구성](docs/page.md): `page.yaml`의 목록, 글의 주소
+- [사이트 정보와 모양](docs/configure.md): `configure.yaml`, CSS 바꾸기
+- [원칙](docs/principles.md): 설정과 기능을 정하는 기준
+- [빌더 개발](docs/development.md): 테스트, 폴더 구조, 배포
 
----------
-For more details, read the [documentation](http://jekyllrb.com/)
+[데모 사이트](https://chess-freak.github.io/underpromotion/)

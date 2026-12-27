@@ -1,0 +1,33 @@
+# 페이지마다 링크, 보여줄 소스, 보여줄 타입을 적는다. 순서가 메뉴 순서다.
+pages:
+  - link: /
+    sections:
+      - title: 소개
+        source: docs/소개.md
+        type: about
+      - title: chess-freak
+        source: docs/chess-freak.md
+        type: about
+        nav: false
+      - title: 개인 프로젝트
+        source: docs/projects
+        type: portfolio
+        tag: 개인 프로젝트
+      - title: 기타 작업물
+        source: docs/projects
+        type: portfolio
+        exclude_tag: 개인 프로젝트
+        nav: false
+      - title: 블로그
+        source: docs/blog
+        type: post
+        limit: 4
+      - title: 활동
+        items: [교육 활동]
+        nav: false
+
+  - link: /blog/
+    title: 블로그
+    description: 작업 중 떠오른 생각과 배운 것들을 주제에 구애받지 않고 정리합니다.
+    source: docs/blog
+    type: post

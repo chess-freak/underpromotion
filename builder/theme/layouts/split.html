@@ -1,0 +1,33 @@
+---
+layout: default
+---
+<section class="portfolio-section">
+  <div class="container">
+    <div class="text-center mb-5">
+      <ul class="blog-tags-list">
+        {% for tag in page.tags %}
+        <li class="blog-tag">
+          <a href="{{ '/search/' | relative_url }}?tag={{ tag | url_encode }}">#{{ tag }}</a>
+        </li>
+        {% endfor %}
+      </ul>
+      <h1 class="display-4">{{ page.title }}</h1>
+    </div>
+
+    <!-- 좁은 화면에서는 오른쪽 소스가 위로 온다 -->
+    <div class="portfolio-wrapper">
+      <div class="portfolio-right-content">{% include split_side.html side=page.right %}</div>
+      <div class="portfolio-left-preview">{% include split_side.html side=page.left %}</div>
+    </div>
+  </div>
+  {% include page_links.html %}
+</section>
+
+{% if page.left.deck or page.right.deck %}{% include deck_script.html %}{% endif %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.portfolio-wrapper .splide').forEach((element) => {
+      new Splide(element, { type: 'slide', perPage: 1, arrows: true, pagination: true, gap: '2rem' }).mount();
+    });
+  });
+</script>

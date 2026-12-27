@@ -1,0 +1,26 @@
+<script src="{{ '/js/marp.js' | relative_url }}"></script>
+<script>
+  // 스크립트가 꺼져 있으면 모든 장이 차례로 보인다.
+  document.querySelectorAll('.deck').forEach((deck) => {
+    const root = deck.querySelector('.deck-slides').shadowRoot;
+    if (!root) return;
+    window.marpBrowser?.(root);
+    const slides = [...root.querySelectorAll('.marpit > :is(svg, .slide)')];
+    let current = 0;
+    const show = (index) => {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((slide, i) => slide.toggleAttribute('hidden', i !== current));
+      deck.querySelector('.deck-count').textContent = `${current + 1} / ${slides.length}`;
+    };
+    deck.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () => show(current + Number(button.dataset.step))));
+    deck.addEventListener('keydown', (event) => {
+      const step = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[event.key];
+      if (step) { event.preventDefault(); show(current + step); }
+    });
+    const full = deck.querySelector('.deck-full');
+    if (deck.requestFullscreen) full.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : deck.requestFullscreen()));
+    else full.hidden = true;
+    deck.querySelector('.deck-controls').hidden = false;
+    show(0);
+  });
+</script>

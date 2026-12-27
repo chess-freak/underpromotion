@@ -1,0 +1,46 @@
+---
+layout: default
+---
+{% unless page.is_home %}
+<section class="section blog-index">
+  <div class="container">
+    <h1 class="section-title">{{ page.title }}</h1>
+    {% if page.description != "" %}<p class="blog-home-description text-center">{{ page.description }}</p>{% endif %}
+  </div>
+</section>
+{% endunless %}
+{% for section in page.sections %}
+<section id="{{ section.id }}" class="section{% if section.type == 'portfolio' %} portfolio-grid{% endif %}">
+  <div class="container">
+    {% if section.title != "" %}<h2 class="section-title">{{ section.title }}</h2>{% endif %}
+    {% case section.type %}
+    {% when 'about' %}
+      {% for doc in section.documents %}
+      <div class="about-wrapper{% if doc.beside.image_position == "right" %} about-wrapper--image-right{% endif %}">
+        {% if doc.beside.thumbnail %}
+        <div class="about-profile-side"><img src="{{ doc.thumbnail }}" alt="{{ doc.title }}" class="profile-img"></div>
+        {% endif %}
+        <div class="about-text-side">
+          <div class="about-description">{{ doc.html }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    {% when 'portfolio' %}
+      <div class="portfolio-flex-row">
+        {% for doc in section.documents %}
+          {% assign doc_url = doc.url | relative_url %}
+          {% include portfolio_card.html url=doc_url summary=doc.summary title=doc.title thumbnail=doc.thumbnail %}
+        {% endfor %}
+      </div>
+    {% when 'post' %}
+      {% include post_list.html posts=section.documents %}
+    {% when 'list' %}
+      {% include activity_list.html items=section.items %}
+    {% endcase %}
+    {% if section.more and page.is_home %}
+    <div class="blog-home-more"><a class="blog-home-more-link" href="{{ section.more | relative_url }}">더보기</a></div>
+    {% endif %}
+  </div>
+</section>
+{% endfor %}
+{% if page.is_home and site.email != "" %}{% include contact.html %}{% endif %}

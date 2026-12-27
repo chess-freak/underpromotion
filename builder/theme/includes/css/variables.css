@@ -1,0 +1,20 @@
+/* 사이트 전체의 색과 효과. configure.yaml의 color가 같은 이름의 값을 덮어쓴다. */
+:root {
+    --accent-color: #6799fa;
+    --secondary-color: #2c3e50; /* 제목과 링크 */
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+
+    --primary-bg: #fdfdfd;
+    --secondary-bg: #f8fafc;
+    --card-bg: rgba(0, 0, 0, 0.02);
+    --glass-bg: rgba(255, 255, 255, 0.8);
+    --border-color: rgba(0, 0, 0, 0.06);
+
+    /* 강조색을 바꾸면 함께 바뀐다 */
+    --accent-soft: color-mix(in srgb, var(--accent-color) 8%, transparent);
+    --glass-border: color-mix(in srgb, var(--accent-color) 20%, transparent);
+
+    --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
