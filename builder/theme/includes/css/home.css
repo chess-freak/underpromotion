@@ -1,0 +1,124 @@
+/* 소개 */
+.about-wrapper {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4rem;
+    justify-content: center;
+}
+
+.about-wrapper--image-right {
+    flex-direction: row-reverse;
+}
+
+.about-profile-side {
+    position: sticky;
+    top: 100px;
+    flex: 0 0 280px;
+    align-content: center;
+}
+
+.profile-img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: 18px;
+    object-fit: cover;
+    filter: grayscale(20%);
+    transition: var(--transition);
+}
+
+.about-text-side {
+    flex: 1;
+    min-width: 300px;
+}
+
+.about-description {
+    line-height: 1.8;
+    color: var(--text-main);
+}
+
+.about-description ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin: 1rem 0;
+    list-style: none;
+}
+
+.about-description ul li {
+    display: flex;
+    align-items: center;
+}
+
+/* 문서 없이 적는 목록 */
+.activity-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding: 1.2rem 1.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--secondary-bg);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+    font-weight: 500;
+    color: var(--text-main);
+    transition: var(--transition);
+}
+
+.activity-item:hover {
+    border-color: var(--accent-color);
+    background: var(--accent-soft);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(10px);
+}
+
+/* 더보기 */
+.blog-home-more {
+    margin-top: 1.5rem;
+    text-align: center;
+}
+
+.blog-home-more-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.8rem 1.2rem;
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    background: var(--secondary-bg);
+    font-weight: 700;
+    color: var(--text-main);
+    transition: var(--transition);
+}
+
+.blog-home-more-link:hover {
+    border-color: var(--accent-color);
+    background: var(--accent-soft);
+    transform: translateY(-2px);
+}
+
+/* 연락 */
+.contact-description {
+    margin-bottom: 40px;
+    font-size: 1.2em;
+    line-height: 1.6;
+}
+
+a.btn-modern-contact {
+    display: inline-block;
+    padding: 15px 45px;
+    border-radius: 50px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    font-size: 1.1em;
+    font-weight: 700;
+    color: inherit;
+    transition: all 0.3s ease;
+}
+
+a.btn-modern-contact:hover {
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    transform: translateY(-3px);
+}
+
+.btn-modern-contact i {
+    margin-right: 10px;
+}
