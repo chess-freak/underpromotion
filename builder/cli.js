@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { build } from '../lib/build.js';
-import { preview } from '../lib/preview.js';
+import { build } from './build.js';
+import { preview } from './preview.js';
 
 const usage = `사용법
   underpromotion build [문서 폴더] [--out _site] [--url https://이름.github.io] [--base /저장소]

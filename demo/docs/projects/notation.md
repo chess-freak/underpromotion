@@ -1,4 +1,5 @@
 ---
+type: split-preview
 title: notation
 date: 2025-07-01
 tags: [개인 프로젝트, uml, 바이브 코딩]
@@ -14,5 +15,6 @@ social:
     url: https://chess-freak.github.io/notation/
 ---
 
-<!-- card:💡 프로젝트 개요 -->
+# 💡 프로젝트 개요
+
 소스코드를 기반으로 클래스 다이어그램을 그려주는 프로그램입니다. Gemini CLI를 이용하여 개발하였습니다.

@@ -1,4 +1,4 @@
-# 데모 사이트: 문서 저장소가 부르는 것과 같은 워크플로로 example/을 올린다.
+# 데모 사이트: 문서 저장소가 부르는 것과 같은 워크플로로 demo/을 올린다.
 name: 데모 사이트
 
 on:
@@ -19,6 +19,6 @@ jobs:
   site:
     uses: ./.github/workflows/build.yml
     with:
-      docs_dir: example
+      docs_dir: demo
       builder_repository: ${{ github.repository }}
       builder_ref: ${{ github.sha }}

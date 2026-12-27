@@ -1,11 +1,19 @@
 ---
 layout: default
 ---
+{% unless page.is_home %}
+<section class="section blog-index">
+  <div class="container">
+    <h1 class="section-title">{{ page.title }}</h1>
+    {% if page.description != "" %}<p class="blog-home-description text-center">{{ page.description }}</p>{% endif %}
+  </div>
+</section>
+{% endunless %}
 {% for section in page.sections %}
-<section id="{{ section.id }}" class="section{% if section.target == 'portfolio' %} portfolio-grid{% endif %}">
+<section id="{{ section.id }}" class="section{% if section.type == 'portfolio' %} portfolio-grid{% endif %}">
   <div class="container">
     {% if section.title != "" %}<h2 class="section-title">{{ section.title }}</h2>{% endif %}
-    {% case section.target %}
+    {% case section.type %}
     {% when 'about' %}
       {% for doc in section.documents %}
       <div class="about-wrapper"{% if doc.data.image_position == "right" %} style="display: flex; flex-direction: row-reverse;"{% endif %}>
@@ -26,11 +34,13 @@ layout: default
       </div>
     {% when 'post' %}
       {% include post_list.html posts=section.documents %}
-      <div class="blog-home-more"><a class="blog-home-more-link" href="{{ '/blog/' | relative_url }}">더보기</a></div>
     {% when 'list' %}
       {% include activity_list.html items=section.items %}
     {% endcase %}
+    {% if section.more and page.is_home %}
+    <div class="blog-home-more"><a class="blog-home-more-link" href="{{ section.more | relative_url }}">더보기</a></div>
+    {% endif %}
   </div>
 </section>
 {% endfor %}
-{% if site.email != "" %}{% include contact.html %}{% endif %}
+{% if page.is_home and site.email != "" %}{% include contact.html %}{% endif %}

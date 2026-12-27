@@ -23,7 +23,7 @@ jobs:
   workflow:
     uses: ./.github/workflows/build.yml
     with:
-      docs_dir: example
+      docs_dir: demo
       builder_repository: ${{ github.repository }}
       builder_ref: ${{ github.sha }}
       deploy: false

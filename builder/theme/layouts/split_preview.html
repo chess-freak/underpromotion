@@ -1,9 +1,6 @@
 ---
 layout: default
 ---
-<style>
-</style>
-
 <section class="portfolio-section">
   <div class="container">
     <div class="text-center mb-5">
@@ -20,18 +17,14 @@ layout: default
     <div class="portfolio-wrapper">
       <!-- 상세 슬라이더 (HTML상 먼저 위치하여 모바일 상단 배치) -->
       <div class="portfolio-right-content text-left">
-        {% assign cards = page.content | split: '<!-- card:' %}
         <div id="portfolio-splide-v2" class="splide">
           <div class="splide__track">
             <ul class="splide__list">
-              {% for card_raw in cards offset:1 %}
-                {% assign parts = card_raw | split: '-->' %}
+              {% for card in page.cards %}
                 <li class="splide__slide">
                   <div class="portfolio-card">
-                    <h2>{{ parts[0] | strip }}</h2>
-                    <div class="portfolio-body">
-                      {{ parts[1] | markdownify }}
-                    </div>
+                    {% if card.title != "" %}<h2>{{ card.title }}</h2>{% endif %}
+                    <div class="portfolio-body">{{ card.html }}</div>
                   </div>
                 </li>
               {% endfor %}
@@ -42,28 +35,11 @@ layout: default
 
   <!-- 미리보기 영역 -->
   <div class="portfolio-left-preview text-left">
-    {{ page.preview | markdownify }}
+    {{ page.preview }}
   </div>
   </div>
   </div>
-  <div class="container text-center">
-    <ul class="list-inline item-details">
-      <li>
-        <a href="{{ site.baseurl }}/#portfolio" class="btn-social btn-outline" title="Home">
-          <i class="fa-solid fa-house"></i>
-          Home
-        </a>
-      </li>
-      {% for network in page.social %}
-      <li>
-        <a href="{{ network.url }}" class="btn-social btn-outline" title="{{ network.info }}" target="_blank">
-          <i class="fa-brands fa-fw fa-{{ network.title }}"></i>
-          {{ network.info }}
-        </a>
-      </li>
-      {% endfor %}
-    </ul>
-  </div>
+  {% include page_links.html %}
 </section>
 
 <script>

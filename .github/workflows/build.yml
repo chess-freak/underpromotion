@@ -46,7 +46,7 @@ jobs:
           DOCS_DIR: ${{ inputs.docs_dir }}
           SITE_URL: ${{ steps.pages.outputs.origin }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
-        run: node builder/bin/cli.js build "docs/$DOCS_DIR" --out _site --url="$SITE_URL" --base="$BASE_PATH"
+        run: node builder/builder/cli.js build "docs/$DOCS_DIR" --out _site --url="$SITE_URL" --base="$BASE_PATH"
       - uses: actions/upload-pages-artifact@v5
         if: inputs.deploy
         with:
