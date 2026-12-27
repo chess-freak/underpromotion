@@ -36,7 +36,7 @@ npx github:chess-freak/underpromotion build --out _site
 Markdown은 모두 소스입니다. 사이트 정보는 `configure.yaml`, 페이지 구성은 `page.yaml`에 적습니다. 둘 다 선택이고, 전체 예시는 [demo/](demo/)에 있습니다.
 
 ```
-configure.yaml        사이트 이름, 이메일, 색
+configure.yaml        사이트 이름, 이메일, 색, CSS
 page.yaml             페이지마다 링크, 소스, 보여줄 타입
 docs/                 소스. 폴더 이름과 구조는 자유
 ├ 소개.md
@@ -129,7 +129,28 @@ copyright: 이름                   # 맨 아래 저작권 표시. 없으면 aut
 email: me@example.com            # 적으면 첫 화면에 연락 구역이 생긴다
 icon: icon.png
 color: { accent-color: "#6799fa" }
+css: style.css                  # 기본 모양에 덧씌울 CSS. 아래 「CSS 바꾸기」 참고
 ```
+
+## CSS 바꾸기
+
+문서 폴더에 CSS 파일을 두고 `configure.yaml`에 경로를 적습니다.
+
+```yaml
+css: style.css
+```
+
+기본 CSS 다음에 불러오므로 바꿀 것만 적으면 됩니다. 쓸 수 있는 변수는 [variables.css](builder/theme/includes/css/variables.css)에 있습니다.
+
+```css
+:root {
+  --accent-color: #e4572e;   /* 연한 배경, 테두리, 그림자 색도 함께 바뀐다 */
+  --text-main: #222;
+}
+.blog-post-item { border-radius: 4px; }
+```
+
+`url(그림.png)`처럼 가리킨 그림과 글꼴도 사이트에 복사합니다. `color`와 겹치면 이 파일이 앞섭니다. Marp 슬라이드 안쪽에는 적용되지 않습니다.
 
 ## 빌더 개발
 

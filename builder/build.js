@@ -102,6 +102,20 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
   const resolveHtml = (html, doc) => html.replace(/(\s(?:src|href|poster)=)(["'])(.*?)\2/gi,
     (_, name, quote, value) => `${name}${quote}${resolveLink(value, doc)}${quote}`);
 
+  // 문서 저장소의 CSS. 기본 CSS 다음에 불러오므로 같은 선택자를 덮어쓴다.
+  const css = config.css ? String(config.css) : '';
+  if (css) {
+    const file = path.relative(root, path.resolve(root, css)).split(path.sep).join('/');
+    if (file.startsWith('../') || path.isAbsolute(file)) throw new Error(`configure.yaml: css는 문서 폴더 안의 파일이어야 합니다: ${css}`);
+    if (!existsSync(path.join(root, file)) || !statSync(path.join(root, file)).isFile()) throw new Error(`configure.yaml: css 파일이 없습니다: ${css}`);
+    const source = readFileSync(path.join(root, file), 'utf8').replace(/^\uFEFF/, '');
+    if (/@import\s+(?:url\(\s*)?["']?(?!["'\s]|url\(|https?:|\/\/)/i.test(source.replace(/\/\*[\s\S]*?\*\//g, ''))) warnings.push(`${file}: 다른 CSS 파일은 @import로 불러올 수 없습니다. 한 파일에 적으세요`);
+    write('style/custom.css', source.replace(/\/\*[\s\S]*?\*\/|url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')\s]+))\s*\)/gi, (match, double, single, bare) => {
+      const link = double ?? single ?? bare;
+      return !link || isExternal(link) ? match : `url("${resolveLink(link, { id: file, file })}")`;
+    }));
+  }
+
   const markdown = new MarkdownIt({ html: true, linkify: true });
   for (const doc of documents) {
     const tokens = markdown.parse(doc.body, {});
@@ -167,7 +181,7 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
     description: escape(config.description), keywords: escape([config.keywords ?? []].flat().join(', ')),
     meta_author: escape(config.author), email: escape(config.email),
     footer: { copyright: escape(config.copyright ?? config.author ?? config.title ?? '') },
-    icon, data: { navigation },
+    icon, custom_css: Boolean(css), data: { navigation },
   };
 
   const engine = new Liquid({

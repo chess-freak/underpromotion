@@ -127,6 +127,28 @@ test('marp-reactive는 테마와 배경을 두고 SVG 틀만 없앤다', async (
   assert.match(page, /url\(&quot;\/b\.png&quot;\)/);
 });
 
+test('css 파일을 기본 CSS 다음에 불러오고 가리킨 파일을 복사한다', async (t) => {
+  const files = { 'a.md': '# A', 'theme/my.css': `@import url("https://example.com/f.css");
+/* url(없음.png) @import "x.css" */
+:root { --accent-color: red; }
+a { background: url(../img/b.png); mask: url( 'c d.svg#x' ) }
+b { background: url("data:image/svg+xml,(1)") }`, 'img/b.png': 'b', 'theme/c d.svg': 'c' };
+  const s = await site(t, { ...files, 'configure.yaml': 'css: theme/my.css' }, { base: '/repo' });
+  assert.match(s.read('index.html'), /\/repo\/style\/style\.css">\s*<link rel="stylesheet" href="\/repo\/style\/custom\.css">/);
+  const css = s.read('style/custom.css');
+  assert.ok(css.includes('url("/repo/img/b.png")') && css.includes('url("/repo/theme/c%20d.svg#x")'));
+  assert.ok(css.includes('url("https://example.com/f.css")') && css.includes('url("data:image/svg+xml,(1)")'));
+  assert.ok(s.has('img/b.png') && s.has('theme/c d.svg'));
+  assert.deepEqual(s.warnings, []);
+
+  const plain = await site(t, files);
+  assert.equal(plain.has('style/custom.css'), false);
+  assert.doesNotMatch(plain.read('index.html'), /custom\.css/);
+  assert.match((await site(t, { 'a.md': '# A', 'm.css': '@import "x.css";', 'configure.yaml': 'css: m.css' })).warnings.join(), /@import/);
+  await assert.rejects(site(t, { ...files, 'configure.yaml': 'css: none.css' }), /css 파일이 없습니다/);
+  await assert.rejects(site(t, { ...files, 'configure.yaml': 'css: ../x.css' }), /문서 폴더 안/);
+});
+
 test('제목을 이스케이프하고 날짜를 그대로 쓴다', async (t) => {
   const s = await site(t, { 'blog/a.md': '---\ndate: 2025-01-01\n---\n# A `<b>` & "C"', 'blog/2024-02-03-old.md': 'x' });
   assert.match(s.read('blog/a.html'), /<h1>A &lt;b&gt; &amp; &quot;C&quot;<\/h1>/);
