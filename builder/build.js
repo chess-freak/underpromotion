@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Liquid } from 'liquidjs';
 import MarkdownIt from 'markdown-it';
-import { readConfig, readSite, splitFrontMatter } from './content.js';
+import { articlePath, readConfig, readSite, splitFrontMatter } from './content.js';
 
 const THEME = fileURLToPath(new URL('./theme', import.meta.url));
 const MARKER = '.underpromotion';
@@ -52,12 +52,7 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
       doc.output = `${slug}/index.html`;
       doc.url = `/${encodePath(slug)}/`;
     } else {
-      // 목록 페이지의 link 아래에 source 안의 경로를 잇는다. 자동으로 만든 페이지는 정해진 link가 없으니 파일 경로를 쓴다.
-      const section = lists(list);
-      const inside = !section || section.all || section.source === '.' ? doc.id
-        : section.source === doc.id ? path.posix.basename(doc.id) : doc.id.slice(section.source.length + 1);
-      const folder = section && !section.all ? path.posix.dirname(list.output) : '.';
-      doc.output = path.posix.join(folder, inside).replace(/\.md$/i, '.html');
+      doc.output = articlePath(doc.id).replace(/\.md$/i, '.html');
       doc.url = `/${encodePath(doc.output)}`;
     }
     if (doc.listType !== 'about' || doc.beside.view || doc.beside.link) continue;

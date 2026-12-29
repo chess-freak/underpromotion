@@ -1,4 +1,4 @@
-# 문서 저장소들이 main의 빌더를 바로 쓰므로, 고칠 때마다 확인한다.
+# 문서 저장소들이 쓰게 될 빌더이므로, 고칠 때마다 확인한다.
 name: 테스트
 
 on:
@@ -24,6 +24,4 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       docs_dir: demo
-      builder_repository: ${{ github.repository }}
-      builder_ref: ${{ github.sha }}
       deploy: false

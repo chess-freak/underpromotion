@@ -22,4 +22,13 @@ tests/                       빌더 테스트
 └ test.yml                   빌더 테스트
 ```
 
-[데모 사이트](https://chess-freak.github.io/underpromotion/)도 다른 문서 저장소와 똑같이 `build.yml`로 만듭니다. `main`에 push하면 데모 사이트가 배포되고, `@main`을 쓰는 문서 저장소에도 다음 빌드부터 적용됩니다.
+[데모 사이트](https://chess-freak.github.io/underpromotion/)도 다른 문서 저장소와 똑같이 `build.yml`로 만듭니다. `main`에 push하면 데모 사이트가 배포됩니다.
+
+## 버전
+
+문서 저장소는 `build.yml@v0`를 부르고, 빌더도 그 태그의 커밋을 씁니다. 새 버전은 테스트가 통과한 커밋에 `v0.1.1` 같은 태그를 붙이고 `v0`를 옮겨서 냅니다.
+
+```bash
+git tag v0.1.1 && git tag -f v0
+git push origin v0.1.1 && git push -f origin v0
+```

@@ -59,6 +59,14 @@ function folderType(folders) {
   return folder && FOLDERS[folder.toLowerCase()];
 }
 
+/** 글의 주소가 될 경로. page.yaml과 상관없이 파일 경로만으로 정한다. */
+export function articlePath(id) {
+  const parts = id.split('/');
+  const start = parts.slice(0, -1).findIndex((part) => Object.hasOwn(FOLDERS, part.toLowerCase()));
+  // 타입 폴더가 없으면 docs/만 뺀다.
+  return start < 0 ? id.replace(/^docs\//i, '') : parts.slice(start).join('/');
+}
+
 function readSection(section, where) {
   if (Array.isArray(section?.items)) return { ...section, type: 'list' };
   if (!section?.source) throw new Error(`${where}: 보여줄 문서나 폴더(source)가 없습니다`);

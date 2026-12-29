@@ -47,8 +47,8 @@ test('page.yaml의 링크마다 source의 문서를 type대로 보여준다', as
   assert.ok(rest.includes('다라') && !rest.includes('가나'));
   assert.match(s.read('게임 모음/index.html'), /<h1[^>]*>모음<\/h1>[\s\S]*모두 모았다[\s\S]*blog-post-item[\s\S]*가나[\s\S]*다라[\s\S]*마바/);
   // 상세 페이지는 첫 화면의 카드가 아니라 글을 모아 둔 페이지의 type을 따른다.
-  assert.match(s.read('게임 모음/a.html'), /blog-post-content[\s\S]*href="\/repo\/%EA[^"]*\/">목록<[\s\S]*목록으로/);
-  assert.ok(s.has('게임 모음/c.html'));
+  assert.match(s.read('works/a.html'), /blog-post-content[\s\S]*href="\/repo\/%EA[^"]*\/">목록<[\s\S]*목록으로/);
+  assert.ok(s.has('works/c.html'));
   assert.equal(s.has('memo.html'), false);
   assert.equal(s.has('blog/index.html'), false);
   assert.match(s.warnings.join(), /memo\.md/);
@@ -56,7 +56,7 @@ test('page.yaml의 링크마다 source의 문서를 type대로 보여준다', as
 
 test('page.yaml의 type이 폴더 이름보다 앞서고, 첫 화면을 빼면 자동으로 만든다', async (t) => {
   const s = await site(t, { 'page.yaml': 'pages:\n  - {link: /log/, source: blog, type: portfolio}', 'blog/a.md': '# A' });
-  assert.match(s.read('log/a.html'), /portfolio-body/);
+  assert.match(s.read('blog/a.html'), /portfolio-body/);
   assert.match(s.read('log/index.html'), /portfolio-flex-row/);
   assert.match(s.read('index.html'), /<section id="portfolio"/);
 });
@@ -72,19 +72,19 @@ test('잘못 적은 page.yaml을 알려준다', async (t) => {
   assert.match(s.warnings.join(), /빈 곳/);
 });
 
-test('글의 주소는 목록 페이지의 link를 따르고, 옆의 yaml이 바꿀 수 있다', async (t) => {
+test('글의 주소는 page.yaml과 상관없이 파일 경로를 따르고, 옆의 yaml이 바꿀 수 있다', async (t) => {
   const s = await site(t, {
     'page.yaml': `pages:
   - {link: /, sections: [{source: docs/works, type: portfolio}, {source: docs/blog, type: post}, {source: docs/one.md, type: post}]}
   - {link: /log/, source: docs/blog, type: post}
 `,
-    'docs/works/a.yaml': 'link: /가 나', 'docs/works/a.md': '# A\n\n[b](b.md) [c](/log/2026/c.html)', 'docs/works/b.md': '# B\n\n[a](a.md#x) [a](/가%20나)',
+    'docs/works/a.yaml': 'link: /가 나', 'docs/works/a.md': '# A\n\n[b](b.md) [c](/blog/2026/c.html)', 'docs/works/b.md': '# B\n\n[a](a.md#x) [a](/가%20나)',
     'docs/blog/2026/c.md': '# C', 'docs/one.md': '# One',
   }, { url: 'https://example.com', base: '/repo' });
-  for (const file of ['가 나/index.html', 'b.html', 'log/2026/c.html', 'one.html']) assert.ok(s.has(file), file);
-  assert.equal(s.has('a.html'), false);
-  assert.equal(s.read('b.html').match(/<a href="\/repo\/%EA%B0%80%20%EB%82%98\/(#x)?">a/g).length, 2);
-  assert.match(s.read('가 나/index.html'), /<h1>A<\/h1>[\s\S]*href="\/repo\/b\.html"[\s\S]*href="\/repo\/log\/2026\/c\.html"/);
+  for (const file of ['가 나/index.html', 'works/b.html', 'blog/2026/c.html', 'one.html']) assert.ok(s.has(file), file);
+  assert.equal(s.has('works/a.html'), false);
+  assert.equal(s.read('works/b.html').match(/<a href="\/repo\/%EA%B0%80%20%EB%82%98\/(#x)?">a/g).length, 2);
+  assert.match(s.read('가 나/index.html'), /<h1>A<\/h1>[\s\S]*href="\/repo\/works\/b\.html"[\s\S]*href="\/repo\/blog\/2026\/c\.html"/);
   assert.match(s.read('index.html'), /href="\/repo\/%EA%B0%80%20%EB%82%98\/" title/);
   assert.equal(s.read('sitemap.xml').match(/%EA%B0%80/g).length, 1);
 });

@@ -32,7 +32,7 @@ docs/projects/
 # notation.yaml. 모두 선택이고, 경로는 이 파일이 있는 폴더에서 본 것이다
 view: split                      # 여는 모양. 아래 표
 source: [https://example.com/, notation.md]   # view가 split일 때만. [왼쪽, 오른쪽]
-link: /notation                  # 글의 주소. 없으면 목록 페이지의 link를 따른다
+link: /notation                  # 글의 주소. 없으면 파일 경로로 정한다
 thumbnail: notation.png          # 없으면 본문의 첫 그림
 summary: 한 줄 소개               # 없으면 본문의 첫 문단
 social:                          # 글 아래의 버튼

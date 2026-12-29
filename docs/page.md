@@ -43,11 +43,12 @@ pages:
 
 ## 글의 주소
 
-글의 주소는 글이 나오는 목록 페이지의 `link` 뒤에 `source` 안의 경로를 붙인 것입니다. 여러 페이지에 나오면 첫 화면이 아닌 페이지를 따릅니다.
+글의 주소는 파일 경로로 정합니다. 타입이 정해지는 폴더(위 표)부터가 주소이고, 그런 폴더가 없으면 경로에서 맨 앞의 `docs/`만 뺍니다. `page.yaml`을 바꿔도 주소는 그대로입니다.
 
-| 문서 | 목록 페이지 | 글의 주소 |
-| --- | --- | --- |
-| `docs/blog/2026/글.md` | `/blog/` (`source: docs/blog`) | `/blog/2026/글.html` |
-| `docs/projects/chess.md` | `/` (`source: docs/projects`) | `/chess.html` |
+| 문서 | 글의 주소 |
+| --- | --- |
+| `docs/blog/2026/글.md` | `/blog/2026/글.html` |
+| `docs/projects/chess.md` | `/projects/chess.html` |
+| `docs/works/chess.md` | `/works/chess.html` |
 
-`page.yaml`이 없으면 파일 경로가 그대로 주소가 됩니다. 글 옆의 yaml에 `link`를 적으면 그 주소를 씁니다.
+파일을 옮기거나 이름을 바꾸면 주소도 바뀝니다. 글 옆의 yaml에 `link`를 적으면 그 주소를 씁니다.

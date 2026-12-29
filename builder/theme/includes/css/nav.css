@@ -70,9 +70,8 @@
 
 .navbar-nav {
     flex: 1;
-    justify-content: right;
     margin-bottom: 0;
-    padding-left: 50px;
+    padding: 0 30px;
     list-style: none;
     letter-spacing: 0.5px;
     mask-image: linear-gradient(to right, transparent, black 30px, black calc(100% - 30px), transparent);
@@ -81,6 +80,12 @@
 .navbar-nav > li {
     position: relative;
     display: block;
+    flex-shrink: 0;
+}
+
+/* 오른쪽 정렬. 넘칠 때는 auto 여백이 0이 되어 첫 항목까지 스크롤된다 */
+.navbar-nav > li:first-child {
+    margin-left: auto;
 }
 
 .navbar-nav .nav-link-modern {
@@ -118,4 +123,23 @@
 .nav-link-modern[select="true"]::after,
 .active > .nav-link-modern::after {
     width: 35px;
+}
+
+/* 좁은 화면에서는 사이트 이름을 빼고 메뉴에 폭을 준다 */
+@media (max-width: 600px) {
+    .navbar > .container {
+        gap: 8px;
+    }
+
+    .navbar-header {
+        flex: none;
+    }
+
+    .brand-name {
+        display: none;
+    }
+
+    .navbar-menu-visible {
+        flex: 1;
+    }
 }
