@@ -276,3 +276,13 @@ test('제목에는 GitHub 규칙의 id를 붙이고, 언어를 적은 코드는 
   // 구역의 id와 겹치는 제목은 번호를 붙인다.
   assert.match(s.read('index.html'), /<h2 id="about-1">/);
 });
+
+test('검색 자료에는 서식을 뺀 본문을 담는다', async (t) => {
+  const s = await site(t, {
+    'blog/a.md': '# A\n\n첫 문단\n\n**둘째** [문단](https://example.com/)\n\n```js\nconst hidden = 1;\n```\n\n<div class="x">상자</div>\n\n<!-- 주석 -->',
+    'blog/talk.md': '# 발표\n\n본문', 'blog/talk.yaml': 'view: split\nsource: [note.md, talk.md]', 'blog/note.md': '발표 노트',
+  });
+  const index = JSON.parse(s.read('search/search.json'));
+  assert.equal(index.find((item) => item.title === 'A').body, '첫 문단 둘째 문단 const hidden = 1; 상자');
+  assert.equal(index.find((item) => item.title === '발표').body, '본문 발표 노트');
+});

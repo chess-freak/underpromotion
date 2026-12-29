@@ -184,6 +184,15 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
     Object.assign(doc, { heading, headingTokens, tokens });
   }
 
+  /** 본문 검색에 쓰는, 태그와 서식을 뺀 글자. */
+  const searchText = (doc) => doc.tokens.map((token) => {
+    // Marp의 ![bg]는 배경을 정하는 표시라서 뺀다.
+    if (token.type === 'inline') return plain({ children: token.children.filter((t) => !(doc.data.marp && t.type === 'image' && /^bg\b/.test(t.content))) });
+    if (token.type === 'fence' || token.type === 'code_block') return token.content;
+    if (token.type === 'html_block') return token.content.replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>|<[^>]*>/gi, ' ');
+    return '';
+  }).join(' ').replace(/\s+/g, ' ').trim().normalize('NFC');
+
   /** ---마다 나눈 카드. 화면 제목에 쓰지 않은 첫 제목은 첫 카드의 제목이 된다. */
   const makeCards = (doc, title) => {
     const cards = [doc.heading && escape(doc.heading) !== title ? [...doc.headingTokens] : []];
@@ -292,6 +301,8 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
   write('style/style.css', await render('layouts/style.html', {}) + (colors.length ? `\n:root { ${colors.join(' ')} }\n` : ''));
   write('search/search.json', JSON.stringify(articles.map((doc) => ({
     title: doc.title, url: base + doc.url, tags: doc.tags, thumbnail: doc.thumbnail || null, summary: doc.summary,
+    // split에 함께 놓인 글은 따로 열리지 않으므로 이 글의 본문으로 찾는다.
+    body: [doc, ...documents.filter((other) => other.partOf === doc.id)].map(searchText).join(' '),
   }))));
   if (url) {
     const absolute = (link) => url + base + link;

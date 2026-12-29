@@ -19,13 +19,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (data.length > 0) {
             statusContainer.innerHTML = '';
-            resultsContainer.innerHTML = data.map(item => `
-                ${template.replace(/{url}/g, item.url)
-                          .replace(/{summary}/g, item.summary || '')
-                          .replace(/{thumbnail}/g, item.thumbnail || '')
-                          .replace(/{title}/g, item.title)
-                          .replace(/<img src="" [^>]*>/, '')}
-            `).join('');
+            // 한 번에 바꿔야 요약에 적힌 {title} 같은 글자가 다시 바뀌지 않는다.
+            resultsContainer.innerHTML = data.map(item => template
+                .replace(/{(url|summary|thumbnail|title)}/g, (_, key) => item[key] || '')
+                .replace(/<img src="" [^>]*>/, '')).join('');
+
+            resultsContainer.querySelectorAll('.portfolio-item').forEach((element, index) => {
+                if (!data[index].snippet) return;
+                const snippet = document.createElement('p');
+                snippet.className = 'search-snippet';
+                snippet.textContent = data[index].snippet;
+                element.querySelector('.portfolio-link').appendChild(snippet);
+            });
 
             // 애니메이션 효과 적용
             setTimeout(() => {
@@ -43,13 +48,34 @@ document.addEventListener('DOMContentLoaded', () => {
             statusContainer.innerHTML = `
                 <div class="no-results" style="padding: 3rem; opacity: 0.6;">
                     <i class="fa fa-folder-open fa-3x mb-3"></i>
-                    <p>일치하는 프로젝트를 찾지 못했습니다.</p>
+                    <p>일치하는 글을 찾지 못했습니다.</p>
                 </div>
             `;
         }
     };
 
-    const performSearch = (query) => {
+    const normalize = (text) => (text || '').normalize('NFC').toLowerCase();
+
+    // 본문에서 찾은 곳의 앞뒤를 잘라 보여준다.
+    const excerpt = (body, query) => {
+        const at = normalize(body).indexOf(query);
+        const start = Math.max(0, at - 30);
+        const end = at + query.length + 50;
+        return (start > 0 ? '…' : '') + body.slice(start, end).trim() + (end < body.length ? '…' : '');
+    };
+
+    // 제목, 요약, 태그에서 찾은 글이 앞에 오고, 본문에서만 찾은 글이 뒤에 온다.
+    const searchText = (query) => {
+        const has = (text) => normalize(text).includes(query);
+        const front = allData.filter(item => has(item.title) || has(item.summary) || item.tags.some(has));
+        const inBody = allData.filter(item => !front.includes(item) && has(item.body));
+        return [...front, ...inBody.map(item => ({ ...item, snippet: excerpt(item.body, query) }))];
+    };
+
+    // 글의 태그를 눌러 들어오면 그 태그가 붙은 글만 보여준다.
+    const searchTag = (name) => allData.filter(item => item.tags.some(t => normalize(t) === name));
+
+    const performSearch = (query, find = searchText) => {
         if (!query) {
             if (titleElement) titleElement.style.display = 'none';
             statusContainer.innerHTML = '<p class="text-center mt-5" style="opacity: 0.5;">검색할 키워드를 입력하거나 태그를 선택해주세요.</p>';
@@ -57,12 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        const lowerQuery = query.toLowerCase();
-        const filtered = allData.filter(item => 
-            (item.title && item.title.toLowerCase().includes(lowerQuery)) ||
-            (item.summary && item.summary.toLowerCase().includes(lowerQuery)) ||
-            (item.tags && item.tags.some(t => t.toLowerCase().includes(lowerQuery)))
-        );
+        const filtered = find(normalize(query));
 
         if (titleElement) titleElement.style.display = 'block';
         if (titleElement) titleElement.textContent = `"${query}" 검색 결과`;
@@ -75,8 +96,10 @@ document.addEventListener('DOMContentLoaded', () => {
         .then(data => {
             allData = data;
             
-            if (tag) {
-                performSearch(tag);
+            if (searchInput.value && searchInput.value !== tag) {
+                performSearch(searchInput.value);
+            } else if (tag) {
+                performSearch(tag, searchTag);
             } else {
                 if (titleElement) titleElement.style.display = 'none';
                 statusContainer.innerHTML = '<p class="text-center mt-5">검색할 키워드를 입력하거나 태그를 선택해주세요.</p>';
