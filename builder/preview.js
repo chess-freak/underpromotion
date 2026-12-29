@@ -7,7 +7,7 @@ import { build } from './build.js';
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json',
   '.xml': 'application/xml', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp',
-  '.mp4': 'video/mp4', '.pdf': 'application/pdf', '.woff2': 'font/woff2' };
+  '.mp4': 'video/mp4', '.webm': 'video/webm', '.ogv': 'video/ogg', '.mov': 'video/quicktime', '.pdf': 'application/pdf', '.woff2': 'font/woff2' };
 const RELOAD = '<script>new EventSource("/__reload").onmessage = () => location.reload()</script>';
 
 export async function preview({ root = '.', port = 4000 }) {
@@ -49,7 +49,21 @@ export async function preview({ root = '.', port = 4000 }) {
     if (file.endsWith('.html')) response.end(readFileSync(file, 'utf8') + RELOAD);
     else createReadStream(file).on('error', () => response.destroy()).pipe(response);
   });
-  await new Promise((resolve, reject) => server.once('error', reject).listen(port, '127.0.0.1', resolve));
+  // 다른 프로그램이 쓰는 포트면 다음 번호를 쓴다.
+  const listen = (number) => new Promise((resolve, reject) => {
+    const fail = (error) => { server.off('listening', done); reject(error); };
+    const done = () => { server.off('error', fail); resolve(); };
+    server.once('error', fail).once('listening', done).listen(number, '127.0.0.1');
+  });
+  for (let number = port; ; number += 1) {
+    try {
+      await listen(number);
+      if (number !== port) console.log(`${port}번 포트는 사용 중이라 ${number}번을 씁니다`);
+      break;
+    } catch (error) {
+      if (error.code !== 'EADDRINUSE' || number >= port + 20) throw error;
+    }
+  }
 
   let timer;
   let queue = Promise.resolve();
