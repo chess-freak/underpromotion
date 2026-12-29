@@ -33,7 +33,7 @@ git tag v0.1.1 && git tag -f v0
 git push origin v0.1.1 && git push -f origin v0
 ```
 
-`v0.1.0`이 기준 버전입니다. 그 뒤에 더하는 기능은 정식으로 태그를 붙이기 전까지 베타로 봅니다. 베타를 쓰려면 `build.yml@main`을 부릅니다. 빌더도 `main`의 같은 커밋을 쓰므로 push한 내용이 바로 반영됩니다.
+`v0.1.0`이 기준 버전입니다. 그 뒤에 더하는 기능은 정식으로 태그를 붙이기 전까지 베타로 봅니다. 베타 기능의 설명은 [docs/beta/](beta/README.md)에 적고, 태그를 낼 때 `docs/`의 문서로 옮깁니다. 베타를 쓰려면 `build.yml@main`을 부릅니다. 빌더도 `main`의 같은 커밋을 쓰므로 push한 내용이 바로 반영됩니다.
 
 ```yaml
 uses: chess-freak/underpromotion/.github/workflows/build.yml@main

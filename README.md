@@ -27,8 +27,8 @@ Markdown 문서만 있는 저장소를 포트폴리오와 블로그 사이트로
 Node.js 22 이상이 필요합니다. 문서 폴더에서 실행하면 저장할 때마다 새로고침됩니다.
 
 ```bash
-npx github:chess-freak/underpromotion preview
-npx github:chess-freak/underpromotion build --out _site
+npx github:chess-freak/underpromotion#v0 preview
+npx github:chess-freak/underpromotion#v0 build --out _site
 ```
 
 ## 구조
@@ -63,6 +63,7 @@ pages:
 - [페이지 구성](docs/page.md): `page.yaml`의 목록, 글의 주소
 - [사이트 정보와 모양](docs/configure.md): `configure.yaml`, CSS 바꾸기
 - [원칙](docs/principles.md): 설정과 기능을 정하는 기준
+- [베타 기능](docs/beta/README.md): `v0`에 아직 없는 기능과 쓰는 법
 - [빌더 개발](docs/development.md): 테스트, 폴더 구조, 배포
 
 [데모 사이트](https://chess-freak.github.io/underpromotion/)
