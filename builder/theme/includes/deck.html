@@ -1,4 +1,5 @@
-<div class="deck" tabindex="0" aria-label="슬라이드">
+{% if include.deck.fonts != "" %}<style>{{ include.deck.fonts }}</style>
+{% endif %}<div class="deck" tabindex="0" aria-label="슬라이드" style="--ratio: {{ include.deck.ratio }}"{% if include.spread %} data-spread{% endif %}>
   <div class="deck-slides">
     <template shadowrootmode="open">
       <style>{{ include.deck.css }}</style>

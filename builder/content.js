@@ -10,7 +10,7 @@ const LIST_TYPES = ['about', 'portfolio', 'post'];
 const TIMELINE_KEYS = ['period', 'title', 'description'];
 const VIEWS = ['md', 'marp', 'marp-reactive', 'split'];
 // 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
-const BESIDE_KEYS = ['view', 'source', 'link', 'thumbnail', 'image_position', 'summary', 'social'];
+const BESIDE_KEYS = ['view', 'source', 'link', 'thumbnail', 'image_position', 'summary', 'social', 'spread'];
 const FOLDERS = {
   about: 'about', 소개: 'about',
   portfolio: 'portfolio', projects: 'portfolio', 포트폴리오: 'portfolio', 프로젝트: 'portfolio',
@@ -221,7 +221,14 @@ function readDocuments(root, files, pages, beside, warnings) {
     if (date && !(/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)))) {
       throw new Error(`${file}: date는 2026-01-31처럼 적어야 합니다`);
     }
-    documents.push({ file, id, partOf: partOf.get(id), beside: beside.get(id) ?? {}, view: beside.get(id)?.view ?? (data.marp === true ? 'marp-reactive' : 'md'), listType, data, body, date, name: named?.[2] ?? baseName(id), tags: [data.tags ?? []].flat().map(String) });
+    const view = beside.get(id)?.view ?? (data.marp === true ? 'marp-reactive' : 'md');
+    const spread = beside.get(id)?.spread;
+    if (spread !== undefined) {
+      const where = beside.get(id).file;
+      if (spread !== 1 && spread !== 2) throw new Error(`${where}: spread는 1이나 2로 적어야 합니다`);
+      if (!view.startsWith('marp')) throw new Error(`${where}: spread는 view가 marp나 marp-reactive일 때만 적습니다`);
+    }
+    documents.push({ file, id, partOf: partOf.get(id), beside: beside.get(id) ?? {}, view, listType, data, body, date, name: named?.[2] ?? baseName(id), tags: [data.tags ?? []].flat().map(String) });
   }
   const byId = new Map(documents.map((doc) => [doc.id, doc]));
   for (const { id, beside: { file, sources = [] } } of documents) {

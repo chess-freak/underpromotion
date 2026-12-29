@@ -13,7 +13,7 @@ layout: default
       </ul>
       <h1 class="display-4">{{ page.title }}</h1>
     </div>
-    {% include deck.html deck=page.deck %}
+    {% include deck.html deck=page.deck spread=page.spread %}
   </div>
   <div class="container">{% include post_nav.html %}</div>
   {% include page_links.html %}

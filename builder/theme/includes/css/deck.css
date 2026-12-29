@@ -42,8 +42,22 @@
 }
 
 .deck:fullscreen .deck-slides {
-    width: min(100vw, calc((100vh - 60px) * 16 / 9));
+    width: min(100vw, calc((100vh - 60px) * var(--ratio, 16 / 9)));
     margin: 0 auto;
     border: 0;
     border-radius: 0;
+}
+
+/* 두 장 보기. 본문 폭을 넓힌다 */
+.container:has(> .deck.is-spread) {
+    width: 94%;
+    max-width: 1600px;
+}
+
+.deck.is-spread {
+    max-width: none;
+}
+
+.deck.is-spread:fullscreen .deck-slides {
+    width: min(100vw, calc((100vh - 60px) * var(--ratio) * 2));
 }

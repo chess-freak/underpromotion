@@ -127,19 +127,29 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
   const resolveHtml = (html, doc) => html.replace(/(\s(?:src|href|poster)=)(["'])(.*?)\2/gi,
     (_, name, quote, value) => `${name}${quote}${resolveLink(value, doc)}${quote}`);
 
-  // 문서 저장소의 CSS. 기본 CSS 다음에 불러오므로 같은 선택자를 덮어쓴다.
-  const css = config.css ? String(config.css) : '';
-  if (css) {
-    const file = path.relative(root, path.resolve(root, css)).split(path.sep).join('/');
-    if (file.startsWith('../') || path.isAbsolute(file)) throw new Error(`configure.yaml: css는 문서 폴더 안의 파일이어야 합니다: ${css}`);
-    if (!existsSync(path.join(root, file)) || !statSync(path.join(root, file)).isFile()) throw new Error(`configure.yaml: css 파일이 없습니다: ${css}`);
+  /** configure.yaml에 적은 CSS 파일을 읽고, 가리킨 그림과 글꼴을 사이트의 경로로 바꾼다. */
+  const readCss = (value, key) => {
+    const file = path.relative(root, path.resolve(root, value)).split(path.sep).join('/');
+    if (file.startsWith('../') || path.isAbsolute(file)) throw new Error(`configure.yaml: ${key}는 문서 폴더 안의 파일이어야 합니다: ${value}`);
+    if (!existsSync(path.join(root, file)) || !statSync(path.join(root, file)).isFile()) throw new Error(`configure.yaml: ${key} 파일이 없습니다: ${value}`);
     const source = readFileSync(path.join(root, file), 'utf8').replace(/^\uFEFF/, '');
-    if (/@import\s+(?:url\(\s*)?["']?(?!["'\s]|url\(|https?:|\/\/)/i.test(source.replace(/\/\*[\s\S]*?\*\//g, ''))) warnings.push(`${file}: 다른 CSS 파일은 @import로 불러올 수 없습니다. 한 파일에 적으세요`);
-    write('style/custom.css', source.replace(/\/\*[\s\S]*?\*\/|url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')\s]+))\s*\)/gi, (match, double, single, bare) => {
+    // 테마의 @import "default"는 Marp가 처리하므로, 테마에서는 .css 파일만 본다.
+    const local = key === 'css' ? /@import\s+(?:url\(\s*)?["']?(?!["'\s]|url\(|https?:|\/\/)/i
+      : /@import\s+(?:url\(\s*)?["']?(?!https?:|\/\/)[^"';)\s]+\.css/i;
+    if (local.test(source.replace(/\/\*[\s\S]*?\*\//g, ''))) warnings.push(`${file}: 다른 CSS 파일은 @import로 불러올 수 없습니다. 한 파일에 적으세요`);
+    // 주석은 그대로 둔다. Marp 테마의 @theme와 @size는 주석에 적는다.
+    const css = source.replace(/\/\*[\s\S]*?\*\/|url\(\s*(?:"([^"]*)"|'([^']*)'|([^"')\s]+))\s*\)/gi, (match, double, single, bare) => {
       const link = double ?? single ?? bare;
       return !link || isExternal(link) ? match : `url("${resolveLink(link, { id: file, file })}")`;
-    }));
-  }
+    });
+    return { file, css };
+  };
+
+  // 문서 저장소의 CSS. 기본 CSS 다음에 불러오므로 같은 선택자를 덮어쓴다.
+  const css = config.css ? String(config.css) : '';
+  if (css) write('style/custom.css', readCss(css, 'css').css);
+  // Marp 테마. 슬라이드는 theme와 size로 골라 쓴다.
+  const themes = [config.marp_themes ?? []].flat().map((theme) => readCss(String(theme), 'marp_themes'));
 
   const markdown = new MarkdownIt({ html: true, linkify: true, highlight });
   // GitHub와 같이 ```mermaid는 도표로, $…$와 $$…$$, ```math는 수식으로 보여준다.
@@ -244,7 +254,8 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
     const { browserScript, renderMarp, renderReactive } = await import('./marp.js');
     if (!written.has('js/marp.js')) write('js/marp.js', browserScript());
     const source = readFileSync(path.join(root, doc.file), 'utf8').replace(/^\uFEFF/, '');
-    const deck = (view === 'marp' ? renderMarp : renderReactive)(source);
+    const warn = (message) => warnings.push(`${doc.file}: ${message}`);
+    const deck = (view === 'marp' ? renderMarp : renderReactive)(source, { themes, warn, declared: doc.data });
     deck.html = resolveHtml(deck.html, doc).replace(/url\(&quot;(.*?)&quot;\)/g, (_, link) => `url(&quot;${resolveLink(link, doc)}&quot;)`);
     return deck;
   };
@@ -265,7 +276,7 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
       const [left, right] = [await makeSide(doc.beside.sources[0], doc), await makeSide(doc.beside.sources[1], doc)];
       return { ...page, left, right, layout: 'split' };
     }
-    return doc.view.startsWith('marp') ? { ...page, deck: await makeDeck(doc, doc.view), layout: 'marp' } : page;
+    return doc.view.startsWith('marp') ? { ...page, deck: await makeDeck(doc, doc.view), spread: doc.beside.spread === 2, layout: 'marp' } : page;
   };
 
   // 같은 목록의 글끼리 날짜순으로 잇는다. posts는 새 글이 앞이다.

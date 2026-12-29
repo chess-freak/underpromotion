@@ -8,6 +8,7 @@
 
 ```yaml
 dark: false                     # 시스템의 다크 모드를 따르지 않는다
+marp_themes: themes/doc.css     # Marp 테마. 여러 개면 [a.css, b.css]
 ```
 
 ## 다크 모드
@@ -19,6 +20,24 @@ dark: false                     # 시스템의 다크 모드를 따르지 않는
 ```
 
 Marp 슬라이드는 Marp 테마의 색을 그대로 씁니다.
+
+## Marp 테마
+
+문서 폴더에 [Marp 테마 CSS](https://marpit.marp.app/theme-css)를 두고 `configure.yaml`의 `marp_themes`에 경로를 적으면, 글에서 `theme`과 `size`로 골라 씁니다. 첫 줄의 `@theme` 이름이 있어야 하고, `@size`로 크기를 더합니다.
+
+```css
+/* @theme doc */
+/* @size a4 794px 1123px */
+@import 'default';
+
+section {
+  width: 794px;
+  height: 1123px;
+  place-content: start stretch;   /* default 테마는 세로 가운데에 놓는다 */
+}
+```
+
+`url()`로 가리킨 그림과 글꼴은 사이트에 복사합니다. `@import`는 `'default'` 같은 테마 이름과 웹 주소만 되고 다른 CSS 파일은 불러오지 않습니다. 웹 글꼴은 `@import` 대신 테마 파일의 `@font-face`로 적습니다. 예시는 [데모의 테마](../../demo/themes/doc.css)입니다. `css`에 적은 파일은 여전히 슬라이드 안쪽에 적용되지 않습니다.
 
 ## PDF로 저장
 

@@ -341,3 +341,31 @@ test('태그는 어느 모양의 글에서도 이스케이프해 보여준다', 
     assert.doesNotMatch(html, /Vec<T>/, file);
   }
 });
+
+test('등록한 Marp 테마의 theme과 size를 쓰고, 없는 이름은 알려준다', async (t) => {
+  const theme = "/* @theme doc */\n/* @size a4 794px 1123px */\n@import 'default';\n@font-face { font-family: d; src: url(d.woff2); }\nsection { background: url(bg.png); }";
+  const s = await site(t, {
+    'configure.yaml': 'marp_themes: themes/doc.css', 'themes/doc.css': theme, 'themes/d.woff2': 'f', 'themes/bg.png': 'b',
+    'a.md': '---\nmarp: true\ntheme: doc\nsize: a4\n---\n# A', 'a.yaml': 'view: marp',
+    'b.md': '---\nmarp: true\ntheme: doc\nsize: a4\n---\n# B',
+    'c.md': '---\nmarp: true\ntheme: 없음\nsize: a4\n---\n# C',
+  }, { base: '/repo' });
+  assert.match(s.read('a.html'), /viewBox="0 0 794 1123"/);
+  assert.match(s.read('b.html'), /style="--ratio: 0\.707"/);
+  // @font-face는 shadow DOM 밖에도 적는다.
+  assert.match(s.read('b.html'), /<style>@font-face \{[^}]*url\("\/repo\/themes\/d\.woff2"\)[^}]*\}<\/style>\s*<div class="deck"/);
+  assert.match(s.read('a.html'), /url\("\/repo\/themes\/bg\.png"\)/);
+  assert.ok(s.has('themes/d.woff2') && s.has('themes/bg.png'));
+  assert.equal(s.warnings.length, 2);
+  assert.match(s.warnings.join('\n'), /c\.md: theme "없음"[\s\S]*c\.md: size "a4"/);
+  await assert.rejects(site(t, { 'configure.yaml': 'marp_themes: [x.css]', 'x.css': 'section {}', 'a.md': '---\nmarp: true\n---\n# A' }), /Marp 테마를 읽을 수 없습니다/);
+});
+
+test('spread: 2는 Marp 글에서 두 장 보기를 켠다', async (t) => {
+  const deck = '---\nmarp: true\n---\n# 하나\n\n---\n\n# 둘';
+  const s = await site(t, { 'a.md': deck, 'a.yaml': 'spread: 2', 'b.md': deck });
+  assert.match(s.read('a.html'), /<div class="deck"[^>]* data-spread>/);
+  assert.doesNotMatch(s.read('b.html'), /<div class="deck"[^>]* data-spread>/);
+  await assert.rejects(site(t, { 'a.md': '# A', 'a.yaml': 'spread: 2' }), /view가 marp/);
+  await assert.rejects(site(t, { 'a.md': deck, 'a.yaml': 'spread: 3' }), /1이나 2/);
+});
