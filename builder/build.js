@@ -2,6 +2,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import hljs from 'highlight.js';
 import { Liquid } from 'liquidjs';
 import MarkdownIt from 'markdown-it';
 import { articlePath, readConfig, readSite, splitFrontMatter } from './content.js';
@@ -14,6 +15,10 @@ const escape = (text) => String(text ?? '').replace(/&(?!#?\w+;)|[<>"']/g, (c) =
 const encodePath = (file) => file.split('/').map(encodeURIComponent).join('/');
 const decodeLink = (link) => { try { return decodeURIComponent(link).normalize('NFC'); } catch { return link; } };
 const isExternal = (url) => /^(?:[a-z][a-z\d+.-]*:|\/\/|#|\?)/i.test(url);
+// GitHub와 같은 규칙. GitHub에서 되던 #제목 링크가 사이트에서도 된다.
+const slugify = (text) => text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, '').replace(/ /g, '-');
+// 언어를 적은 코드만 칠한다. 빈 값을 돌려주면 markdown-it이 글자 그대로 넣는다.
+const highlight = (code, language) => (hljs.getLanguage(language) ? hljs.highlight(code, { language, ignoreIllegals: true }).value : '');
 
 function prepareOutput(out, root) {
   const fromOut = path.relative(out, root);
@@ -100,7 +105,8 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
       try { file = decodeURIComponent(target); } catch { file = target; }
       const id = (file.startsWith('/') ? path.posix.normalize(file.slice(1)) : path.posix.join(path.posix.dirname(doc.id), file)).normalize('NFC');
       const linked = byId.get(id);
-      if (linked) return base + linked.url + (linked.inline ? '' : suffix);
+      // 본문이 구역 안에 있는 문서는 #제목이 구역의 위치를 대신한다.
+      if (linked) return base + (!linked.inline ? linked.url + suffix : suffix.startsWith('#') ? linked.url.split('#')[0] + suffix : linked.url);
       warnings.push(`${doc.file}: ${href} 문서가 사이트에 없습니다`);
       return href;
     }
@@ -128,9 +134,28 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
     }));
   }
 
-  const markdown = new MarkdownIt({ html: true, linkify: true });
+  const markdown = new MarkdownIt({ html: true, linkify: true, highlight });
   const toHtml = (part) => markdown.renderer.render(part, markdown.options, {});
   const plain = (inline) => inline.children.map((t) => (['text', 'code_inline', 'image'].includes(t.type) ? t.content : /break$/.test(t.type) ? ' ' : '')).join('').trim();
+  // 한 화면에 함께 놓이는 문서는 제목의 id가 겹치지 않게 번호를 나눠 쓴다.
+  const anchors = new Map();
+  const addAnchors = (tokens, doc) => {
+    const screen = doc.inline ? doc.url.split('#')[0] : doc.partOf ?? doc.id;
+    if (!anchors.has(screen)) {
+      const sections = doc.inline ? pages.find((page) => page.url === screen).sections.map((section) => section.id) : [];
+      anchors.set(screen, new Set(['page-top', 'wrapper', 'contact', ...sections]));
+    }
+    const used = anchors.get(screen);
+    tokens.forEach((token, i) => {
+      if (token.type !== 'heading_open') return;
+      const slug = slugify(plain(tokens[i + 1]));
+      if (!slug) return;
+      let id = slug;
+      for (let n = 1; used.has(id); n += 1) id = `${slug}-${n}`;
+      used.add(id);
+      token.attrSet('id', id);
+    });
+  };
   for (const doc of documents) {
     const tokens = markdown.parse(doc.body, {});
     const visit = (list) => list.forEach((token) => {
@@ -141,6 +166,7 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
       if (token.children) visit(token.children);
     });
     visit(tokens);
+    addAnchors(tokens, doc);
     let heading;
     let headingTokens;
     if (tokens[0]?.type === 'heading_open' && tokens[0].tag === 'h1') {
@@ -166,8 +192,8 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
       else cards.at(-1).push(token);
     }
     return cards.filter((card) => card.length).map((card) => {
-      const cardTitle = card[0].type === 'heading_open' ? escape(plain(card.splice(0, 3)[1])) : '';
-      return { title: cardTitle, html: toHtml(card) };
+      const [open, inline] = card[0].type === 'heading_open' ? card.splice(0, 3) : [];
+      return { id: escape(open?.attrGet('id')), title: inline ? escape(plain(inline)) : '', html: toHtml(card) };
     });
   };
   const makeDeck = async (doc, view) => {

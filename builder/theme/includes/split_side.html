@@ -6,7 +6,7 @@
       {% for card in include.side.cards %}
       <li class="splide__slide">
         <div class="portfolio-card">
-          {% if card.title != "" %}<h2>{{ card.title }}</h2>{% endif %}
+          {% if card.title != "" %}<h2{% if card.id != "" %} id="{{ card.id }}"{% endif %}>{{ card.title }}</h2>{% endif %}
           <div class="portfolio-body">{{ card.html }}</div>
         </div>
       </li>

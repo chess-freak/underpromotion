@@ -14,6 +14,14 @@
     --glass-bg: rgba(255, 255, 255, 0.8);
     --border-color: rgba(0, 0, 0, 0.06);
 
+    /* 코드 색 */
+    --code-comment: #6e7781;
+    --code-keyword: #cf222e;
+    --code-string: #0a3069;
+    --code-number: #0550ae;
+    --code-title: #8250df;
+    --code-tag: #116329;
+
     /* 강조색을 바꾸면 함께 바뀐다 */
     --accent-soft: color-mix(in srgb, var(--accent-color) 8%, transparent);
     --glass-border: color-mix(in srgb, var(--accent-color) 20%, transparent);

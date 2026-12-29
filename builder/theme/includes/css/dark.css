@@ -15,6 +15,13 @@
         --glass-bg: rgba(15, 23, 42, 0.8);
         --border-color: rgba(255, 255, 255, 0.1);
         --line-color: #334155;
+
+        --code-comment: #8b949e;
+        --code-keyword: #ff7b72;
+        --code-string: #a5d6ff;
+        --code-number: #79c0ff;
+        --code-title: #d2a8ff;
+        --code-tag: #7ee787;
     }
 
     body {

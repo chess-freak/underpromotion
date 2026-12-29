@@ -150,10 +150,10 @@ test('split은 소스 두 개를 왼쪽과 오른쪽에 놓는다', async (t) =>
   const app = s.read('app/index.html');
   assert.match(app, /portfolio-right-content[\s\S]*splide[\s\S]*portfolio-left-preview[^>]*>[\s\S]*<iframe class="split-frame" src="https:\/\/example\.com\/"/);
   assert.equal(app.match(/class="splide__slide"/g).length, 2);
-  assert.match(app, /<h1[^>]*>앱<\/h1>[\s\S]*<h2>개요 &amp; 소개<\/h2>/);
+  assert.match(app, /<h1[^>]*>앱<\/h1>[\s\S]*<h2 id="개요--소개">개요 &amp; 소개<\/h2>/);
   assert.match(app, /<hr>/);
   const talk = s.read('talk/index.html');
-  assert.match(talk, /<h1[^>]*>발표<\/h1>[\s\S]*<h2>노트<\/h2>[\s\S]*portfolio-left-preview[\s\S]*class="slide"/);
+  assert.match(talk, /<h1[^>]*>발표<\/h1>[\s\S]*<h2 id="노트">노트<\/h2>[\s\S]*portfolio-left-preview[\s\S]*class="slide"/);
   assert.match(s.read('pic/index.html'), /<img src="\/repo\/projects\/p\.png"/);
   assert.ok(s.has('projects/p.png'));
   // 함께 놓인 노트는 따로 카드가 되지 않고, 노트로 가는 링크는 그 페이지로 간다.
@@ -261,4 +261,18 @@ test('다크 모드는 dark: false로 끈다', async (t) => {
   assert.match(on.read('style/style.css'), /prefers-color-scheme: dark/);
   const off = await site(t, { 'a.md': '# A', 'configure.yaml': 'dark: false' });
   assert.doesNotMatch(off.read('style/style.css'), /prefers-color-scheme/);
+});
+
+test('제목에는 GitHub 규칙의 id를 붙이고, 언어를 적은 코드는 색을 입힌다', async (t) => {
+  const s = await site(t, {
+    'blog/a.md': '# A\n\n## 설치 방법 (macOS)\n\n## 설치 방법 (macOS)\n\n```js\nconst a = "<b>";\n```\n\n```없는언어\n<i>\n```',
+    'blog/b.md': '# B\n\n[설치](a.md#설치-방법-macos) [소개](../소개.md#경력) [처음](../소개.md)', '소개.md': '## 경력\n\n## About',
+  });
+  const html = s.read('blog/a.html');
+  assert.match(html, /<h2 id="설치-방법-macos">[\s\S]*<h2 id="설치-방법-macos-1">/);
+  assert.match(html, /<span class="hljs-keyword">const<\/span>[\s\S]*&lt;b&gt;/);
+  assert.match(html, /&lt;i&gt;/);
+  assert.match(s.read('blog/b.html'), /href="\/blog\/a\.html#[^"]+">설치[\s\S]*href="\/#[^"]+">소개[\s\S]*href="\/#about">처음/);
+  // 구역의 id와 겹치는 제목은 번호를 붙인다.
+  assert.match(s.read('index.html'), /<h2 id="about-1">/);
 });
