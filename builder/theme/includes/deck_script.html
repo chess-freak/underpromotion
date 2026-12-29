@@ -25,7 +25,11 @@
       const step = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[event.key];
       if (step) { event.preventDefault(); show(current + pages * step); }
     });
-    if ('spread' in deck.dataset) wide.addEventListener('change', () => show(current));
+    if ('spread' in deck.dataset) {
+      // 두 장 보기 글은 스크롤 없이 한 화면에 맞춘다(deck.css).
+      document.documentElement.classList.add('deck-viewer');
+      wide.addEventListener('change', () => show(current));
+    }
     const full = deck.querySelector('.deck-full');
     if (deck.requestFullscreen) full.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : deck.requestFullscreen()));
     else full.hidden = true;
