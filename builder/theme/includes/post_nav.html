@@ -1,0 +1,14 @@
+{% if page.previous or page.next %}
+<nav class="post-nav" aria-label="이전 글과 다음 글">
+  {% if page.previous %}
+  <a href="{{ page.previous.url | relative_url }}" class="post-nav-previous" rel="prev">
+    <span>← 이전 글</span>{{ page.previous.title }}
+  </a>
+  {% endif %}
+  {% if page.next %}
+  <a href="{{ page.next.url | relative_url }}" class="post-nav-next" rel="next">
+    <span>다음 글 →</span>{{ page.next.title }}
+  </a>
+  {% endif %}
+</nav>
+{% endif %}

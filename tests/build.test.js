@@ -286,3 +286,15 @@ test('검색 자료에는 서식을 뺀 본문을 담는다', async (t) => {
   assert.equal(index.find((item) => item.title === 'A').body, '첫 문단 둘째 문단 const hidden = 1; 상자');
   assert.equal(index.find((item) => item.title === '발표').body, '본문 발표 노트');
 });
+
+test('같은 목록의 블로그 글은 날짜순으로 이전 글과 다음 글을 잇는다', async (t) => {
+  const s = await site(t, {
+    'blog/2026-01-01-a.md': '# 처음', 'blog/2026-01-02-b.md': '---\nmarp: true\n---\n# 가운데', 'blog/2026-01-03-c.md': '# 마지막',
+    'projects/p.md': '# 작업',
+  });
+  const links = (file) => [...s.read(file).matchAll(/rel="(prev|next)">[\s\S]*?<\/span>(\S+)/g)].map((m) => `${m[1]} ${m[2]}`);
+  assert.deepEqual(links('blog/2026-01-01-a.html'), ['next 가운데']);
+  assert.deepEqual(links('blog/2026-01-02-b.html'), ['prev 처음', 'next 마지막']);
+  assert.deepEqual(links('blog/2026-01-03-c.html'), ['prev 가운데']);
+  assert.deepEqual(links('projects/p.html'), []);
+});

@@ -234,6 +234,12 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
     return doc.view.startsWith('marp') ? { ...page, deck: await makeDeck(doc, doc.view), layout: 'marp' } : page;
   };
 
+  // 같은 목록의 글끼리 날짜순으로 잇는다. posts는 새 글이 앞이다.
+  for (const list of Map.groupBy(posts, (doc) => doc.list_url).values()) {
+    const link = (doc) => doc && { title: doc.title, url: doc.url };
+    list.forEach((doc, i) => Object.assign(doc, { previous: link(list[i + 1]), next: link(list[i - 1]) }));
+  }
+
   const icon = config.icon ? useAsset(String(config.icon), 'configure.yaml') : null;
   const title = escape(config.title ?? path.basename(root));
   const menu = pages.filter((page) => page.url !== '/' && page.nav !== false).map((page) => ({ name: escape(page.title ?? page.name), link: page.url }));
