@@ -308,3 +308,20 @@ test('블로그 글은 가장 큰 제목 두 단계로 목차를 만든다', asy
     [[false, '하나', '하나'], [true, '둘', '둘'], [false, '넷', '&lt;넷&gt;']]);
   assert.doesNotMatch(s.read('blog/b.html'), /class="toc"/);
 });
+
+test('수식은 빌드할 때 그리고, 도표가 있는 페이지만 Mermaid를 불러온다', async (t) => {
+  const s = await site(t, {
+    'blog/a.md': '# A\n\n가격은 $5와 $10, 식은 $x^2$\n\n$$\ny = 1\n$$\n\n```math\nz\n```\n\n`$코드$`',
+    'blog/b.md': '# B\n\n```mermaid\ngraph TD\n  A --> B\n```', 'blog/c.md': '# C\n\n$\\없는명령$',
+  }, { base: '/repo' });
+  const math = s.read('blog/a.html');
+  assert.equal(math.match(/class="katex"/g).length, 3);
+  assert.match(math, /가격은 \$5와 \$10[\s\S]*<code>\$코드\$<\/code>/);
+  assert.match(math, /href="\/repo\/style\/katex\/katex\.min\.css"/);
+  assert.doesNotMatch(math, /mermaid/);
+  assert.ok(s.has('style/katex/fonts/KaTeX_Main-Regular.woff2'));
+  const diagram = s.read('blog/b.html');
+  assert.match(diagram, /<pre class="mermaid">graph TD\n  A --&gt; B\n<\/pre>[\s\S]*mermaid\.min\.js/);
+  assert.doesNotMatch(diagram, /katex/);
+  assert.match(s.warnings.join(), /blog\/c\.md: 수식/);
+});

@@ -1,14 +1,20 @@
 // Markdown 문서와 configure.yaml로 정적 사이트를 만든다. 화면은 theme/의 Liquid 템플릿이 그린다.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import texmath from '@vscode/markdown-it-katex';
 import hljs from 'highlight.js';
+import katex from 'katex';
 import { Liquid } from 'liquidjs';
 import MarkdownIt from 'markdown-it';
 import { articlePath, readConfig, readSite, splitFrontMatter } from './content.js';
 
 const THEME = fileURLToPath(new URL('./theme', import.meta.url));
 const MARKER = '.underpromotion';
+const KATEX = path.dirname(createRequire(import.meta.url).resolve('katex'));
+// 도표는 브라우저에서 그린다. 빌드에 브라우저가 없어도 되고, 도표가 있는 페이지만 불러온다.
+const MERMAID = 'https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.min.js';
 const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 // &#10;처럼 이미 적힌 엔티티는 그대로 둔다.
 const escape = (text) => String(text ?? '').replace(/&(?!#?\w+;)|[<>"']/g, (c) => ENTITIES[c]);
@@ -77,6 +83,7 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
 
   prepareOutput(out, root);
   const written = new Set();
+  let usesMath = false;
   const write = (file, content) => {
     if (written.has(file)) throw new Error(`${file}을 만드는 문서가 둘 이상입니다. 문서 이름을 바꾸세요`);
     written.add(file);
@@ -135,8 +142,24 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
   }
 
   const markdown = new MarkdownIt({ html: true, linkify: true, highlight });
+  // GitHub와 같이 ```mermaid는 도표로, $…$와 $$…$$, ```math는 수식으로 보여준다.
+  const fence = markdown.renderer.rules.fence;
+  markdown.renderer.rules.fence = (tokens, i, ...rest) => (tokens[i].info.trim().split(/\s+/)[0] === 'mermaid'
+    ? `<pre class="mermaid">${escapeXml(tokens[i].content)}</pre>\n` : fence(tokens, i, ...rest));
+  let rendering;
+  const renderMath = (latex, options) => {
+    // 수식 안의 한글은 그대로 쓸 수 있게 둔다.
+    const settings = { ...options, strict: 'ignore' };
+    try {
+      return katex.renderToString(latex, { ...settings, throwOnError: true });
+    } catch (error) {
+      warnings.push(`${rendering}: 수식을 읽을 수 없습니다: ${error.message}`);
+      return katex.renderToString(latex, { ...settings, throwOnError: false });
+    }
+  };
+  markdown.use(texmath.default, { katex: { renderToString: renderMath }, enableFencedBlocks: true });
   const toHtml = (part) => markdown.renderer.render(part, markdown.options, {});
-  const plain = (inline) => inline.children.map((t) => (['text', 'code_inline', 'image'].includes(t.type) ? t.content : /break$/.test(t.type) ? ' ' : '')).join('').trim();
+  const plain = (inline) => inline.children.map((t) => (['text', 'code_inline', 'image', 'math_inline'].includes(t.type) ? t.content : /break$/.test(t.type) ? ' ' : '')).join('').trim();
   // 한 화면에 함께 놓이는 문서는 제목의 id가 겹치지 않게 번호를 나눠 쓴다.
   const anchors = new Map();
   const addAnchors = (tokens, doc) => {
@@ -188,6 +211,7 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
     doc.summary = escape(doc.beside.summary ?? doc.excerpt.slice(0, 120));
     const thumbnail = doc.beside.thumbnail && String(doc.beside.thumbnail);
     doc.thumbnail = escape(thumbnail ? resolveLink(thumbnail, { id: doc.id, file: doc.beside.file }) : image?.attrGet('src') ?? '');
+    rendering = doc.file;
     doc.html = toHtml(tokens);
     doc.toc = tableOfContents(tokens);
     Object.assign(doc, { heading, headingTokens, tokens });
@@ -197,13 +221,14 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
   const searchText = (doc) => doc.tokens.map((token) => {
     // Marp의 ![bg]는 배경을 정하는 표시라서 뺀다.
     if (token.type === 'inline') return plain({ children: token.children.filter((t) => !(doc.data.marp && t.type === 'image' && /^bg\b/.test(t.content))) });
-    if (token.type === 'fence' || token.type === 'code_block') return token.content;
+    if (['fence', 'code_block', 'math_block'].includes(token.type)) return token.content;
     if (token.type === 'html_block') return token.content.replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>|<[^>]*>/gi, ' ');
     return '';
   }).join(' ').replace(/\s+/g, ' ').trim().normalize('NFC');
 
   /** ---마다 나눈 카드. 화면 제목에 쓰지 않은 첫 제목은 첫 카드의 제목이 된다. */
   const makeCards = (doc, title) => {
+    rendering = doc.file;
     const cards = [doc.heading && escape(doc.heading) !== title ? [...doc.headingTokens] : []];
     for (const token of doc.tokens) {
       if (token.type === 'hr' && token.level === 0) cards.push([]);
@@ -288,6 +313,19 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
     return data.layout ? render(`layouts/${data.layout}.html`, page, html) : html;
   };
 
+  /** 수식이나 도표가 있는 페이지에만 필요한 파일을 불러온다. */
+  const writePage = (file, html) => {
+    if (html.includes('class="katex')) {
+      usesMath = true;
+      html = html.replace('<link rel="stylesheet" href="' + base + '/style/style.css">', (link) => `<link rel="stylesheet" href="${base}/style/katex/katex.min.css">\n  ${link}`);
+    }
+    if (html.includes('<pre class="mermaid">')) {
+      const theme = site.dark ? "matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default'" : "'default'";
+      html = html.replace('</body>', () => `<script src="${MERMAID}"></script>\n<script>mermaid.initialize({ theme: ${theme} });</script>\n</body>`);
+    }
+    write(file, html);
+  };
+
   // 첫 화면의 메뉴는 구역으로 이동하고, 구역의 「더보기」로 갈 수 없는 페이지만 덧붙인다.
   const home = pages.find((page) => page.url === '/');
   const homeNavigation = [
@@ -299,14 +337,18 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
     const isHome = page === home;
     const sections = page.sections.map((section) => ({ ...section, title: escape(section.title),
       ...(section.type === 'timeline' && { items: section.items.map((item) => Object.fromEntries(Object.entries(item).map(([key, value]) => [key, escape(value)]))) }) }));
-    write(page.output, await render('pages/page.html', { url: page.url, title: escape(page.title ?? page.name),
+    writePage(page.output, await render('pages/page.html', { url: page.url, title: escape(page.title ?? page.name),
       description: escape(page.description), summary: escape(page.description), sections, is_home: isHome, navigation: isHome ? homeNavigation : null }));
   }
   write('search/index.html', await render('pages/search.html', { url: '/search/', title: '검색' }));
   write('404.html', await render('pages/404.html', { url: '/404.html', title: '404' }));
   for (const doc of articles) {
     const page = await articlePage(doc);
-    write(doc.output, await render(`layouts/${page.layout}.html`, page, page.content));
+    writePage(doc.output, await render(`layouts/${page.layout}.html`, page, page.content));
+  }
+  if (usesMath) {
+    write('style/katex/katex.min.css', readFileSync(path.join(KATEX, 'katex.min.css'), 'utf8'));
+    cpSync(path.join(KATEX, 'fonts'), path.join(out, 'style/katex/fonts'), { recursive: true, filter: (file) => !/\.(ttf|woff)$/.test(file) });
   }
 
   const colors = Object.entries(config.color ?? {}).map(([name, value]) => {

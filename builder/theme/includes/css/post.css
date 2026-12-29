@@ -284,3 +284,15 @@
 .toc-sub {
     padding-left: 1.25rem;
 }
+
+/* 수식과 도표. 넓으면 안에서 옆으로 넘긴다 */
+.katex-block {
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+:is(.blog-post-content, .portfolio-body) pre.mermaid {
+    border: 0;
+    background: none;
+    text-align: center;
+}
