@@ -10,7 +10,7 @@ layout: default
 </section>
 {% endunless %}
 {% for section in page.sections %}
-<section id="{{ section.id }}" class="section{% if section.type == 'portfolio' %} portfolio-grid{% endif %}">
+<section id="{{ section.id }}" class="section{% if section.list == 'icons' %} portfolio-grid{% endif %}">
   <div class="container">
     {% if section.title != "" %}<h2 class="section-title">{{ section.title }}</h2>{% endif %}
     {% case section.type %}
@@ -25,15 +25,20 @@ layout: default
         </div>
       </div>
       {% endfor %}
-    {% when 'portfolio' %}
+    {% when 'portfolio', 'post' %}
+      {% case section.list %}
+      {% when 'icons' %}
       <div class="portfolio-flex-row">
         {% for doc in section.documents %}
           {% assign doc_url = doc.url | relative_url %}
           {% include portfolio_card.html url=doc_url summary=doc.summary title=doc.title thumbnail=doc.thumbnail %}
         {% endfor %}
       </div>
-    {% when 'post' %}
-      {% include post_list.html posts=section.documents %}
+      {% when 'cards' %}
+        {% include card_list.html docs=section.documents %}
+      {% else %}
+        {% include post_list.html posts=section.documents %}
+      {% endcase %}
     {% when 'timeline' %}
       {% include timeline.html items=section.items %}
     {% when 'list' %}

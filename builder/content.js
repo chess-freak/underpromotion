@@ -7,6 +7,8 @@ import yaml from 'js-yaml';
 const SORTS = ['newest', 'oldest', 'title'];
 // 목록에서 보이는 모양은 page.yaml의 type이, 글을 열었을 때의 모양은 글 옆 yaml의 view가 정한다.
 const LIST_TYPES = ['about', 'portfolio', 'post'];
+// 목록의 생김새. 적지 않으면 type이 정한다. 글의 상세 화면에는 영향이 없다.
+const LISTS = ['rows', 'icons', 'cards'];
 const TIMELINE_KEYS = ['period', 'title', 'description'];
 const VIEWS = ['md', 'marp', 'marp-reactive', 'split', 'slide'];
 const SLIDE_KEYS = ['src', 'layout'];
@@ -87,6 +89,10 @@ function readItems(section, where) {
 }
 
 function readSection(section, where) {
+  if (section?.list !== undefined) {
+    checkType(section.list, LISTS, where, 'list');
+    if (Array.isArray(section.items)) throw new Error(`${where}: list는 source의 문서를 보여줄 때만 적습니다`);
+  }
   if (Array.isArray(section?.items)) return readItems(section, where);
   if (section?.type === 'timeline') throw new Error(`${where}: timeline에는 items를 적어야 합니다`);
   if (!section?.source) throw new Error(`${where}: 보여줄 문서나 폴더(source)가 없습니다`);
@@ -96,6 +102,7 @@ function readSection(section, where) {
   const source = cleanSource(section.source);
   const type = section.type !== undefined ? checkType(section.type, LIST_TYPES, where)
     : /\.md$/i.test(source) ? 'about' : folderType(source.split('/')) ?? 'post';
+  if (type === 'about' && section.list !== undefined) throw new Error(`${where}: about은 본문을 그대로 보여주므로 list를 적지 않습니다`);
   return { ...section, source, type };
 }
 
@@ -269,6 +276,7 @@ export function readSite(root, skip, warnings) {
       section.id = `${section.type === 'post' ? 'blog' : section.type}${count > 1 ? `-${count}` : ''}`;
       section.title = String(section.title ?? '');
       if (section.items) continue;
+      if (section.type !== 'about') section.list ??= section.type === 'portfolio' ? 'icons' : 'rows';
       section.matched = listed.filter((doc) => inSource(doc.id, section.source)
         && (!section.all || doc.listType === section.type)
         && (!section.tag || doc.tags.includes(String(section.tag)))

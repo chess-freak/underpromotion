@@ -1,0 +1,14 @@
+<div class="card-list">
+  {% for doc in include.docs %}
+  <a href="{{ doc.url | relative_url }}" class="card-item">
+    <div class="card-image">
+      {% if doc.thumbnail and doc.thumbnail != "" %}<img src="{{ doc.thumbnail }}" alt="">{% endif %}
+    </div>
+    <div class="card-body">
+      <span class="card-title">{{ doc.title }}</span>
+      <span class="card-summary">{{ doc.summary }}</span>
+      {% if doc.tags.size > 0 %}<span class="card-tags">{{ doc.tags | join: " · " | escape }}</span>{% endif %}
+    </div>
+  </a>
+  {% endfor %}
+</div>

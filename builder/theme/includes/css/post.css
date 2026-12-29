@@ -88,6 +88,71 @@
     }
 }
 
+/* list: cards. 큰 썸네일, 제목, 요약 */
+.card-list {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+    padding: 20px 0;
+}
+
+.card-item {
+    width: min(250px, 100%);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--glass-border);
+    border-radius: 15px;
+    background: var(--primary-bg);
+    text-align: left;
+    transition: var(--transition);
+}
+
+.card-item:hover {
+    border-color: var(--accent-color);
+    text-decoration: none;
+    transform: translateY(-4px);
+}
+
+.card-image {
+    min-height: 0;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: var(--accent-soft);
+}
+
+.card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain; /* 로고 같은 그림이 잘리지 않게 한다 */
+}
+
+.card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.9rem 1.1rem 1.1rem;
+    overflow-wrap: anywhere;
+}
+
+.card-title {
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.card-summary,
+.card-tags {
+    font-size: 0.875rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+}
+
+/* 목록 페이지에서는 위 여백을 겹치지 않는다 */
+.blog-index + section .card-list {
+    padding-top: 0;
+}
+
 /* 글 */
 /* section과 달리 article에는 상단 바만큼의 여백이 없다 */
 .blog-post {

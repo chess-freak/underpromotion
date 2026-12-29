@@ -17,6 +17,7 @@ pages:
         source: docs/projects
         type: portfolio
         exclude_tag: 개인 프로젝트
+        list: cards
         nav: false
       - title: 블로그
         source: docs/blog

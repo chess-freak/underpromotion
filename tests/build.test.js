@@ -402,3 +402,22 @@ test('social 버튼은 글의 제목 줄에 놓는다', async (t) => {
   const s = await site(t, { 'projects/a.md': '# A', 'projects/a.yaml': 'social: [{title: github, info: Code, url: "https://example.com/a"}]' });
   assert.match(s.read('projects/a.html'), /<header class="article-header">[\s\S]*href="https:\/\/example\.com\/a" class="btn-social" title="Code"[\s\S]*<\/header>/);
 });
+
+test('list는 목록의 생김새만 바꾸고 글의 화면은 type을 따른다', async (t) => {
+  const files = { 'projects/a.md': '# 작업\n\n설명', 'blog/b.md': '---\ntags: [x]\n---\n# 글', 'blog/c.md': '# 다른 글' };
+  const page = (a, b) => `pages:\n  - {link: /works/, source: projects, type: portfolio${a}}\n  - {link: /blog/, source: blog, type: post${b}}`;
+  const plain = await site(t, { ...files, 'page.yaml': page('', '') });
+  assert.match(plain.read('works/index.html'), /portfolio-flex-row/);
+  assert.match(plain.read('blog/index.html'), /blog-post-list/);
+  const s = await site(t, { ...files, 'page.yaml': page(', list: rows', ', list: cards') }, { base: '/repo' });
+  assert.match(s.read('works/index.html'), /blog-post-list[\s\S]*href="\/repo\/projects\/a\.html"/);
+  assert.match(s.read('blog/index.html'), /card-list[\s\S]*href="\/repo\/blog\/b\.html"[\s\S]*card-tags">x</);
+  assert.match(s.read('projects/a.html'), /portfolio-body/);
+  assert.match(s.read('blog/b.html'), /blog-post-content/);
+  assert.match((await site(t, { ...files, 'page.yaml': page('', ', list: icons') })).read('blog/index.html'), /portfolio-flex-row/);
+  const wrong = (yaml, message) => assert.rejects(site(t, { ...files, 'page.yaml': yaml }), message);
+  await wrong(page(', list: grid', ''), /모르는 list "grid" \(가능한 값: rows, icons, cards\)/);
+  await wrong('pages:\n  - {link: /, source: blog/b.md, type: about, list: rows}', /about은/);
+  await wrong('pages:\n  - link: /\n    sections:\n      - {title: 활동, items: [a], list: rows}', /source의 문서를/);
+});
+
