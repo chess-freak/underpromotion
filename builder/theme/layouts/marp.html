@@ -3,20 +3,10 @@ layout: default
 ---
 <section class="portfolio-section">
   <div class="container">
-    <div class="text-center mb-5">
-      <ul class="blog-tags-list">
-        {% for tag in page.tags %}
-        <li class="blog-tag">
-          <a href="{{ '/search/' | relative_url }}?tag={{ tag | url_encode }}">#{{ tag | escape }}</a>
-        </li>
-        {% endfor %}
-      </ul>
-      <h1 class="display-4">{{ page.title }}</h1>
-    </div>
-    {% include deck.html deck=page.deck spread=page.spread %}
+    {% include article_header.html %}
+    {% include deck.html deck=page.deck %}
   </div>
   <div class="container">{% include post_nav.html %}</div>
-  {% include page_links.html %}
 </section>
 
 {% include deck_script.html %}

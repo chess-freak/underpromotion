@@ -1,0 +1,18 @@
+<header class="article-header">
+  <h1>{{ page.title }}</h1>
+  {% if include.date or page.tags.size > 0 %}
+  <div class="article-meta">
+    {% if include.date %}<span>{{ include.date | date: "%Y.%m.%d" }}</span>{% endif %}
+    {% for tag in page.tags %}<a class="article-tag" href="{{ '/search/' | relative_url }}?tag={{ tag | url_encode }}">#{{ tag | escape }}</a>{% endfor %}
+  </div>
+  {% endif %}
+  {% if page.social %}
+  <div class="article-social">
+    {% for network in page.social %}
+    <a href="{{ network.url }}" class="btn-social" title="{{ network.info }}" aria-label="{{ network.info }}" target="_blank">
+      <i class="fa-brands fa-fw fa-{{ network.title }}"></i><span>{{ network.info }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</header>

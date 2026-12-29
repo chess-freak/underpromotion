@@ -18,6 +18,6 @@ npx github:chess-freak/underpromotion preview
 
 ## 기능
 
-- [글 쓰기](writing.md): 제목 링크, 코드 색, 목차, 수식과 Mermaid 도표, 본문 검색과 태그 모아 보기, 이전 글과 다음 글, 세로 슬라이드와 두 장 보기
+- [글 쓰기](writing.md): 제목 링크, 코드 색, 목차, 수식과 Mermaid 도표, 본문 검색과 태그 모아 보기, 이전 글과 다음 글, 가로와 세로를 섞은 슬라이드, 글 화면의 배치
 - [페이지 구성](page.md): 타임라인
 - [사이트 정보와 모양](configure.md): 다크 모드, PDF로 저장, Marp 테마

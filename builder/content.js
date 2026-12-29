@@ -8,9 +8,11 @@ const SORTS = ['newest', 'oldest', 'title'];
 // 목록에서 보이는 모양은 page.yaml의 type이, 글을 열었을 때의 모양은 글 옆 yaml의 view가 정한다.
 const LIST_TYPES = ['about', 'portfolio', 'post'];
 const TIMELINE_KEYS = ['period', 'title', 'description'];
-const VIEWS = ['md', 'marp', 'marp-reactive', 'split'];
+const VIEWS = ['md', 'marp', 'marp-reactive', 'split', 'slide'];
+const SLIDE_KEYS = ['src', 'layout'];
+const LAYOUTS = ['wide', 'tall'];
 // 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
-const BESIDE_KEYS = ['view', 'source', 'link', 'thumbnail', 'image_position', 'summary', 'social', 'spread'];
+const BESIDE_KEYS = ['view', 'source', 'link', 'thumbnail', 'image_position', 'summary', 'social'];
 const FOLDERS = {
   about: 'about', 소개: 'about',
   portfolio: 'portfolio', projects: 'portfolio', 포트폴리오: 'portfolio', 프로젝트: 'portfolio',
@@ -155,6 +157,16 @@ function gitDates(root) {
   return dates;
 }
 
+/** view: slide의 source 항목. 경로만 적으면 wide다. */
+function readSlide(item, where) {
+  const { src, layout = 'wide' } = typeof item === 'string' ? { src: item } : item ?? {};
+  const unknown = Object.keys(typeof item === 'object' ? item ?? {} : {}).find((key) => !SLIDE_KEYS.includes(key));
+  if (unknown) throw new Error(`${where}: 모르는 설정 "${unknown}" (가능한 값: ${SLIDE_KEYS.join(', ')}). 종류는 src를 보고 정하므로 적지 않습니다`);
+  if (typeof src !== 'string' || !src.trim()) throw new Error(`${where}: src에 문서, 웹 주소, 파일, <iframe> 중 하나를 적으세요`);
+  checkType(layout, LAYOUTS, where, 'layout');
+  return { src, layout };
+}
+
 const isDocument = (source) => /\.md$/i.test(source) && !/^(?:[a-z][a-z\d+.-]*:|\/\/|<)/i.test(source);
 
 /** 글 옆에 같은 이름으로 둔 yaml. 글의 id마다 그 글을 보여주는 방법을 담는다. */
@@ -172,6 +184,7 @@ function readBeside(root, skip, documents, warnings) {
     }
     const data = parseYaml(text, file);
     const keys = Object.keys(data);
+    if (data.spread !== undefined) throw new Error(`${file}: spread는 없어졌습니다. view: slide를 쓰고 source의 항목에 layout: tall을 적으세요`);
     if (!keys.some((key) => BESIDE_KEYS.includes(key))) continue;
     const unknown = keys.find((key) => !BESIDE_KEYS.includes(key));
     if (unknown) throw new Error(`${file}: 모르는 설정 "${unknown}" (가능한 값: ${BESIDE_KEYS.join(', ')})`);
@@ -180,11 +193,14 @@ function readBeside(root, skip, documents, warnings) {
     const link = data.link === undefined ? undefined : cleanLink(data.link);
     if (link === null || link === '/') throw new Error(`${file}: link는 /notation처럼 적어야 합니다`);
     const resolve = (source) => (source.startsWith('/') ? cleanSource(source) : path.posix.join(path.posix.dirname(id), source.normalize('NFC')));
-    const sources = [data.source ?? []].flat().map((source) => String(source).trim()).map((source) => (isDocument(source) ? resolve(source) : source));
+    const slides = data.view === 'slide' ? [data.source ?? []].flat().map((item, i) => readSlide(item, `${file}: source의 ${i + 1}번째 항목`)) : null;
+    const sources = (slides?.map((slide) => slide.src) ?? [data.source ?? []].flat()).map((source) => String(source).trim()).map((source) => (isDocument(source) ? resolve(source) : source));
     if (data.view === 'split') {
       if (sources.length !== 2 || !sources.includes(id)) throw new Error(`${file}: split은 source에 [왼쪽, 오른쪽] 두 개를 적고, 하나는 ${path.posix.basename(id)}여야 합니다`);
-    } else if (sources.length) throw new Error(`${file}: source는 view가 split일 때만 적습니다`);
-    beside.set(id, { ...data, file, link, sources });
+    } else if (slides) {
+      if (!sources.includes(id)) throw new Error(`${file}: slide는 source에 보여줄 순서대로 적고, 그중 하나는 ${path.posix.basename(id)}여야 합니다`);
+    } else if (sources.length) throw new Error(`${file}: source는 view가 split이나 slide일 때만 적습니다`);
+    beside.set(id, { ...data, file, link, sources, layouts: slides?.map((slide) => slide.layout) });
   }
   return beside;
 }
@@ -195,11 +211,12 @@ function readDocuments(root, files, pages, beside, warnings) {
   // 상세 페이지의 틀은 문서를 모아 둔 페이지를 따르므로 첫 화면은 나중에 본다.
   const sections = [...pages.filter((page) => page.url !== '/'), ...pages.filter((page) => page.url === '/')]
     .flatMap((page) => page.sections).filter((section) => section.source);
-  // split에 함께 놓인 글은 따로 열리지 않고 그 페이지에서 보인다. 자기 yaml이 있으면 따로도 연다.
+  // split이나 slide에 함께 놓인 글은 따로 열리지 않고 그 페이지에서 보인다. 자기 yaml이 있으면 따로도 연다.
   const partOf = new Map();
   for (const [id, { sources }] of beside) {
-    const other = sources.find((source) => isDocument(source) && source !== id);
-    if (other && !beside.has(other) && !partOf.has(other)) partOf.set(other, id);
+    for (const other of sources) {
+      if (isDocument(other) && other !== id && !beside.has(other) && !partOf.has(other)) partOf.set(other, id);
+    }
   }
   for (const file of files) {
     const { data, body } = splitFrontMatter(readFileSync(path.join(root, file), 'utf8'), file);
@@ -222,12 +239,6 @@ function readDocuments(root, files, pages, beside, warnings) {
       throw new Error(`${file}: date는 2026-01-31처럼 적어야 합니다`);
     }
     const view = beside.get(id)?.view ?? (data.marp === true ? 'marp-reactive' : 'md');
-    const spread = beside.get(id)?.spread;
-    if (spread !== undefined) {
-      const where = beside.get(id).file;
-      if (spread !== 1 && spread !== 2) throw new Error(`${where}: spread는 1이나 2로 적어야 합니다`);
-      if (!view.startsWith('marp')) throw new Error(`${where}: spread는 view가 marp나 marp-reactive일 때만 적습니다`);
-    }
     documents.push({ file, id, partOf: partOf.get(id), beside: beside.get(id) ?? {}, view, listType, data, body, date, name: named?.[2] ?? baseName(id), tags: [data.tags ?? []].flat().map(String) });
   }
   const byId = new Map(documents.map((doc) => [doc.id, doc]));

@@ -47,7 +47,7 @@ test('page.yaml의 링크마다 source의 문서를 type대로 보여준다', as
   assert.ok(rest.includes('다라') && !rest.includes('가나'));
   assert.match(s.read('게임 모음/index.html'), /<h1[^>]*>모음<\/h1>[\s\S]*모두 모았다[\s\S]*blog-post-item[\s\S]*가나[\s\S]*다라[\s\S]*마바/);
   // 상세 페이지는 첫 화면의 카드가 아니라 글을 모아 둔 페이지의 type을 따른다.
-  assert.match(s.read('works/a.html'), /blog-post-content[\s\S]*href="\/repo\/%EA[^"]*\/">목록<[\s\S]*목록으로/);
+  assert.match(s.read('works/a.html'), /blog-post-content[\s\S]*href="\/repo\/%EA[^"]*\/">목록</);
   assert.ok(s.has('works/c.html'));
   assert.equal(s.has('memo.html'), false);
   assert.equal(s.has('blog/index.html'), false);
@@ -107,11 +107,11 @@ test('글 옆의 yaml이 카드와 버튼을 정하고, 없으면 본문에서 �
 
 test('잘못 적은 글 옆의 yaml을 알려준다', async (t) => {
   const wrong = (yaml, message) => assert.rejects(site(t, { 'a.yaml': yaml, 'a.md': '# A', 'c.md': '# C' }), message);
-  await wrong('view: slide', /a\.yaml: 모르는 view "slide"/);
+  await wrong('view: slides', /a\.yaml: 모르는 view "slides"/);
   await wrong('view: split\nsource: a.md', /두 개/);
   await wrong('view: split\nsource: [c.md, b.png]', /하나는 a\.md여야/);
   await wrong('view: split\nsource: [a.md, none.md]', /none\.md 문서가 없거나/);
-  await wrong('view: marp\nsource: a.md', /split일 때만/);
+  await wrong('view: marp\nsource: a.md', /split이나 slide일 때만/);
   await wrong('view: md\nthumnail: a.png', /모르는 설정 "thumnail"/);
   await wrong('link: ../x', /link는/);
   await assert.rejects(site(t, { 'a.md': '', 'a.yaml': 'link: /x', 'b.md': '', 'b.yaml': 'link: /x/' }), /둘 이상/);
@@ -294,7 +294,7 @@ test('같은 목록의 블로그 글은 날짜순으로 이전 글과 다음 글
     'blog/2026-01-01-a.md': '# 처음', 'blog/2026-01-02-b.md': '---\nmarp: true\n---\n# 가운데', 'blog/2026-01-03-c.md': '# 마지막',
     'projects/p.md': '# 작업',
   });
-  const links = (file) => [...s.read(file).matchAll(/rel="(prev|next)">[\s\S]*?<\/span>(\S+)/g)].map((m) => `${m[1]} ${m[2]}`);
+  const links = (file) => [...s.read(file).matchAll(/rel="(prev|next)" title="(?:이전|다음) 글: (\S+?)"/g)].map((m) => `${m[1]} ${m[2]}`);
   assert.deepEqual(links('blog/2026-01-01-a.html'), ['next 가운데']);
   assert.deepEqual(links('blog/2026-01-02-b.html'), ['prev 처음', 'next 마지막']);
   assert.deepEqual(links('blog/2026-01-03-c.html'), ['prev 가운데']);
@@ -361,11 +361,42 @@ test('등록한 Marp 테마의 theme과 size를 쓰고, 없는 이름은 알려�
   await assert.rejects(site(t, { 'configure.yaml': 'marp_themes: [x.css]', 'x.css': 'section {}', 'a.md': '---\nmarp: true\n---\n# A' }), /Marp 테마를 읽을 수 없습니다/);
 });
 
-test('spread: 2는 Marp 글에서 두 장 보기를 켠다', async (t) => {
-  const deck = '---\nmarp: true\n---\n# 하나\n\n---\n\n# 둘';
-  const s = await site(t, { 'a.md': deck, 'a.yaml': 'spread: 2', 'b.md': deck });
-  assert.match(s.read('a.html'), /<div class="deck"[^>]* data-spread>/);
-  assert.doesNotMatch(s.read('b.html'), /<div class="deck"[^>]* data-spread>/);
-  await assert.rejects(site(t, { 'a.md': '# A', 'a.yaml': 'spread: 2' }), /view가 marp/);
-  await assert.rejects(site(t, { 'a.md': deck, 'a.yaml': 'spread: 3' }), /1이나 2/);
+const slides = (source) => `view: slide\nsource:\n${source.map((item) => `  - ${item}\n`).join('')}`;
+
+test('slide는 소스를 적은 순서대로 잇고 layout에 맞는 크기를 정한다', async (t) => {
+  const s = await site(t, {
+    'blog/a.md': '---\nmarp: true\npaginate: true\n---\n# 하나\n\n---\n\n# 둘',
+    'blog/a.yaml': slides(['demo.html', '{ src: a.md, layout: tall }', '{ src: b.md }', 'v.mp4', 'https://example.com/']),
+    'blog/b.md': '---\nmarp: true\ntheme: gaia\npaginate: true\n---\n# 셋', 'blog/demo.html': '<p>', 'blog/v.mp4': 'v',
+  }, { base: '/repo' });
+  const page = s.read('blog/a.html');
+  assert.deepEqual([...page.matchAll(/data-layout="(\w+)"/g)].map((m) => m[1]), ['wide', 'tall', 'wide', 'wide', 'wide']);
+  assert.match(page, /<iframe src="\/repo\/blog\/demo\.html"/);
+  assert.match(page, /<video src="\/repo\/blog\/v\.mp4"/);
+  assert.match(page, /<iframe src="https:\/\/example\.com\/"/);
+  assert.deepEqual([...page.matchAll(/<svg data-marpit-svg[^>]*viewBox="0 0 ([\d ]+)"/g)].map((m) => m[1]), ['794 1123', '794 1123', '1280 720']);
+  // 장 번호는 전체를 이어서 매긴다.
+  assert.deepEqual([...new Set([...page.matchAll(/data-marpit-pagination="(\d+)"/g)].map((m) => m[1]))], ['2', '3', '4']);
+  assert.match(page, /data-marpit-pagination-total="6"/);
+  // theme을 고르지 않은 장만 사이트의 색을 따른다.
+  assert.equal(page.match(/color-scheme: inherit/g).length, 1);
+  assert.ok(s.has('blog/demo.html') && s.has('blog/v.mp4') && s.has('js/marp.js'));
+  assert.equal(s.has('blog/b.html'), false);
+  assert.deepEqual(s.warnings, []);
+});
+
+test('slide의 잘못된 값은 고칠 방법을 알려주며 멈춘다', async (t) => {
+  const wrong = (yaml, message, md = '# A') => assert.rejects(site(t, { 'a.md': md, 'a.yaml': yaml, 'x.zip': 'z' }), message);
+  await wrong(slides(['{ src: a.md, layout: high }']), /모르는 layout "high" \(가능한 값: wide, tall\)/);
+  await wrong(slides(['{ src: a.md, use: markdown }']), /모르는 설정 "use"/);
+  await wrong(slides(['{ layout: tall }', 'a.md']), /1번째 항목: src에/);
+  await wrong(slides(['https://example.com/']), /그중 하나는 a\.md/);
+  await wrong(slides(['a.md', 'x.zip']), /보여줄 수 없습니다/);
+  await wrong(slides(['{ src: a.md, layout: tall }']), /size를 지우거나 layout을 wide로/, '---\nsize: 4:3\n---\n# A');
+  await wrong('view: marp\nspread: 2', /layout: tall/);
+});
+
+test('social 버튼은 글의 제목 줄에 놓는다', async (t) => {
+  const s = await site(t, { 'projects/a.md': '# A', 'projects/a.yaml': 'social: [{title: github, info: Code, url: "https://example.com/a"}]' });
+  assert.match(s.read('projects/a.html'), /<header class="article-header">[\s\S]*href="https:\/\/example\.com\/a" class="btn-social" title="Code"[\s\S]*<\/header>/);
 });

@@ -1,0 +1,75 @@
+<script src="{{ '/js/marp.js' | relative_url }}"></script>
+<script>
+  // view: slide. 스크립트가 꺼져 있으면 모든 장이 차례로 보인다.
+  document.querySelectorAll('.slide-deck').forEach((deck) => {
+    const box = deck.querySelector('.deck-slides');
+    const controls = deck.querySelector('.deck-controls');
+    const slides = [...box.children].flatMap((host) => {
+      const root = host.shadowRoot;
+      if (root) window.marpBrowser?.(root);
+      const nodes = root ? [...root.querySelectorAll('.marpit > svg')] : [host];
+      return nodes.map((node) => ({ node, host, tall: host.dataset.layout === 'tall', ratio: Number(host.dataset.ratio) }));
+    });
+    // 두 장이 500px씩 들어가는 폭부터 tall을 나란히 놓는다.
+    const wide = () => innerWidth >= 1100;
+    // 화면마다 보여줄 장의 번호. 이어지는 tall 두 장만 한 화면이 된다.
+    const screens = () => {
+      const list = [];
+      for (let i = 0; i < slides.length; i += 1) {
+        list.push(wide() && slides[i].tall && slides[i + 1]?.tall ? [i, ++i] : [i]);
+      }
+      return list;
+    };
+    // 화면 높이에 맞추되, 나란히 놓는 장은 500px보다 좁히지 않는다. 그때는 페이지를 스크롤한다.
+    const fit = (screen) => {
+      const full = document.fullscreenElement === deck;
+      const columns = wide() && slides[screen[0]].tall ? 2 : 1;
+      box.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+      box.style.width = '';
+      if (innerHeight < 500 && !full) return;
+      const after = document.querySelector('.portfolio-section > .container:nth-child(2)');
+      const below = full ? controls.offsetHeight + 4
+        : controls.offsetHeight + (after && getComputedStyle(after).position !== 'absolute' ? after.offsetHeight : 0) + 12;
+      const top = full ? 0 : box.getBoundingClientRect().top + scrollY;
+      let width = (innerHeight - top - below) * Math.min(...screen.map((i) => slides[i].ratio));
+      if (columns === 2) width = Math.max(width, 500);
+      box.style.width = `${Math.min(deck.clientWidth, Math.floor(width * columns) + columns + 1)}px`;
+    };
+    let current = 0;
+    const show = (index) => {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      const screen = screens().find((indexes) => indexes.includes(current));
+      slides.forEach(({ node }, i) => {
+        node.toggleAttribute('hidden', !screen.includes(i));
+        if (!screen.includes(i)) node.querySelectorAll('video').forEach((video) => video.pause());
+        if (!screen.includes(i) && node.matches('video')) node.pause();
+      });
+      box.querySelectorAll('.slide-source').forEach((host) => host.toggleAttribute('hidden', !slides.some((slide) => slide.host === host && !slide.node.hasAttribute('hidden'))));
+      const [first, last = first] = screen;
+      deck.querySelector('.deck-count').textContent = `${first === last ? first + 1 : `${first + 1}–${last + 1}`} / ${slides.length}`;
+      fit(screen);
+    };
+    const move = (step) => {
+      const list = screens();
+      const at = list.findIndex((indexes) => indexes.includes(current));
+      show(list[Math.max(0, Math.min(list.length - 1, at + step))][0]);
+    };
+    deck.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () => move(Number(button.dataset.step))));
+    deck.addEventListener('keydown', (event) => {
+      // 영상에서는 방향키가 재생 위치를 옮긴다.
+      if (event.target.matches('video')) return;
+      const step = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[event.key];
+      if (step) { event.preventDefault(); move(step); }
+    });
+    const full = deck.querySelector('.deck-full');
+    if (deck.requestFullscreen) full.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : deck.requestFullscreen()));
+    else full.hidden = true;
+    controls.hidden = false;
+    document.documentElement.classList.add('deck-viewer');
+    addEventListener('resize', () => show(current));
+    document.addEventListener('fullscreenchange', () => show(current));
+    // 글꼴이 늦게 오면 제목 높이가 달라진다.
+    addEventListener('load', () => show(current));
+    show(0);
+  });
+</script>
