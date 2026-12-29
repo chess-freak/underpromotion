@@ -1,0 +1,27 @@
+<script>
+  // 고른 모드가 없으면 시스템을 따른다. 화면을 그리기 전에 정해야 밝은 화면이 잠깐 보이지 않는다.
+  (() => {
+    const KEY = 'underpromotion-theme';
+    const system = matchMedia('(prefers-color-scheme: dark)');
+    const systemTheme = () => (system.matches ? 'dark' : 'light');
+    let chosen = null;
+    try { chosen = localStorage.getItem(KEY); } catch { /* 저장소를 막아 둔 브라우저 */ }
+    const apply = () => {
+      document.documentElement.dataset.theme = chosen || systemTheme();
+      dispatchEvent(new Event('themechange'));
+    };
+    apply();
+    system.addEventListener('change', apply);
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('.theme-toggle')) return;
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      // 시스템과 같은 모드를 고르면 다시 시스템을 따른다.
+      chosen = next === systemTheme() ? null : next;
+      try {
+        if (chosen) localStorage.setItem(KEY, chosen);
+        else localStorage.removeItem(KEY);
+      } catch { /* 저장하지 못해도 이 페이지에서는 바뀐다 */ }
+      apply();
+    });
+  })();
+</script>

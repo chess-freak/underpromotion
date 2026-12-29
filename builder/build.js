@@ -320,8 +320,7 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
       html = html.replace('<link rel="stylesheet" href="' + base + '/style/style.css">', (link) => `<link rel="stylesheet" href="${base}/style/katex/katex.min.css">\n  ${link}`);
     }
     if (html.includes('<pre class="mermaid">')) {
-      const theme = site.dark ? "matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default'" : "'default'";
-      html = html.replace('</body>', () => `<script src="${MERMAID}"></script>\n<script>mermaid.initialize({ theme: ${theme} });</script>\n</body>`);
+      html = html.replace('</body>', () => `<script src="${MERMAID}"></script>\n<script src="${base}/js/diagram.js"></script>\n</body>`);
     }
     write(file, html);
   };

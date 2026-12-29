@@ -1,6 +1,7 @@
-/* 시스템의 다크 모드를 따른다. 인쇄는 밝은 색 그대로다. */
-@media screen and (prefers-color-scheme: dark) {
-    :root {
+/* theme.html이 시스템 설정이나 버튼에서 고른 값을 data-theme에 적는다. 인쇄는 밝은 색 그대로다.
+   :where는 문서 저장소 CSS의 :root가 덮어쓸 수 있게 우선순위를 높이지 않는다. */
+@media screen {
+    :root:where([data-theme="dark"]) {
         color-scheme: dark;
 
         --secondary-color: #e2e8f0;
@@ -24,7 +25,7 @@
         --code-tag: #7ee787;
     }
 
-    body {
+    :where([data-theme="dark"]) body {
         background: var(--primary-bg);
         color: var(--text-main);
     }

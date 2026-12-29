@@ -37,12 +37,10 @@ css: style.css
 
 ## 다크 모드
 
-방문자의 시스템이 다크 모드면 어두운 색으로 보입니다. CSS 파일의 `:root`에 적은 색은 두 모드에 모두 적용되므로, 밝은 색을 덧씌운 사이트는 `dark: false`로 끄거나 어두운 색을 따로 적습니다.
+방문자의 시스템이 다크 모드면 어두운 색으로 보이고, 상단 메뉴의 버튼으로 바꿀 수 있습니다. 고른 모드는 방문자의 브라우저에 남습니다. CSS 파일의 `:root`에 적은 색은 두 모드에 모두 적용되므로, 밝은 색을 덧씌운 사이트는 `dark: false`로 끄거나(버튼도 사라집니다) 어두운 색을 따로 적습니다.
 
 ```css
-@media screen and (prefers-color-scheme: dark) {
-  :root { --accent-color: #ff8a65; }
-}
+:root[data-theme="dark"] { --accent-color: #ff8a65; }
 ```
 
 Marp 슬라이드는 Marp 테마의 색을 그대로 씁니다.

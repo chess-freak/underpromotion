@@ -258,9 +258,11 @@ test('timeline은 기간과 설명을 이스케이프해 보여주고, 잘못 �
 
 test('다크 모드는 dark: false로 끈다', async (t) => {
   const on = await site(t, { 'a.md': '# A' });
-  assert.match(on.read('style/style.css'), /prefers-color-scheme: dark/);
+  assert.match(on.read('style/style.css'), /:root:where\(\[data-theme="dark"\]\)/);
+  assert.match(on.read('index.html'), /prefers-color-scheme: dark[\s\S]*class="theme-toggle"/);
   const off = await site(t, { 'a.md': '# A', 'configure.yaml': 'dark: false' });
-  assert.doesNotMatch(off.read('style/style.css'), /prefers-color-scheme/);
+  assert.doesNotMatch(off.read('style/style.css'), /data-theme="dark"\]\)/);
+  assert.doesNotMatch(off.read('index.html'), /data-theme|class="theme-toggle"|prefers-color-scheme/);
 });
 
 test('제목에는 GitHub 규칙의 id를 붙이고, 언어를 적은 코드는 색을 입힌다', async (t) => {

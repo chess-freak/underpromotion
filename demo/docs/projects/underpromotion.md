@@ -1,5 +1,5 @@
 ---
-title: Underpromotion
+title: underpromotion
 date: 2026-12-29
 tags: [도구, 정적 사이트]
 ---

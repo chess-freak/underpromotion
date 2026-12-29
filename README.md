@@ -1,4 +1,4 @@
-# Underpromotion
+# underpromotion
 
 Markdown 문서만 있는 저장소를 포트폴리오와 블로그 사이트로 만드는 npm 패키지와 GitHub Action입니다. 사용하는 저장소에는 문서와 짧은 워크플로 하나만 둡니다.
 

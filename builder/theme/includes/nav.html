@@ -37,6 +37,12 @@
         </li>
         {% endfor %}
       </ul>
+      {% if site.dark %}
+      <button type="button" class="theme-toggle" aria-label="다크 모드와 라이트 모드 바꾸기" title="다크 모드와 라이트 모드 바꾸기">
+        <i class="fa-solid fa-moon" aria-hidden="true"></i>
+        <i class="fa-solid fa-sun" aria-hidden="true"></i>
+      </button>
+      {% endif %}
     </div>
   </div>
 </nav>
