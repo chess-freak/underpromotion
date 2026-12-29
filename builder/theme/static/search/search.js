@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const titleElement = document.getElementById('search-title');
     const statusContainer = document.getElementById('search-status');
     const searchInput = document.getElementById('search-input');
+    const tagList = document.getElementById('search-tags');
 
     let allData = [];
 
@@ -75,7 +76,29 @@ document.addEventListener('DOMContentLoaded', () => {
     // 글의 태그를 눌러 들어오면 그 태그가 붙은 글만 보여준다.
     const searchTag = (name) => allData.filter(item => item.tags.some(t => normalize(t) === name));
 
+    // 모든 태그를 글이 많은 것부터 보여준다. 대소문자만 다른 태그는 하나로 센다.
+    const renderTags = (current) => {
+        const tags = new Map();
+        allData.forEach(item => new Map(item.tags.map(t => [normalize(t), t])).forEach((label, name) => {
+            const entry = tags.get(name) || { label, count: 0 };
+            tags.set(name, { ...entry, count: entry.count + 1 });
+        }));
+        const sorted = [...tags].sort(([, a], [, b]) => b.count - a.count || a.label.localeCompare(b.label, 'ko'));
+        tagList.replaceChildren(...sorted.map(([name, { label, count }]) => {
+            const item = document.createElement('li');
+            item.className = 'blog-tag';
+            const link = document.createElement('a');
+            link.href = `?tag=${encodeURIComponent(label)}`;
+            link.textContent = `#${label} ${count}`;
+            if (name === current) link.setAttribute('aria-current', 'page');
+            item.appendChild(link);
+            return item;
+        }));
+    };
+
     const performSearch = (query, find = searchText) => {
+        // 태그 목록은 검색어를 입력하는 동안에는 숨긴다.
+        tagList.hidden = Boolean(query) && find !== searchTag;
         if (!query) {
             if (titleElement) titleElement.style.display = 'none';
             statusContainer.innerHTML = '<p class="text-center mt-5" style="opacity: 0.5;">검색할 키워드를 입력하거나 태그를 선택해주세요.</p>';
@@ -104,6 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (titleElement) titleElement.style.display = 'none';
                 statusContainer.innerHTML = '<p class="text-center mt-5">검색할 키워드를 입력하거나 태그를 선택해주세요.</p>';
             }
+            renderTags(tag && normalize(tag));
         })
         .catch(error => {
             console.error('Error fetching search data:', error);

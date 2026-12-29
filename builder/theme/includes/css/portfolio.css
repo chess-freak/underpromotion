@@ -242,3 +242,15 @@
     color: var(--text-muted);
     overflow-wrap: anywhere;
 }
+
+/* 검색 페이지의 태그 목록 */
+#search-tags {
+    margin: 1.5rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+#search-tags [aria-current] {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
