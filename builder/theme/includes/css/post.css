@@ -251,3 +251,36 @@
         grid-column: auto;
     }
 }
+
+/* 목차 */
+.toc {
+    max-width: 760px;
+    margin: 0 auto 2rem;
+    padding: 0.9rem 1.25rem;
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+}
+
+.toc summary {
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.toc ul {
+    margin: 0.6rem 0 0;
+    padding: 0;
+    list-style: none;
+    line-height: 1.9;
+}
+
+.toc a {
+    color: var(--text-muted);
+}
+
+.toc a:hover {
+    color: var(--accent-color);
+}
+
+.toc-sub {
+    padding-left: 1.25rem;
+}

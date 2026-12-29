@@ -15,6 +15,17 @@ layout: default
       </div>
     </div>
 
+    {% if page.toc %}
+    <details class="toc" open>
+      <summary>목차</summary>
+      <ul>
+        {% for item in page.toc %}
+        <li{% if item.sub %} class="toc-sub"{% endif %}><a href="#{{ item.id }}">{{ item.title }}</a></li>
+        {% endfor %}
+      </ul>
+    </details>
+    {% endif %}
+
     <div class="blog-post-content">
       {{ content }}
     </div>

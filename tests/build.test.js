@@ -298,3 +298,13 @@ test('같은 목록의 블로그 글은 날짜순으로 이전 글과 다음 글
   assert.deepEqual(links('blog/2026-01-03-c.html'), ['prev 가운데']);
   assert.deepEqual(links('projects/p.html'), []);
 });
+
+test('블로그 글은 가장 큰 제목 두 단계로 목차를 만든다', async (t) => {
+  const s = await site(t, {
+    'blog/a.md': '# A\n\n## 하나\n\n### 둘\n\n#### 셋\n\n> ## 인용\n\n## `<넷>`', 'blog/b.md': '# B\n\n## 하나뿐',
+  });
+  const toc = /<details class="toc"[\s\S]*?<\/details>/.exec(s.read('blog/a.html'))[0];
+  assert.deepEqual([...toc.matchAll(/<li( class="toc-sub")?><a href="#([^"]+)">([^<]+)/g)].map((m) => [Boolean(m[1]), m[2], m[3]]),
+    [[false, '하나', '하나'], [true, '둘', '둘'], [false, '넷', '&lt;넷&gt;']]);
+  assert.doesNotMatch(s.read('blog/b.html'), /class="toc"/);
+});

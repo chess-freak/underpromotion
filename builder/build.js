@@ -156,6 +156,14 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
       token.attrSet('id', id);
     });
   };
+  // 본문에서 가장 큰 제목 두 단계로 만든다. 인용이나 목록 안의 제목은 넣지 않고, 제목이 하나뿐이면 만들지 않는다.
+  const tableOfContents = (tokens) => {
+    const headings = tokens.flatMap((token, i) => (token.type === 'heading_open' && token.level === 0 && token.attrGet('id')
+      ? [{ level: Number(token.tag[1]), id: escape(token.attrGet('id')), title: escape(plain(tokens[i + 1])) }] : []));
+    const top = Math.min(...headings.map((heading) => heading.level));
+    const items = headings.filter((heading) => heading.level <= top + 1).map((heading) => ({ ...heading, sub: heading.level > top }));
+    return items.length > 1 ? items : null;
+  };
   for (const doc of documents) {
     const tokens = markdown.parse(doc.body, {});
     const visit = (list) => list.forEach((token) => {
@@ -181,6 +189,7 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
     const thumbnail = doc.beside.thumbnail && String(doc.beside.thumbnail);
     doc.thumbnail = escape(thumbnail ? resolveLink(thumbnail, { id: doc.id, file: doc.beside.file }) : image?.attrGet('src') ?? '');
     doc.html = toHtml(tokens);
+    doc.toc = tableOfContents(tokens);
     Object.assign(doc, { heading, headingTokens, tokens });
   }
 
