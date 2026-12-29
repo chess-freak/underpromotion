@@ -327,3 +327,17 @@ test('수식은 빌드할 때 그리고, 도표가 있는 페이지만 Mermaid�
   assert.doesNotMatch(diagram, /katex/);
   assert.match(s.warnings.join(), /blog\/c\.md: 수식/);
 });
+
+test('태그는 어느 모양의 글에서도 이스케이프해 보여준다', async (t) => {
+  const source = '---\ntags: ["Vec<T>"]\n---\n# 글';
+  const s = await site(t, {
+    'blog/a.md': source, 'projects/b.md': source,
+    'blog/c.md': source, 'blog/c.yaml': 'view: marp',
+    'blog/d.md': source, 'blog/d.yaml': 'view: split\nsource: [d.md, "https://example.com/"]',
+  });
+  for (const file of ['blog/a.html', 'projects/b.html', 'blog/c.html', 'blog/d.html', 'blog/index.html']) {
+    const html = s.read(file);
+    assert.match(html, /Vec&lt;T&gt;/, file);
+    assert.doesNotMatch(html, /Vec<T>/, file);
+  }
+});
