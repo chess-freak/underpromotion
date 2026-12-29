@@ -12,6 +12,7 @@ email: me@example.com            # 적으면 첫 화면에 연락 구역이 생�
 icon: icon.png
 color: { accent-color: "#6799fa" }
 css: style.css                  # 기본 모양에 덧씌울 CSS. 아래 참고
+dark: false                     # 시스템의 다크 모드를 따르지 않는다
 ```
 
 ## CSS 바꾸기
@@ -33,6 +34,18 @@ css: style.css
 ```
 
 `url(그림.png)`처럼 가리킨 그림과 글꼴도 사이트에 복사합니다. `color`와 겹치면 이 파일이 앞섭니다. Marp 슬라이드 안쪽에는 적용되지 않습니다.
+
+## 다크 모드
+
+방문자의 시스템이 다크 모드면 어두운 색으로 보입니다. CSS 파일의 `:root`에 적은 색은 두 모드에 모두 적용되므로, 밝은 색을 덧씌운 사이트는 `dark: false`로 끄거나 어두운 색을 따로 적습니다.
+
+```css
+@media screen and (prefers-color-scheme: dark) {
+  :root { --accent-color: #ff8a65; }
+}
+```
+
+Marp 슬라이드는 Marp 테마의 색을 그대로 씁니다.
 
 ## PDF로 저장
 

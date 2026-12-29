@@ -7,6 +7,7 @@ import yaml from 'js-yaml';
 const SORTS = ['newest', 'oldest', 'title'];
 // 목록에서 보이는 모양은 page.yaml의 type이, 글을 열었을 때의 모양은 글 옆 yaml의 view가 정한다.
 const LIST_TYPES = ['about', 'portfolio', 'post'];
+const TIMELINE_KEYS = ['period', 'title', 'description'];
 const VIEWS = ['md', 'marp', 'marp-reactive', 'split'];
 // 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
 const BESIDE_KEYS = ['view', 'source', 'link', 'thumbnail', 'image_position', 'summary', 'social'];
@@ -67,8 +68,25 @@ export function articlePath(id) {
   return start < 0 ? id.replace(/^docs\//i, '') : parts.slice(start).join('/');
 }
 
+/** 문서 없이 page.yaml에 바로 적는 목록. type: timeline이면 항목마다 기간과 설명을 적는다. */
+function readItems(section, where) {
+  if (section.type === undefined) {
+    if (section.items.some((item) => typeof item === 'object')) throw new Error(`${where}: 기간과 설명을 적으려면 type: timeline을 함께 적으세요`);
+    return { ...section, type: 'list' };
+  }
+  checkType(section.type, ['timeline'], where);
+  for (const [i, item] of section.items.entries()) {
+    const at = `${where}의 ${i + 1}번째 항목`;
+    if (!item?.title) throw new Error(`${at}: title이 있어야 합니다`);
+    const unknown = Object.keys(item).find((key) => !TIMELINE_KEYS.includes(key));
+    if (unknown) throw new Error(`${at}: 모르는 설정 "${unknown}" (가능한 값: ${TIMELINE_KEYS.join(', ')})`);
+  }
+  return section;
+}
+
 function readSection(section, where) {
-  if (Array.isArray(section?.items)) return { ...section, type: 'list' };
+  if (Array.isArray(section?.items)) return readItems(section, where);
+  if (section?.type === 'timeline') throw new Error(`${where}: timeline에는 items를 적어야 합니다`);
   if (!section?.source) throw new Error(`${where}: 보여줄 문서나 폴더(source)가 없습니다`);
   if (section.sort && !SORTS.includes(section.sort)) throw new Error(`${where}: 모르는 sort "${section.sort}" (가능한 값: ${SORTS.join(', ')})`);
   if (section.limit !== undefined && !(Number.isInteger(Number(section.limit)) && Number(section.limit) > 0)) throw new Error(`${where}: limit은 1 이상의 정수여야 합니다`);
@@ -232,7 +250,7 @@ export function readSite(root, skip, warnings) {
       const count = used[section.type] = (used[section.type] ?? 0) + 1;
       section.id = `${section.type === 'post' ? 'blog' : section.type}${count > 1 ? `-${count}` : ''}`;
       section.title = String(section.title ?? '');
-      if (section.type === 'list') continue;
+      if (section.items) continue;
       section.matched = listed.filter((doc) => inSource(doc.id, section.source)
         && (!section.all || doc.listType === section.type)
         && (!section.tag || doc.tags.includes(String(section.tag)))

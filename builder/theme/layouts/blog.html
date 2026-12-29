@@ -10,7 +10,7 @@ layout: default
       <div class="blog-post-meta">
         <span>{{ page.date | date: "%Y.%m.%d" }}</span>
         {% if page.tags %}
-        <span>{{ page.tags | join: " · " }}</span>
+        <span>{% for tag in page.tags %}{% unless forloop.first %} · {% endunless %}<a href="{{ '/search/' | relative_url }}?tag={{ tag | url_encode }}">{{ tag | escape }}</a>{% endfor %}</span>
         {% endif %}
       </div>
     </div>

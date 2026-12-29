@@ -246,3 +246,19 @@ test('데모 사이트의 내부 링크가 모두 이어진다', async (t) => {
     }
   }
 });
+
+test('timeline은 기간과 설명을 이스케이프해 보여주고, 잘못 적으면 멈춘다', async (t) => {
+  const page = (section) => ({ 'page.yaml': `pages:\n  - link: /\n    sections:\n      - ${section}\n      - {source: 소개.md}\n`, '소개.md': '안녕' });
+  const s = await site(t, page('{title: 경력, type: timeline, items: [{period: 2024, title: "<회사>", description: 일}]}'));
+  assert.match(s.read('index.html'), /id="timeline"[\s\S]*2024[\s\S]*&lt;회사&gt;[\s\S]*일/);
+  await assert.rejects(site(t, page('{items: [{title: a}]}')), /type: timeline/);
+  await assert.rejects(site(t, page('{type: timeline, items: [{period: 2024}]}')), /title/);
+  await assert.rejects(site(t, page('{type: timeline, items: [{title: a, date: 2024}]}')), /"date"/);
+});
+
+test('다크 모드는 dark: false로 끈다', async (t) => {
+  const on = await site(t, { 'a.md': '# A' });
+  assert.match(on.read('style/style.css'), /prefers-color-scheme: dark/);
+  const off = await site(t, { 'a.md': '# A', 'configure.yaml': 'dark: false' });
+  assert.doesNotMatch(off.read('style/style.css'), /prefers-color-scheme/);
+});

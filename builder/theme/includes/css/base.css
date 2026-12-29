@@ -55,7 +55,7 @@ hr {
     padding: 0;
     max-width: 250px;
     border: 0;
-    border-top: 1px solid #e2e8f0;
+    border-top: 1px solid var(--line-color);
     text-align: center;
     overflow: visible;
 }
@@ -132,7 +132,7 @@ footer .container {
 
 .footer-below {
     padding: 20px 0;
-    border-top: 1px solid rgba(0, 0, 0, 0.05);
+    border-top: 1px solid var(--border-color);
 }
 
 /* 태그 */
@@ -191,8 +191,8 @@ footer .container {
 }
 
 .btn-social:is(:focus, :active):not(:hover) {
-    border: 2px solid #fff;
-    background: #fff;
+    border: 2px solid var(--surface);
+    background: var(--surface);
     color: var(--accent-color);
 }
 

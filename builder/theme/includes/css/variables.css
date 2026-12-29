@@ -8,6 +8,9 @@
     --primary-bg: #fdfdfd;
     --secondary-bg: #f8fafc;
     --card-bg: rgba(0, 0, 0, 0.02);
+    --surface: #fff; /* 카드 */
+    --body-text: #444; /* 프로젝트 본문 */
+    --line-color: #e2e8f0;
     --glass-bg: rgba(255, 255, 255, 0.8);
     --border-color: rgba(0, 0, 0, 0.06);
 

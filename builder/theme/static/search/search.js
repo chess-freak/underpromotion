@@ -23,7 +23,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${template.replace(/{url}/g, item.url)
                           .replace(/{summary}/g, item.summary || '')
                           .replace(/{thumbnail}/g, item.thumbnail || '')
-                          .replace(/{title}/g, item.title)}
+                          .replace(/{title}/g, item.title)
+                          .replace(/<img src="" [^>]*>/, '')}
             `).join('');
 
             // 애니메이션 효과 적용

@@ -38,6 +38,7 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
 
   const warnings = [];
   const config = readConfig(root);
+  if (config.dark !== undefined && typeof config.dark !== 'boolean') throw new Error('configure.yaml: dark는 true나 false로 적어야 합니다');
   const { documents, pages } = readSite(root, out, warnings);
   if (!documents.length) throw new Error('사이트로 만들 Markdown 문서가 없습니다');
   const byId = new Map(documents.map((doc) => [doc.id, doc]));
@@ -207,7 +208,7 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
     description: escape(config.description), keywords: escape([config.keywords ?? []].flat().join(', ')),
     meta_author: escape(config.author), email: escape(config.email),
     footer: { copyright: escape(config.copyright ?? config.author ?? config.title ?? '') },
-    icon, custom_css: Boolean(css), data: { navigation },
+    icon, custom_css: Boolean(css), dark: config.dark !== false, data: { navigation },
   };
 
   const engine = new Liquid({
@@ -246,7 +247,8 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
   ];
   for (const page of pages) {
     const isHome = page === home;
-    const sections = page.sections.map((section) => ({ ...section, title: escape(section.title) }));
+    const sections = page.sections.map((section) => ({ ...section, title: escape(section.title),
+      ...(section.type === 'timeline' && { items: section.items.map((item) => Object.fromEntries(Object.entries(item).map(([key, value]) => [key, escape(value)]))) }) }));
     write(page.output, await render('pages/page.html', { url: page.url, title: escape(page.title ?? page.name),
       description: escape(page.description), summary: escape(page.description), sections, is_home: isHome, navigation: isHome ? homeNavigation : null }));
   }

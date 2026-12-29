@@ -84,7 +84,8 @@
     tr,
     .portfolio-item,
     .blog-post-item,
-    .activity-item {
+    .activity-item,
+    .timeline-item {
         break-inside: avoid;
     }
 

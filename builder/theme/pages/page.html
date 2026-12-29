@@ -34,6 +34,8 @@ layout: default
       </div>
     {% when 'post' %}
       {% include post_list.html posts=section.documents %}
+    {% when 'timeline' %}
+      {% include timeline.html items=section.items %}
     {% when 'list' %}
       {% include activity_list.html items=section.items %}
     {% endcase %}

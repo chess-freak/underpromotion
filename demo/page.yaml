@@ -22,6 +22,12 @@ pages:
         source: docs/blog
         type: post
         limit: 4
+      - title: 타임라인
+        type: timeline
+        items:
+          - { period: 2026.12, title: 예시 항목, description: "경력, 교육, 수상 이력을 기간과 함께 적습니다." }
+          - { period: 2025, title: 또 다른 예시 항목 }
+        nav: false
       - title: 활동
         items: [교육 활동]
         nav: false
