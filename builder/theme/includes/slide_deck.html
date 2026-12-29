@@ -1,5 +1,6 @@
 {% for part in include.parts %}{% if part.fonts and part.fonts != "" %}<style>{{ part.fonts }}</style>
 {% endif %}{% endfor %}<div class="deck slide-deck" tabindex="0" aria-label="슬라이드">
+  <div class="deck-stage">
   <div class="deck-slides">
     {% for part in include.parts %}
     {% if part.css %}
@@ -13,6 +14,7 @@
     <div class="slide-media" data-layout="{{ part.layout }}" data-ratio="{{ part.ratio }}" style="aspect-ratio: {{ part.ratio }}">{{ part.html }}</div>
     {% endif %}
     {% endfor %}
+  </div>
   </div>
   <div class="deck-controls" hidden>
     <button type="button" data-step="-1" aria-label="이전 장"><i class="fa-solid fa-chevron-left"></i></button>

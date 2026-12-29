@@ -3,6 +3,8 @@
   // view: slide. 스크립트가 꺼져 있으면 모든 장이 차례로 보인다.
   document.querySelectorAll('.slide-deck').forEach((deck) => {
     const box = deck.querySelector('.deck-slides');
+    // 높이를 잡아 두는 바깥 틀. 테두리가 있는 box는 그 안에서 보이는 장의 모양을 따른다.
+    const stage = box.parentElement;
     const controls = deck.querySelector('.deck-controls');
     const slides = [...box.children].flatMap((host) => {
       const root = host.shadowRoot;
@@ -19,7 +21,7 @@
       // 버튼 줄은 48px이다. 전체 화면으로 바뀌는 중에는 더 작게 재어질 수 있다.
       if (isFull()) return innerHeight - Math.max(controls.offsetHeight, 48) - 4;
       // 슬라이드 아래의 버튼, 이전 글과 다음 글, 저작권 표시까지의 높이를 뺀다.
-      const rect = box.getBoundingClientRect();
+      const rect = stage.getBoundingClientRect();
       return innerHeight - (rect.top + scrollY) - (document.body.getBoundingClientRect().bottom - rect.bottom)
         - parseFloat(getComputedStyle(document.body).marginBottom);
     };
@@ -34,18 +36,18 @@
       }
       return list;
     };
-    // 페이지에 스크롤이 생기지 않게 슬라이드의 크기를 정한다. 두 장을 놓는 화면에서는 모든 화면이 세로 두 장의
-    // 크기를 쓰고, 비율이 다른 가로 장은 그 가운데에 놓는다.
+    // 페이지에 스크롤이 생기지 않게 슬라이드의 크기를 정한다. tall이 있으면 모든 화면이 세로 장의 높이를 써서
+    // 아래의 버튼이 움직이지 않고, 가로 장은 그 가운데에 놓인다.
     const fit = (screen, pair) => {
       box.style.gridTemplateColumns = `repeat(${pair && slides[screen[0]].tall ? 2 : 1}, minmax(0, 1fr))`;
+      box.classList.toggle('is-pair', screen.length === 2);
       box.style.width = '';
-      box.style.height = '';
-      if (scrolls()) return;
-      const ratio = Math.min(...(pair ? tallRatios : screen.map((i) => slides[i].ratio)));
+      stage.style.height = '';
+      const tall = tallRatios.length > 0;
       const columns = pair ? 2 : 1;
-      const total = Math.min(deck.clientWidth, Math.floor((room() - 2) * ratio * columns) + columns + 1);
-      box.style.width = `${total}px`;
-      if (pair) box.style.height = `${Math.floor((total - 3) / 2 / ratio) + 2}px`;
+      const ratio = Math.min(...(tall ? tallRatios : screen.map((i) => slides[i].ratio)));
+      if (!scrolls()) box.style.width = `${Math.min(deck.clientWidth, Math.floor((room() - 2) * ratio * columns) + columns + 1)}px`;
+      if (tall) stage.style.height = `${Math.floor((box.offsetWidth - columns - 1) / columns / ratio) + 2}px`;
     };
     let current = 0;
     const show = (index) => {

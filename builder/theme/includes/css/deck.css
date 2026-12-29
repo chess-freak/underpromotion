@@ -100,8 +100,22 @@
         display: grid;
         box-sizing: border-box;
         align-items: start;
-        align-content: center;
         gap: 1px;
+    }
+
+    html.deck-viewer .slide-deck .deck-stage {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    /* 너비를 정하지 않는 낮은 화면에서도 틀을 채운다 */
+    html.deck-viewer .slide-deck .deck-stage > .deck-slides {
+        width: 100%;
+    }
+
+    /* 두 장 사이의 구분선 */
+    html.deck-viewer .slide-deck .deck-slides.is-pair {
         background: var(--border-color);
     }
 
@@ -146,5 +160,9 @@
 
     .slide-deck .deck-slides {
         width: auto !important;
+    }
+
+    .slide-deck .deck-stage {
+        height: auto !important;
     }
 }
