@@ -9,12 +9,21 @@ export function browserScript() {
   return `window.marpBrowser = (() => { const exports = {};\n${readFileSync(file, 'utf8')}\nreturn exports.browser; })();\n`;
 }
 
+/** 인쇄할 때는 넘겨 둔 장도 모두 보이고, 장마다 새 쪽을 쓰는 Marp의 규칙 대신 이어서 놓는다. */
+const printCss = (slide, section, display) => `@media print {
+  ${slide} { break-inside: avoid; margin-bottom: 12px; }
+  ${slide}[hidden] { display: ${display} !important; }
+  ${section} { break-before: auto; page-break-before: auto; }
+}`;
+
 /** marp: 장을 통째로 확대, 축소한다. */
 export function renderMarp(source) {
   const { html, css } = new Marp({ html: true, script: false }).render(source);
   return { html, css: `${css}
 svg[data-marpit-svg] { display: block; width: 100%; height: auto; }
-[hidden] { display: none !important; }` };
+[hidden] { display: none !important; }
+${printCss('div.marpit > svg', 'div.marpit > svg > foreignObject > section', 'block')}
+div.marpit > svg[data-marpit-svg] { @media print { width: 100%; height: auto; } }` };
 }
 
 /** marp-reactive: 테마와 배경은 Marp 그대로 쓰고, 크기가 고정된 SVG 틀만 상자로 바꿔 글이 화면에 맞게 흐르게 한다. */
@@ -55,5 +64,6 @@ ${section}::after, ${section} > :is(header, footer) { font-size: max(12px, calc(
   .layer { width: 100%; }
   ${layer('background')}:has(> [data-marpit-advanced-background-split]) { position: relative; height: 50cqi; }
   ${section}[data-marpit-advanced-background="background"][data-marpit-advanced-background-split] > div[data-marpit-advanced-background-container] { width: 100%; margin: 0; }
-}` };
+}
+${printCss('div.marpit > .slide', section, 'grid')}` };
 }
