@@ -39,7 +39,7 @@
     flex-direction: column;
     gap: 0.25rem;
     min-width: 120px;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     color: var(--text-muted);
 }
 
@@ -56,7 +56,6 @@
 }
 
 .blog-post-title {
-    margin-left: 1rem;
     font-size: 1.1rem;
     font-weight: 600;
     color: var(--text-main);
@@ -100,7 +99,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.75rem;
-    font-size: 0.92rem;
+    font-size: 0.9375rem;
     color: var(--text-muted);
 }
 
@@ -121,4 +120,63 @@
 .blog-post-footer {
     margin-top: 2.5rem;
     text-align: center;
+}
+
+/* 본문의 Markdown 요소 */
+:is(.blog-post-content, .portfolio-body) a {
+    color: var(--accent-color);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+:is(.blog-post-content, .portfolio-body) :is(h2, h3) {
+    margin: 2rem 0 1rem;
+    text-align: left;
+}
+
+:is(.blog-post-content, .portfolio-body) :is(h2, h3)::after {
+    content: none;
+}
+
+:is(.blog-post-content, .portfolio-body) :not(pre) > code {
+    padding: 0.1em 0.35em;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    font-size: 0.92em;
+}
+
+:is(.blog-post-content, .portfolio-body) pre {
+    margin: 1.25rem 0;
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--secondary-bg);
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+:is(.blog-post-content, .portfolio-body) blockquote {
+    margin: 1.25rem 0;
+    padding: 0.25rem 1.25rem;
+    border-left: 3px solid var(--accent-color);
+    color: var(--text-muted);
+}
+
+/* 넓은 표는 안에서 옆으로 넘긴다 */
+:is(.blog-post-content, .portfolio-body) table {
+    display: block;
+    max-width: 100%;
+    margin: 1.25rem 0;
+    overflow-x: auto;
+    border-collapse: collapse;
+}
+
+:is(.blog-post-content, .portfolio-body) :is(th, td) {
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--border-color);
+}
+
+:is(.blog-post-content, .portfolio-body) th {
+    background: var(--secondary-bg);
 }

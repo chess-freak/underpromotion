@@ -142,4 +142,14 @@
     .navbar-menu-visible {
         flex: 1;
     }
+
+    .navbar-nav {
+        padding: 0 16px;
+        mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent);
+    }
+
+    .navbar-nav .nav-link-modern {
+        min-width: 0;
+        padding: 15px 8px;
+    }
 }

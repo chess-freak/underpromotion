@@ -8,23 +8,20 @@
 
 .portfolio-item {
     position: relative;
-    width: 100px;
-    height: 100px;
-    margin: 15px 15px 60px;
+    width: 140px;
+    margin: 12px;
 }
 
 .portfolio-link {
     position: relative;
     display: block;
     width: 100%;
-    height: 100%;
     margin: 0 auto;
 }
 
 .portfolio-inner {
-    position: absolute;
     width: 100%;
-    height: 100%;
+    aspect-ratio: 1 / 1;
 }
 
 .box-modal {
@@ -83,10 +80,8 @@
 }
 
 .portfolio-txt {
-    position: absolute;
-    top: 100px;
-    width: 100%;
-    font-size: 15px;
+    margin: 10px 0 0;
+    font-size: 16px;
     font-weight: bold;
     text-align: center;
 }

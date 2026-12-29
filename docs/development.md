@@ -32,3 +32,5 @@ tests/                       빌더 테스트
 git tag v0.1.1 && git tag -f v0
 git push origin v0.1.1 && git push -f origin v0
 ```
+
+`v0.1.0`이 기준 버전입니다. 그 뒤에 더하는 기능은 베타로 봅니다. `v0.2.0-beta.1`처럼 태그를 붙여 GitHub의 Pre-release로 내고, `v0`는 옮기지 않습니다.
