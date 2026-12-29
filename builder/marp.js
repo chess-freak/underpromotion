@@ -9,8 +9,11 @@ export function browserScript() {
   return `window.marpBrowser = (() => { const exports = {};\n${readFileSync(file, 'utf8')}\nreturn exports.browser; })();\n`;
 }
 
-/** view: slide의 layout마다 장의 기본 크기. tall은 A4다. */
-export const SIZES = { wide: [1280, 720], tall: [794, 1123] };
+/**
+ * view: slide의 layout마다 장의 기본 크기. tall은 A4 세로다. tall이 섞인 글의 wide는 A4 가로라서,
+ * 세로 두 장을 놓은 화면과 가로 한 장의 크기가 같다.
+ */
+export const slideSizes = (mixed) => ({ wide: mixed ? [1123, 794] : [1280, 720], tall: [794, 1123] });
 
 /** 인쇄할 때는 넘겨 둔 장도 모두 보이고, 장마다 새 쪽을 쓰는 Marp의 규칙 대신 이어서 놓는다. */
 const printCss = (slide, section, display) => `@media print {
@@ -20,7 +23,7 @@ const printCss = (slide, section, display) => `@media print {
 }`;
 
 /** configure.yaml에 등록한 테마 CSS를 더한 엔진으로 그리고, 장의 가로세로 비율을 함께 돌려준다. */
-function render(source, { themes = [], declared = {}, warn = () => {}, layout }, options) {
+function render(source, { themes = [], declared = {}, warn = () => {}, layout, sizes }, options) {
   const marp = new Marp({ html: true, script: false });
   const custom = themes.map(({ file, css }) => {
     try {
@@ -41,9 +44,10 @@ function render(source, { themes = [], declared = {}, warn = () => {}, layout },
   const measure = () => /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec([result.html].flat()[0]).slice(1).map(Number);
   let [width, height] = measure();
   const fits = () => layout === undefined || (layout === 'tall') === (height > width);
-  if (!fits() && size === undefined) {
-    // size를 적지 않은 글은 layout에 맞는 크기를 모든 테마에 더해 다시 그린다.
-    const [w, h] = SIZES[layout];
+  // size를 적지 않은 글은 layout의 크기를 모든 테마에 더해 다시 그린다. theme을 고른 글은 방향이 맞으면 테마의 크기를 둔다.
+  const differs = () => layout !== undefined && theme === undefined && (width !== sizes[layout][0] || height !== sizes[layout][1]);
+  if (size === undefined && (!fits() || differs())) {
+    const [w, h] = sizes[layout];
     for (const { name, css } of [...marp.themeSet.themes()]) marp.themeSet.add(`${css}\n/* @size up-${layout} ${w}px ${h}px */`);
     marp.themeSet.default = marp.themeSet.get('default');
     result = marp.render(`${source}\n\n<!-- size: up-${layout} -->\n`, options);

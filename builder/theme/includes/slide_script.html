@@ -10,8 +10,22 @@
       const nodes = root ? [...root.querySelectorAll('.marpit > svg')] : [host];
       return nodes.map((node) => ({ node, host, tall: host.dataset.layout === 'tall', ratio: Number(host.dataset.ratio) }));
     });
-    // 두 장이 500px씩 들어가는 폭부터 tall을 나란히 놓는다.
-    const wide = () => innerWidth >= 1100;
+    const tallRatios = slides.filter((slide) => slide.tall).map((slide) => slide.ratio);
+    const isFull = () => document.fullscreenElement === deck;
+    // 아주 낮은 화면은 높이에 맞추지 않고 보통 페이지로 둔다.
+    const scrolls = () => innerHeight < 500 && !isFull();
+    // 페이지에 스크롤 없이 슬라이드가 쓸 수 있는 높이.
+    const room = () => {
+      // 버튼 줄은 48px이다. 전체 화면으로 바뀌는 중에는 더 작게 재어질 수 있다.
+      if (isFull()) return innerHeight - Math.max(controls.offsetHeight, 48) - 4;
+      // 슬라이드 아래의 버튼, 이전 글과 다음 글, 저작권 표시까지의 높이를 뺀다.
+      const rect = box.getBoundingClientRect();
+      return innerHeight - (rect.top + scrollY) - (document.body.getBoundingClientRect().bottom - rect.bottom)
+        - parseFloat(getComputedStyle(document.body).marginBottom);
+    };
+    // 350px짜리 두 장이 들어가는 너비부터 나란히 놓는다. 제목 옆의 태그가 아랫줄로 가는 기준(post.css)과 같다.
+    // 높이 때문에 작아질 때는 한 장도 같은 크기라서 두 장을 둔다.
+    const wide = () => tallRatios.length > 0 && matchMedia('(min-width: 748px)').matches;
     // 화면마다 보여줄 장의 번호. 이어지는 tall 두 장만 한 화면이 된다.
     const screens = () => {
       const list = [];
@@ -20,20 +34,18 @@
       }
       return list;
     };
-    // 화면 높이에 맞추되, 나란히 놓는 장은 500px보다 좁히지 않는다. 그때는 페이지를 스크롤한다.
-    const fit = (screen) => {
-      const full = document.fullscreenElement === deck;
-      const columns = wide() && slides[screen[0]].tall ? 2 : 1;
-      box.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+    // 페이지에 스크롤이 생기지 않게 슬라이드의 크기를 정한다. 두 장을 놓는 화면에서는 모든 화면이 세로 두 장의
+    // 크기를 쓰고, 비율이 다른 가로 장은 그 가운데에 놓는다.
+    const fit = (screen, pair) => {
+      box.style.gridTemplateColumns = `repeat(${pair && slides[screen[0]].tall ? 2 : 1}, minmax(0, 1fr))`;
       box.style.width = '';
-      if (innerHeight < 500 && !full) return;
-      const after = document.querySelector('.portfolio-section > .container:nth-child(2)');
-      const below = full ? controls.offsetHeight + 4
-        : controls.offsetHeight + (after && getComputedStyle(after).position !== 'absolute' ? after.offsetHeight : 0) + 12;
-      const top = full ? 0 : box.getBoundingClientRect().top + scrollY;
-      let width = (innerHeight - top - below) * Math.min(...screen.map((i) => slides[i].ratio));
-      if (columns === 2) width = Math.max(width, 500);
-      box.style.width = `${Math.min(deck.clientWidth, Math.floor(width * columns) + columns + 1)}px`;
+      box.style.height = '';
+      if (scrolls()) return;
+      const ratio = Math.min(...(pair ? tallRatios : screen.map((i) => slides[i].ratio)));
+      const columns = pair ? 2 : 1;
+      const total = Math.min(deck.clientWidth, Math.floor((room() - 2) * ratio * columns) + columns + 1);
+      box.style.width = `${total}px`;
+      if (pair) box.style.height = `${Math.floor((total - 3) / 2 / ratio) + 2}px`;
     };
     let current = 0;
     const show = (index) => {
@@ -47,7 +59,7 @@
       box.querySelectorAll('.slide-source').forEach((host) => host.toggleAttribute('hidden', !slides.some((slide) => slide.host === host && !slide.node.hasAttribute('hidden'))));
       const [first, last = first] = screen;
       deck.querySelector('.deck-count').textContent = `${first === last ? first + 1 : `${first + 1}–${last + 1}`} / ${slides.length}`;
-      fit(screen);
+      fit(screen, wide());
     };
     const move = (step) => {
       const list = screens();

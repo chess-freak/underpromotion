@@ -89,47 +89,18 @@
         display: none !important;
     }
 
-    html.deck-viewer body {
-        margin: 0;
-    }
-
-    html.deck-viewer #wrapper {
-        min-height: 0;
-    }
-
-    html.deck-viewer footer,
-    html.deck-viewer .scroll-top {
-        display: none;
-    }
-
-    html.deck-viewer .portfolio-section {
-        position: relative;
-        padding: 64px 0 8px;
-    }
-
-    html.deck-viewer .portfolio-section > .container:first-child {
-        width: 94%;
-        max-width: 1600px;
-    }
-
-    html.deck-viewer .portfolio-section .article-header {
-        max-width: none;
-        margin-bottom: 8px;
-        padding: 4px 0 6px;
-    }
-
-    html.deck-viewer .portfolio-section .article-header h1 {
-        font-size: 1.15rem;
-    }
-
+    /* 제목 줄, 이전 글과 다음 글, 저작권 표시는 다른 글과 같다. 슬라이드만 본문보다 넓게 쓴다 */
     html.deck-viewer .slide-deck {
+        width: min(94vw, 1600px);
         max-width: none;
-        margin: 0;
+        margin: 0 0 0 calc(50% - min(47vw, 800px));
     }
 
     html.deck-viewer .slide-deck .deck-slides {
         display: grid;
+        box-sizing: border-box;
         align-items: start;
+        align-content: center;
         gap: 1px;
         background: var(--border-color);
     }
@@ -140,42 +111,27 @@
         padding: 0;
     }
 
+    /* 슬라이드가 조금이라도 커지도록 위아래 여백만 줄인다 */
+    html.deck-viewer .article-header {
+        margin-bottom: 0.75rem;
+    }
+
+    html.deck-viewer .post-nav {
+        margin: 0 auto;
+    }
+
+    html.deck-viewer footer {
+        margin-top: 8px;
+    }
+
+    html.deck-viewer #wrapper {
+        min-height: 0;
+    }
+
     html.deck-viewer .slide-deck:fullscreen {
-        background: #000;
-    }
-
-    /* 이전 글, 다음 글은 넘김 버튼과 같은 줄의 양 끝에 놓는다 */
-    html.deck-viewer .portfolio-section > .container:nth-child(2) {
-        position: absolute;
-        right: 0;
-        bottom: 8px;
-        left: 0;
-        width: 94%;
-        pointer-events: none;
-    }
-
-    html.deck-viewer .portfolio-section .post-nav {
-        max-width: none;
+        width: auto;
         margin: 0;
-    }
-
-    html.deck-viewer .portfolio-section .post-nav a {
-        max-width: calc(50% - 130px);
-        line-height: 48px;
-        pointer-events: auto;
-    }
-}
-
-/* 좁은 화면에서는 이전 글, 다음 글을 넘김 버튼 아래 줄에 놓는다 */
-@media screen and (max-width: 767px) {
-    html.deck-viewer .portfolio-section > .container:nth-child(2) {
-        position: static;
-        width: 90%;
-    }
-
-    html.deck-viewer .portfolio-section .post-nav a {
-        max-width: 48%;
-        line-height: 32px;
+        background: #000;
     }
 }
 

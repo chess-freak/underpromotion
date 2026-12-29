@@ -276,9 +276,10 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
   };
   /** view: slide. 소스를 적은 순서대로 잇는다. Markdown은 여러 장, 나머지는 한 장이다. */
   const makeSlides = async (main) => {
-    const { browserScript, renderSlides, SIZES } = await import('./marp.js');
+    const { browserScript, renderSlides, slideSizes } = await import('./marp.js');
     if (!written.has('js/marp.js')) write('js/marp.js', browserScript());
     const from = { id: main.id, file: main.beside.file };
+    const sizes = slideSizes(main.beside.layouts.includes('tall'));
     const parts = main.beside.sources.map((source, i) => {
       const layout = main.beside.layouts[i];
       const doc = byId.get(source);
@@ -286,12 +287,12 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
         const warn = (message) => warnings.push(`${doc.file}: ${message}`);
         const text = readFileSync(path.join(root, doc.file), 'utf8').replace(/^\uFEFF/, '');
         try {
-          return { layout, ...fixLinks(renderSlides(text, { themes, warn, declared: doc.data, layout }), doc) };
+          return { layout, ...fixLinks(renderSlides(text, { themes, warn, declared: doc.data, layout, sizes }), doc) };
         } catch (error) {
           throw new Error(`${main.beside.file}: ${doc.file}: ${error.message}`);
         }
       }
-      const [width, height] = SIZES[layout];
+      const [width, height] = sizes[layout];
       return { layout, count: 1, ratio: Number((width / height).toFixed(4)), html: makeMedia(source, from, main.title) };
     });
     // 장 번호는 소스마다 다시 시작하지 않고 이어서 매긴다.

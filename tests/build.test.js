@@ -375,6 +375,8 @@ test('slide는 소스를 적은 순서대로 잇고 layout에 맞는 크기를 �
   assert.match(page, /<video src="\/repo\/blog\/v\.mp4"/);
   assert.match(page, /<iframe src="https:\/\/example\.com\/"/);
   assert.deepEqual([...page.matchAll(/<svg data-marpit-svg[^>]*viewBox="0 0 ([\d ]+)"/g)].map((m) => m[1]), ['794 1123', '794 1123', '1280 720']);
+  // tall이 섞이면 wide는 A4 가로가 되어 세로 두 장과 크기가 같다. theme을 고른 장은 테마의 크기를 쓴다.
+  assert.match(page, /data-layout="wide" data-ratio="1\.4144"/);
   // 장 번호는 전체를 이어서 매긴다.
   assert.deepEqual([...new Set([...page.matchAll(/data-marpit-pagination="(\d+)"/g)].map((m) => m[1]))], ['2', '3', '4']);
   assert.match(page, /data-marpit-pagination-total="6"/);
