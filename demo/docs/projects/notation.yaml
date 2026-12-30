@@ -1,7 +1,9 @@
-# split은 소스 두 개를 왼쪽, 오른쪽에 놓는다.
-view: split
+# slide는 source의 순서대로 넘긴다. 앱은 가로 한 장, 글의 tall 장은 넓은 화면에서 좌우로 놓인다.
+view: slide
 link: /notation
-source: [https://chess-freak.github.io/notation/, notation.md]
+source:
+  - { src: https://chess-freak.github.io/notation/, layout: wide }
+  - { src: notation.md, layout: tall }
 thumbnail: notation.png
 summary: "🌟 바이브 코딩&#10;🎮 상태: 개발 완료"
 social:
