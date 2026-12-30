@@ -12,14 +12,21 @@ const RELOAD = '<script>new EventSource("/__reload").onmessage = () => location.
 
 export async function preview({ root = '.', port = 4000 }) {
   const temp = mkdtempSync(path.join(tmpdir(), 'underpromotion-'));
-  const out = path.join(temp, 'site');
+  // 보여주는 폴더. 만드는 동안에도 요청에 답할 수 있게, 새 폴더에 다 만든 뒤에 바꾼다.
+  let out = path.join(temp, 'site-0');
+  let count = 0;
   const clients = new Set();
   const rebuild = async () => {
+    const next = path.join(temp, `site-${++count}`);
     try {
-      const { warnings } = await build({ root, out });
+      const { warnings } = await build({ root, out: next });
+      const previous = out;
+      out = next;
+      rmSync(previous, { recursive: true, force: true });
       warnings.forEach((w) => console.warn(`주의: ${w}`));
       clients.forEach((client) => client.write('data: reload\n\n'));
     } catch (error) {
+      rmSync(next, { recursive: true, force: true });
       console.error(`오류: ${error.message}`);
     }
   };
