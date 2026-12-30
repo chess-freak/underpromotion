@@ -1,6 +1,6 @@
 /* 글 목록 */
 .blog-home-description {
-    max-width: 760px;
+    max-width: 100%;
     margin: 0 auto 1.5rem;
     line-height: 1.7;
     color: var(--text-muted);
@@ -19,7 +19,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.9rem;
-    max-width: 800px;
+    max-width: 100%;
     margin: 0 auto;
     padding: 20px 0;
 }
@@ -172,11 +172,6 @@
     border-bottom: 1px solid var(--border-color);
 }
 
-/* 제목 줄의 폭은 본문에 맞춘다 */
-.blog-post .article-header {
-    max-width: 760px;
-}
-
 .article-header h1,
 section .article-header h1 {
     min-width: 0;
@@ -246,7 +241,7 @@ section .article-header h1::after {
 }
 
 .blog-post-content {
-    max-width: 760px;
+    max-width: 100%;
     margin: 0 auto;
 }
 
@@ -340,7 +335,7 @@ section .article-header h1::after {
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    max-width: 760px;
+    max-width: 100%;
     margin: 2rem auto 0.5rem;
     font-size: 0.875rem;
 }
@@ -364,7 +359,7 @@ section .article-header h1::after {
 
 /* 목차 */
 .toc {
-    max-width: 760px;
+    max-width: 100%;
     margin: 0 auto 2rem;
     padding: 0.9rem 1.25rem;
     border: 1px solid var(--glass-border);

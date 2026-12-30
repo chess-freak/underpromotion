@@ -1,4 +1,12 @@
 /* 사이트 전체의 색과 효과. configure.yaml의 color가 같은 이름의 값을 덮어쓴다. */
+/* 모든 페이지의 본문 폭. 넓은 화면에서는 높이에 맞춘 view: slide의 장 폭과 같다.
+   293px은 장 위아래의 메뉴, 제목 줄, 넘김 버튼, 이전 글과 다음 글, 저작권 표시이고, 1.413은 A4 세로 두 장의 가로세로 비율이다 */
+@media screen and (min-width: 748px) {
+    :root {
+        --page-width: min(clamp(700px, calc((100vh - 293px) * 1.413 + 3px), 1600px), calc(100vw - 32px));
+    }
+}
+
 :root {
     --accent-color: #6799fa;
     --secondary-color: #2c3e50; /* 제목과 링크 */

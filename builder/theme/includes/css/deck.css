@@ -1,6 +1,5 @@
 /* Marp 슬라이드 */
 .deck {
-    max-width: 960px;
     margin: 0 auto 2rem;
     outline-offset: 4px;
 }
@@ -89,23 +88,9 @@
         display: none !important;
     }
 
-    /* 슬라이드는 본문 폭에 묶이지 않고 1600px까지 커진다 */
+    /* 아래 여백이 없어야 장이 본문 폭을 채운다 */
     html.deck-viewer .slide-deck {
-        width: min(100vw - 32px, 1600px);
-        max-width: none;
-        margin: 0 0 0 calc(50% - min(50vw - 16px, 800px));
-    }
-
-    /* 메뉴, 제목 줄, 이전 글과 다음 글의 폭은 slide_script가 잰 슬라이드 폭을 따른다. 메뉴가 들어갈 700px보다 좁아지지는 않는다 */
-    @media (min-width: 748px) {
-        html.deck-viewer .container {
-            width: max(700px, var(--page-width, 800px));
-            max-width: calc(100vw - 32px);
-        }
-
-        html.deck-viewer .post-nav {
-            max-width: none;
-        }
+        margin: 0 auto;
     }
 
     html.deck-viewer .slide-deck .deck-slides {
@@ -155,7 +140,6 @@
     }
 
     html.deck-viewer .slide-deck:fullscreen {
-        width: auto;
         margin: 0;
         background: #000;
     }
