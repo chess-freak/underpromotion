@@ -1,8 +1,8 @@
-# slide는 source의 순서대로 넘긴다. 앱은 가로 한 장, 글의 tall 장은 넓은 화면에서 좌우로 놓인다.
+# slide는 source의 순서대로 넘긴다. 가로 장(앱 화면) 뒤에, 세로 장이 넓은 화면에서 좌우로 놓인다.
 view: slide
 link: /notation
 source:
-  - { src: https://chess-freak.github.io/notation/, layout: wide }
+  - { src: notation-cover.md, layout: wide }
   - { src: notation.md, layout: tall }
 thumbnail: notation.png
 summary: "🌟 바이브 코딩&#10;🎮 상태: 개발 완료"

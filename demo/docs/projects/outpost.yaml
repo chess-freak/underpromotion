@@ -1,0 +1,13 @@
+# 세로 장만 쓰는 slide. 넓은 화면에서는 두 장씩 좌우로 놓인다.
+view: slide
+source:
+  - { src: outpost.md, layout: tall }
+thumbnail: outpost.png
+summary: 근거와 변경 이력을 확인할 수 있는 Markdown 문서 사이트
+social:
+  - title: github
+    info: Code
+    url: https://github.com/chess-freak/outpost
+  - title: edge
+    info: App
+    url: https://chess-freak.github.io/outpost/

@@ -9,16 +9,9 @@ pages:
         source: docs/chess-freak.md
         type: about
         nav: false
-      - title: 개인 프로젝트
+      - title: 프로젝트
         source: docs/projects
         type: portfolio
-        tag: 개인 프로젝트
-      - title: 기타 작업물
-        source: docs/projects
-        type: portfolio
-        exclude_tag: 개인 프로젝트
-        list: cards
-        nav: false
       - title: 블로그
         source: docs/blog
         type: post
@@ -26,8 +19,12 @@ pages:
       - title: 타임라인
         type: timeline
         items:
-          - { period: 2026.12, title: 예시 항목, description: "경력, 교육, 수상 이력을 기간과 함께 적습니다." }
-          - { period: 2025, title: 또 다른 예시 항목 }
+          - { period: 2026.12, title: outpost v2 공개, description: "근거 자료와 판마다 달라진 내용을 확인할 수 있는 문서 사이트 빌더" }
+          - { period: 2026.12, title: underpromotion v0 공개, description: "Jekyll 테마를 Markdown 사이트 빌더로 바꿔 첫 버전 배포" }
+          - { period: 2026.06, title: 조직 규칙 정리, description: "조직 프로필과 공통 양식 추가" }
+          - { period: 2026.05, title: underpromotion 시작, description: "개발자를 위한 포트폴리오 테마" }
+          - { period: 2026.04, title: notation 시작, description: "소스코드로 클래스 다이어그램을 그리는 프로그램" }
+          - { period: 2026.04, title: chess freak 조직 생성 }
         nav: false
       - title: 활동
         items: [교육 활동]
