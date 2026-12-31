@@ -60,6 +60,10 @@ export function renderMarp(source, settings = {}) {
 ${followSite('div.marpit > svg > foreignObject > section', themed)}
 svg[data-marpit-svg] { display: block; width: 100%; height: auto; }
 [hidden] { display: none !important; }
+@media screen {
+  :host([data-scroll]) div.marpit > svg { scroll-margin-top: 76px; }
+  :host([data-scroll]) div.marpit > svg + svg { margin-top: 12px; }
+}
 ${printCss('div.marpit > svg', 'div.marpit > svg > foreignObject > section', 'block')}
 div.marpit > svg[data-marpit-svg] { @media print { width: 100%; height: auto; } }` };
 }

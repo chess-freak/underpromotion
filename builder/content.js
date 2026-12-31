@@ -13,12 +13,14 @@ const SECTION_TYPES = ['text', 'profile', 'portfolio', 'post', 'about'];
 const LISTS = ['rows', 'icons', 'cards'];
 const TIMELINE_KEYS = ['period', 'title', 'description'];
 const VIEWS = ['md', 'marp'];
+// Marp 글의 상세 화면을 여는 모양. 모두 펼치거나 한 장씩 본다.
+const STARTS = ['scroll', 'slide'];
 const CONFIG_KEYS = ['title', 'description', 'keywords', 'author', 'copyright', 'email', 'icon', 'image', 'color', 'css', 'dark', 'marp_themes', 'lang'];
 const PAGE_KEYS = ['link', 'title', 'description', 'nav', 'sections'];
 const SECTION_KEYS = ['title', 'source', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'list', 'nav'];
 const ITEMS_KEYS = ['title', 'type', 'items', 'nav'];
 // 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
-const BESIDE_KEYS = ['view', 'portrait', 'autoplay', 'zoom', 'link', 'thumbnail', 'image_position', 'summary', 'social'];
+const BESIDE_KEYS = ['view', 'portrait', 'autoplay', 'zoom', 'start', 'link', 'thumbnail', 'image_position', 'summary', 'social'];
 const FOLDERS = {
   about: 'about', 소개: 'about',
   portfolio: 'portfolio', projects: 'portfolio', 포트폴리오: 'portfolio', 프로젝트: 'portfolio',
@@ -246,6 +248,7 @@ function readBeside(root, skip, documents, warnings) {
     }
     // 슬라이드 위에서 손가락이나 트랙패드로 확대할 수 있는지. 적지 않으면 된다.
     if (data.zoom !== undefined && typeof data.zoom !== 'boolean') throw new Error(`${file}: zoom은 true나 false로 적어야 합니다`);
+    if (data.start !== undefined) checkType(data.start, STARTS, file, 'start');
     beside.set(id, { ...data, file, link, portrait });
   }
   return beside;
@@ -286,6 +289,7 @@ function readDocuments(root, files, pages, beside, warnings) {
     if (view !== 'marp' && beside.get(id)?.portrait) throw new Error(`${beside.get(id).file}: portrait는 Marp 문서(marp: true)에만 적습니다`);
     if (view !== 'marp' && beside.get(id)?.autoplay) throw new Error(`${beside.get(id).file}: autoplay는 Marp 문서(marp: true)에만 적습니다`);
     if (view !== 'marp' && beside.get(id)?.zoom !== undefined) throw new Error(`${beside.get(id).file}: zoom은 Marp 문서(marp: true)에만 적습니다`);
+    if (view !== 'marp' && beside.get(id)?.start !== undefined) throw new Error(`${beside.get(id).file}: start는 Marp 문서(marp: true)에만 적습니다`);
     documents.push({ file, id, partOf: partOf.get(id), beside: beside.get(id) ?? {}, view, listType, data, body, date, name: named?.[2] ?? baseName(id), tags: [data.tags ?? []].flat().map(String) });
   }
   const byId = new Map(documents.map((doc) => [doc.id, doc]));

@@ -484,3 +484,14 @@ test('파일 이름을 바꿔도 처음 커밋한 날을 쓴다', async (t) => {
   assert.match(s.read('blog/new.html'), /2024\.01\.01/);
   assert.match(s.read('blog/old.html'), /2026\.01\.01/);
 });
+
+test('Marp 글의 상세 화면은 펼쳐 시작하고, start나 autoplay로 슬라이드부터 연다', async (t) => {
+  const deck = '---\nmarp: true\n---\n# 하나\n\n---\n\n# 둘';
+  const s = await site(t, { 'blog/a.md': deck, 'blog/b.md': deck, 'blog/b.yaml': 'start: slide', 'blog/c.md': deck, 'blog/c.yaml': 'autoplay: 5',
+    'blog/d.md': deck, 'blog/d.yaml': 'autoplay: 5\nstart: scroll' });
+  const start = (name) => /class="view-toggle[^"]*" data-start="(\w+)"/.exec(s.read(`blog/${name}.html`))?.[1];
+  assert.deepEqual(['a', 'b', 'c', 'd'].map(start), ['scroll', 'slide', 'slide', 'scroll']);
+  assert.doesNotMatch(s.read('index.html'), /class="view-toggle/);
+  await assert.rejects(site(t, { 'a.md': deck, 'a.yaml': 'start: list' }), /모르는 start/);
+  await assert.rejects(site(t, { 'a.md': '# A', 'a.yaml': 'start: slide' }), /Marp 문서/);
+});

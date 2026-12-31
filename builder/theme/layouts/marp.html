@@ -9,4 +9,6 @@ layout: default
   <div class="container">{% include post_nav.html %}</div>
 </section>
 
+<button type="button" class="view-toggle{% unless site.dark %} view-toggle--alone{% endunless %}" data-start="{{ page.start }}" hidden></button>
+
 {% include deck_script.html %}

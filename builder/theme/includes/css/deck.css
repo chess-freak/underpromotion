@@ -36,6 +36,44 @@
     cursor: pointer;
 }
 
+/* 펼쳐 볼 때는 테두리 없이 문서처럼 잇는다 */
+@media screen {
+    .deck--scroll .deck-slides {
+        border: 0;
+        overflow: visible;
+    }
+}
+
+/* 상세 화면의 「슬라이드로 보기」, 「펼쳐 보기」. 다크 모드 버튼 왼쪽에 놓는다 */
+.view-toggle {
+    position: fixed;
+    right: 74px;
+    bottom: 20px;
+    z-index: 1000;
+    height: 44px;
+    padding: 0 1rem;
+    border: 1px solid var(--line-color);
+    border-radius: 22px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    box-shadow: var(--shadow-lg);
+    color: var(--text-main);
+    cursor: pointer;
+}
+
+.view-toggle--alone {
+    right: 20px;
+}
+
+.view-toggle:hover {
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+}
+
+.view-toggle[hidden] {
+    display: none;
+}
+
 .deck:fullscreen {
     display: flex;
     flex-direction: column;
