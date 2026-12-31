@@ -1,6 +1,6 @@
 {
   "name": "underpromotion",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Markdown과 YAML만으로 개발자 포트폴리오와 블로그를 구성하는 정적 사이트 빌더",
   "type": "module",
   "bin": {
