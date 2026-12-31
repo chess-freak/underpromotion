@@ -19,5 +19,5 @@ npx github:chess-freak/underpromotion preview
 ## 기능
 
 - [글 쓰기](writing.md): 제목 링크, 코드 색, 목차, 수식과 Mermaid 도표, 본문 검색과 태그 모아 보기, 이전 글과 다음 글, 세로 화면용 슬라이드(portrait), 슬라이드 자동 넘김(autoplay), 슬라이드 확대 막기(zoom), 글 화면의 폭, split 삭제
-- [페이지 구성](page.md): 타임라인, 이름과 한 줄 소개(intro), 목록의 모양(rows, icons, cards), 첫 화면의 Marp 슬라이드, 연락 구역을 직접 적기, 본문 구역(text, profile)
+- [페이지 구성](page.md): 타임라인, 스크롤을 따라 움직이는 메뉴, 이름과 한 줄 소개(intro), 목록의 모양(rows, icons, cards), 첫 화면의 Marp 슬라이드, 연락 구역을 직접 적기, 본문 구역(text, profile)
 - [사이트 정보와 모양](configure.md): 다크 모드, PDF로 저장, Marp 테마, 문서의 언어

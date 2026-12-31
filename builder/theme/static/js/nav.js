@@ -5,6 +5,31 @@
     .filter(({ target }) => target);
   if (!sections.length) return;
 
+  // 좁은 화면에서 메뉴가 넘치면 보고 있는 구역의 항목이 가운데 오게 메뉴를 옆으로 옮긴다.
+  const menu = document.querySelector('.navbar-nav');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let shown;
+  let following = true;
+  const follow = () => {
+    if (!following) return;
+    let left = 0;
+    if (shown) {
+      const item = shown.item.getBoundingClientRect();
+      const box = menu.getBoundingClientRect();
+      left = menu.scrollLeft + item.left - box.left - (box.width - item.width) / 2;
+    }
+    menu.scrollTo({ left, behavior: still.matches ? 'auto' : 'smooth' });
+  };
+
+  // 방문자가 메뉴를 직접 옆으로 넘기면 따라가지 않고, 항목을 누르면 다시 따라간다.
+  // 메뉴 위에서 시작한 세로 스크롤은 직접 넘긴 것으로 보지 않는다.
+  const stop = (x, y) => { if (Math.abs(x) > Math.abs(y)) following = false; };
+  let start;
+  menu.addEventListener('wheel', (event) => (event.shiftKey ? stop(1, 0) : stop(event.deltaX, event.deltaY)), { passive: true });
+  menu.addEventListener('touchstart', (event) => { start = event.touches[0]; }, { passive: true });
+  menu.addEventListener('touchmove', (event) => stop(event.touches[0].clientX - start.clientX, event.touches[0].clientY - start.clientY), { passive: true });
+  menu.addEventListener('click', (event) => { if (event.target.closest('a')) following = true; });
+
   const update = () => {
     // 맨 아래에서는 짧은 마지막 구역이 화면 위까지 올라오지 못해도 그 구역으로 본다.
     const { scrollTop, scrollHeight, clientHeight } = document.scrollingElement;
@@ -12,10 +37,14 @@
       ? sections.at(-1)
       : sections.findLast(({ target }) => target.getBoundingClientRect().top <= 10);
     for (const section of sections) section.item.classList.toggle('active', section === current);
+    if (current !== shown) {
+      shown = current;
+      follow();
+    }
   };
 
   addEventListener('scroll', update, { passive: true });
-  addEventListener('resize', update);
+  addEventListener('resize', () => { update(); follow(); });
   addEventListener('load', update);
   update();
 })();
