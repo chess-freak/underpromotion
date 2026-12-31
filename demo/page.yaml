@@ -42,12 +42,11 @@ pages:
         items: [교육 활동]
         nav: false
 
-  # 프로젝트의 상세 페이지를 만든다. 첫 화면의 슬라이드에서 연결하므로 메뉴에는 넣지 않는다.
+  # 프로젝트 목록과 상세 페이지. 첫 화면의 슬라이드에서도 연결한다.
   - link: /projects/
     title: 프로젝트
     source: docs/projects
     type: portfolio
-    nav: false
 
   - link: /blog/
     title: 가이드

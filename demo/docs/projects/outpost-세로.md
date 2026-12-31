@@ -1,11 +1,8 @@
 ---
 marp: true
+theme: project
 size: a4
 paginate: true
-# 휴대폰에서도 읽히도록 글자를 키운다
-style: |
-  section { font-size: 38px; }
-  iframe { width: 100%; height: 390px; flex: none; border: 0; border-radius: 12px; background: #fff; }
 ---
 
 <iframe src="https://chess-freak.github.io/outpost/" title="outpost 실행 화면" loading="lazy"></iframe>

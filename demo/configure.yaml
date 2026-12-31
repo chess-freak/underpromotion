@@ -7,4 +7,4 @@ email: skysea001010@gmail.com
 icon: myicon.png
 css: style.css
 
-marp_themes: themes/doc.css
+marp_themes: [themes/doc.css, themes/project.css, themes/home.css]

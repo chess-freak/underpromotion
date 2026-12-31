@@ -1,0 +1,130 @@
+/* @theme home */
+/* @size a4 794px 1123px */
+/* 첫 화면의 프로젝트 슬라이드. 가로 장은 캡처가 오른쪽, 세로 장(size: a4)은 위에 놓인다. */
+@import 'default';
+
+section {
+  color-scheme: inherit;
+  isolation: isolate;
+  /* 글자 쪽은 사이트의 배경색을 그대로 쓴다 */
+  background: var(--primary-bg, #fff);
+  color: light-dark(#171717, #e8e8e8);
+  font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  font-size: 30px;
+  word-break: keep-all;
+  padding: 56px 72px;
+}
+
+section:has(> p > img) {
+  padding-right: 720px;
+}
+
+/* 화면 캡처는 높이를 다 채워 오른쪽으로 밀어 놓고, 글이 놓이는 왼쪽으로 갈수록 투명해진다 */
+/* 지점이 적으면 밝기가 꺾이는 자리가 줄무늬로 보여, 부드러운 곡선을 촘촘히 적었다 */
+p:has(> img) {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  margin: 0;
+  overflow: hidden;
+  /* 흐려지는 자리는 장에 고정한다. 캡처를 옮겨도 글자 영역은 그대로다 */
+  -webkit-mask-image: linear-gradient(to right, light-dark(transparent, transparent) 35.86%, light-dark(rgb(0 0 0 / 0.002), rgb(0 0 0 / 0.0)) 37.1%, light-dark(rgb(0 0 0 / 0.016), rgb(0 0 0 / 0.001)) 38.34%, light-dark(rgb(0 0 0 / 0.049), rgb(0 0 0 / 0.007)) 39.57%, light-dark(rgb(0 0 0 / 0.104), rgb(0 0 0 / 0.023)) 40.81%, light-dark(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.055)) 42.05%, light-dark(rgb(0 0 0 / 0.275), rgb(0 0 0 / 0.108)) 43.29%, light-dark(rgb(0 0 0 / 0.384), rgb(0 0 0 / 0.184)) 44.52%, light-dark(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.28)) 45.76%, light-dark(rgb(0 0 0 / 0.616), rgb(0 0 0 / 0.391)) 47.0%, light-dark(rgb(0 0 0 / 0.725), rgb(0 0 0 / 0.508)) 48.24%, light-dark(rgb(0 0 0 / 0.82), rgb(0 0 0 / 0.619)) 49.47%, light-dark(rgb(0 0 0 / 0.896), rgb(0 0 0 / 0.714)) 50.71%, light-dark(rgb(0 0 0 / 0.951), rgb(0 0 0 / 0.785)) 51.95%, light-dark(rgb(0 0 0 / 0.984), rgb(0 0 0 / 0.828)) 53.19%, light-dark(rgb(0 0 0 / 0.998), rgb(0 0 0 / 0.847)) 54.42%, light-dark(rgb(0 0 0 / 1.0), rgb(0 0 0 / 0.85)) 55.66%);
+  mask-image: linear-gradient(to right, light-dark(transparent, transparent) 35.86%, light-dark(rgb(0 0 0 / 0.002), rgb(0 0 0 / 0.0)) 37.1%, light-dark(rgb(0 0 0 / 0.016), rgb(0 0 0 / 0.001)) 38.34%, light-dark(rgb(0 0 0 / 0.049), rgb(0 0 0 / 0.007)) 39.57%, light-dark(rgb(0 0 0 / 0.104), rgb(0 0 0 / 0.023)) 40.81%, light-dark(rgb(0 0 0 / 0.18), rgb(0 0 0 / 0.055)) 42.05%, light-dark(rgb(0 0 0 / 0.275), rgb(0 0 0 / 0.108)) 43.29%, light-dark(rgb(0 0 0 / 0.384), rgb(0 0 0 / 0.184)) 44.52%, light-dark(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.28)) 45.76%, light-dark(rgb(0 0 0 / 0.616), rgb(0 0 0 / 0.391)) 47.0%, light-dark(rgb(0 0 0 / 0.725), rgb(0 0 0 / 0.508)) 48.24%, light-dark(rgb(0 0 0 / 0.82), rgb(0 0 0 / 0.619)) 49.47%, light-dark(rgb(0 0 0 / 0.896), rgb(0 0 0 / 0.714)) 50.71%, light-dark(rgb(0 0 0 / 0.951), rgb(0 0 0 / 0.785)) 51.95%, light-dark(rgb(0 0 0 / 0.984), rgb(0 0 0 / 0.828)) 53.19%, light-dark(rgb(0 0 0 / 0.998), rgb(0 0 0 / 0.847)) 54.42%, light-dark(rgb(0 0 0 / 1.0), rgb(0 0 0 / 0.85)) 55.66%);
+}
+
+p:has(> img) img {
+  display: block;
+  margin-left: 365px;
+  width: 1152px;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+}
+
+h6 {
+  margin: 0 0 0.4em;
+  color: light-dark(#666, #b8b8b8);
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+h2 {
+  margin: 0 0 0.45em;
+  border: 0;
+  color: inherit;
+  font-size: 1.9em;
+  letter-spacing: -0.02em;
+}
+
+p {
+  margin: 0;
+  color: light-dark(#444, #d6d6d6);
+  line-height: 1.55;
+}
+
+/* 링크로 시작하는 마지막 문단은 버튼으로 보여준다. 링크 사이는 빈칸으로 띄운다 */
+p:last-of-type:has(> a:first-child) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 28px;
+  margin-top: 40px;
+}
+
+p:last-of-type > a:first-child,
+p:last-of-type > a:first-child ~ a {
+  border: 2px solid light-dark(#d4d4d4, #4a4a4a);
+  border-radius: 999px;
+  padding: 0.35em 1em;
+  color: light-dark(#171717, #e8e8e8);
+  font-size: 24px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+p:last-of-type > a:first-child ~ a:last-child,
+p:last-of-type > a:only-child {
+  border-color: light-dark(#171717, #e8e8e8);
+  background: light-dark(#171717, #e8e8e8);
+  color: light-dark(#fff, #171717);
+}
+
+/* 세로 장. 캡처가 위쪽부터 폭을 다 채우고, 글이 놓이는 아래로 갈수록 투명해진다 */
+section[data-size="a4"] {
+  width: 794px;
+  height: 1123px;
+  justify-content: flex-start;
+  padding: 64px 56px 0;
+  font-size: 36px;
+}
+
+section[data-size="a4"]:has(> p > img) {
+  padding: 560px 56px 0;
+}
+
+section[data-size="a4"] p:has(> img) {
+  inset: 0 0 auto 0;
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+section[data-size="a4"] p:has(> img) img {
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  -webkit-mask-image: linear-gradient(to bottom, rgb(0 0 0 / 1.0) 42.0%, rgb(0 0 0 / 0.998) 45.56%, rgb(0 0 0 / 0.984) 49.12%, rgb(0 0 0 / 0.951) 52.69%, rgb(0 0 0 / 0.896) 56.25%, rgb(0 0 0 / 0.82) 59.81%, rgb(0 0 0 / 0.725) 63.38%, rgb(0 0 0 / 0.616) 66.94%, rgb(0 0 0 / 0.5) 70.5%, rgb(0 0 0 / 0.384) 74.06%, rgb(0 0 0 / 0.275) 77.62%, rgb(0 0 0 / 0.18) 81.19%, rgb(0 0 0 / 0.104) 84.75%, rgb(0 0 0 / 0.049) 88.31%, rgb(0 0 0 / 0.016) 91.88%, rgb(0 0 0 / 0.002) 95.44%, transparent 99.0%);
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / 1.0) 42.0%, rgb(0 0 0 / 0.998) 45.56%, rgb(0 0 0 / 0.984) 49.12%, rgb(0 0 0 / 0.951) 52.69%, rgb(0 0 0 / 0.896) 56.25%, rgb(0 0 0 / 0.82) 59.81%, rgb(0 0 0 / 0.725) 63.38%, rgb(0 0 0 / 0.616) 66.94%, rgb(0 0 0 / 0.5) 70.5%, rgb(0 0 0 / 0.384) 74.06%, rgb(0 0 0 / 0.275) 77.62%, rgb(0 0 0 / 0.18) 81.19%, rgb(0 0 0 / 0.104) 84.75%, rgb(0 0 0 / 0.049) 88.31%, rgb(0 0 0 / 0.016) 91.88%, rgb(0 0 0 / 0.002) 95.44%, transparent 99.0%);
+}
+
+section[data-size="a4"] p:last-of-type:has(> a:first-child) {
+  margin-top: 52px;
+}
+
+section[data-size="a4"] p:last-of-type > a:first-child,
+section[data-size="a4"] p:last-of-type > a:first-child ~ a {
+  font-size: 32px;
+}

@@ -1,9 +1,6 @@
 ---
 marp: true
-# 첫 장은 실제 앱을 장 전체에 띄운다
-style: |
-  section.app { padding: 0; }
-  section.app iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+theme: project
 title: notation
 date: 2026-04-26
 tags: [uml, 바이브 코딩]

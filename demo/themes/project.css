@@ -1,0 +1,52 @@
+/* @theme project */
+/* @size a4 794px 1123px */
+/* 프로젝트 상세 슬라이드. 첫 화면의 슬라이드와 같은 글꼴과 색을 쓰고 사이트의 밝고 어두운 색을 따른다. */
+@import 'default';
+
+section {
+  color-scheme: inherit;
+  background: var(--primary-bg, #fff);
+  color: light-dark(#171717, #e8e8e8);
+  font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  word-break: keep-all;
+}
+
+h1, h2 {
+  border: 0;
+  color: inherit;
+  letter-spacing: -0.02em;
+}
+
+h1 strong, h2 strong {
+  color: inherit;
+}
+
+/* 첫 장은 실제 앱을 장 전체에 띄운다 */
+section.app {
+  padding: 0;
+}
+
+section.app iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+
+/* 세로용 장은 휴대폰에서도 읽히도록 글자를 키운다 */
+section[data-size="a4"] {
+  width: 794px;
+  height: 1123px;
+  font-size: 38px;
+}
+
+section[data-size="a4"] iframe {
+  flex: none;
+  width: 100%;
+  height: 390px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+}

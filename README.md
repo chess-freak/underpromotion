@@ -33,7 +33,7 @@ npx github:chess-freak/underpromotion#v0 build --out _site
 
 ## 구조
 
-Markdown은 모두 소스입니다. 글에는 Markdown만 있으면 되고, 사이트 정보는 `configure.yaml`, 페이지 구성은 `page.yaml`에 적습니다. 모두 선택이고, 전체 예시는 [demo/](demo/)에 있습니다.
+Markdown은 모두 소스입니다. 글과 슬라이드는 Markdown(Marp 문법 포함)으로 씁니다. 슬라이드의 모양은 Marp의 `style`이나 테마의 CSS로 바꾸고, 영상이나 앱은 HTML로 넣습니다. 사이트 정보는 `configure.yaml`, 페이지 구성은 `page.yaml`에 적습니다. 모두 선택이고, 전체 예시는 [demo/](demo/)에 있습니다.
 
 ```
 configure.yaml        사이트 이름, 이메일, 색, CSS
