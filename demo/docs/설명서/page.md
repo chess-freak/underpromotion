@@ -92,7 +92,7 @@ pages:
 
 썸네일이 없는 글은 `icons`와 `cards`의 그림 자리에 제목을 씁니다. 검색 결과의 모양은 바뀌지 않습니다.
 
-## 글 전체를 펼치기: list: full
+## 글 전체를 펼치기: list: collection
 
 하나씩 누르지 않고 모든 글을 이어서 읽는 페이지를 만듭니다. 필요 없으면 이 항목을 지웁니다.
 
@@ -101,7 +101,13 @@ pages:
   title: 전체 보기
   source: docs/projects
   type: portfolio
-  list: full
+  list: collection
+```
+
+- 모을 때 뺄 장은 `exclude`에 그 장의 `_class`를 적습니다. 예를 들어 `exclude: [app]`은 `<!-- _class: app -->`을 적은 장을 문서, 슬라이드, PDF에서 모두 뺍니다. 상세 페이지에는 그대로 있습니다.
+
+```yaml
+    - { source: docs/projects, type: portfolio, list: collection, exclude: [app] }
 ```
 
 - 맨 위의 목차를 누르면 그 글로 이동합니다.
@@ -118,7 +124,7 @@ pages:
   sections:
     - { type: intro, title: 내 이름, description: 한 줄 소개 }
     - { source: docs/연락.md, type: text }
-    - { source: docs/projects, type: portfolio, list: full }
+    - { source: docs/projects, type: portfolio, list: collection }
 ```
 
 - 글이 많거나 영상과 `iframe`이 있으면 페이지가 무거워집니다.

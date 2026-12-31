@@ -55,7 +55,7 @@ function createPageWriter(output, base) {
 }
 
 /** page.yaml의 페이지와 검색, 404 */
-async function writeListPages({ pages, site, makeDeck, fullEntry, render, writePage, write, pdfJobs }) {
+async function writeListPages({ pages, site, makeDeck, fullEntry, render, writePage, write, pdfJobs, warnings }) {
   const navigation = homeNavigation(pages, site);
   const escapeItem = (item) => Object.fromEntries(Object.entries(item).map(([key, value]) => [key, escape(value)]));
   // 소개에 놓은 Marp 문서는 슬라이드로 보여준다. marp.js를 한 번만 쓰도록 차례로 만든다.
@@ -66,7 +66,10 @@ async function writeListPages({ pages, site, makeDeck, fullEntry, render, writeP
   };
   const expand = async (section) => {
     const result = [];
-    for (const [i, doc] of section.documents.entries()) result.push(await fullEntry(doc, `${section.id}-${i + 1}`));
+    const used = new Set();
+    for (const [i, doc] of section.documents.entries()) result.push(await fullEntry(doc, `${section.id}-${i + 1}`, { exclude: section.exclude, used }));
+    const unused = (section.exclude ?? []).filter((name) => !used.has(name));
+    if (unused.length) warnings.push(`page.yaml: exclude의 ${unused.join(', ')}은(는) 어느 장의 _class에도 없습니다`);
     return result;
   };
   for (const page of pages) {
@@ -76,20 +79,20 @@ async function writeListPages({ pages, site, makeDeck, fullEntry, render, writeP
       sections.push({ ...section, title: escape(section.title),
         ...(section.type === 'intro' && (section.fromSite ? { title: site.title, description: site.description } : { description: escape(section.description) })),
         ...(section.type === 'about' && { documents: await withDecks(section.documents) }),
-        ...(section.list === 'full' && { documents: await expand(section) }),
+        ...(section.list === 'collection' && { documents: await expand(section) }),
         ...(section.type === 'timeline' && { items: section.items.map(escapeItem) }) });
     }
     const hasDeck = sections.some((section) => section.documents?.some((doc) => doc.deck));
     // 펼쳐 보는 페이지는 PDF도 만든다. 슬라이드로 바꿔 볼 것이 있으면 슬라이드 PDF를 하나 더 만든다.
-    const full = sections.filter((section) => section.list === 'full');
+    const collections = sections.filter((section) => section.list === 'collection');
     let pdf = null;
-    if (pdfJobs && full.length) {
+    if (pdfJobs && collections.length) {
       const job = (query) => {
         const file = `${path.posix.dirname(page.output)}/${query}.pdf`.replace(/^\.\//, '');
         pdfJobs.push({ url: page.url, query, file });
         return `${page.url}${query}.pdf`;
       };
-      pdf = { document: job('document'), slides: full.some((section) => section.documents.some((doc) => doc.deck)) ? job('slides') : null };
+      pdf = { document: job('document'), slides: collections.some((section) => section.documents.some((doc) => doc.deck)) ? job('slides') : null };
     }
     writePage(page.output, await render('pages/page.html', { url: page.url, title: escape(page.title ?? page.name),
       description: escape(page.description), summary: escape(page.description), sections, has_deck: hasDeck, pdf, is_home: isHome, contact: page.contact, navigation: isHome ? navigation : null }), `${decodeURI(page.url)} 페이지`);
@@ -165,11 +168,11 @@ async function buildSite({ root = '.', out = '_site', url = '', base = '', pdf =
   const { writePage, writeMathFiles } = createPageWriter(output, base);
   const { articlePage, makeDeck, fullEntry } = createViews({ root, byId, themes, links, output, warnings });
 
-  const wantsPdf = pdf && pages.some((page) => page.sections.some((section) => section.list === 'full'));
+  const wantsPdf = pdf && pages.some((page) => page.sections.some((section) => section.list === 'collection'));
   const chrome = wantsPdf ? findChrome() : null;
   if (wantsPdf && !chrome) warnings.push('Chrome을 찾지 못해 PDF를 만들지 않았습니다. PDF 버튼은 인쇄 창을 엽니다. 설치한 곳이 다르면 CHROME_PATH에 적으세요');
   const pdfJobs = chrome ? [] : null;
-  await writeListPages({ pages, site, makeDeck, fullEntry, render, writePage, write: output.write, pdfJobs });
+  await writeListPages({ pages, site, makeDeck, fullEntry, render, writePage, write: output.write, pdfJobs, warnings });
   await writeArticles({ articles, articlePage, render, writePage });
   writeMathFiles();
   await writeStyle(config, render, output);

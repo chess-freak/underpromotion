@@ -10,15 +10,15 @@ const LIST_TYPES = ['about', 'portfolio', 'post'];
 // 구역에 적는 type. text는 본문만, profile은 옆에 그림을 놓는 소개다. 둘 다 안에서는 about이고, about은 profile과 같다.
 const SECTION_TYPES = ['text', 'profile', 'portfolio', 'post', 'about'];
 // 목록의 생김새. 적지 않으면 type이 정한다. 글의 상세 화면에는 영향이 없다.
-// full은 목록 대신 글 전체를 차례로 펼쳐 놓는다.
-const LISTS = ['rows', 'icons', 'cards', 'full'];
+// collection은 목록 대신 글 전체를 차례로 펼쳐 놓는다. exclude에 적은 _class의 장은 거기서 뺀다.
+const LISTS = ['rows', 'icons', 'cards', 'collection'];
 const TIMELINE_KEYS = ['period', 'title', 'description'];
 const VIEWS = ['md', 'marp'];
 // Marp 글의 상세 화면을 여는 모양. 모두 펼치거나 한 장씩 본다.
 const STARTS = ['scroll', 'slide'];
 const CONFIG_KEYS = ['title', 'description', 'keywords', 'author', 'copyright', 'email', 'icon', 'image', 'color', 'css', 'dark', 'marp_themes', 'lang'];
 const PAGE_KEYS = ['link', 'title', 'description', 'nav', 'sections'];
-const SECTION_KEYS = ['title', 'source', 'sources', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'list', 'nav'];
+const SECTION_KEYS = ['title', 'source', 'sources', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'list', 'exclude', 'nav'];
 const ITEMS_KEYS = ['title', 'type', 'items', 'nav'];
 // 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
 const BESIDE_KEYS = ['view', 'portrait', 'autoplay', 'zoom', 'start', 'link', 'thumbnail', 'banner', 'image_position', 'summary', 'social'];
@@ -119,6 +119,12 @@ function readSection(section, where, warnings) {
   if (section?.list !== undefined) {
     checkType(section.list, LISTS, where, 'list');
     if (Array.isArray(section.items)) throw new Error(`${where}: list는 source의 문서를 보여줄 때만 적습니다`);
+  }
+  if (section?.exclude !== undefined) {
+    if (section.list !== 'collection') throw new Error(`${where}: exclude는 list: collection에만 적습니다`);
+    if (!(Array.isArray(section.exclude) && section.exclude.every((name) => typeof name === 'string' && name.trim()))) {
+      throw new Error(`${where}: exclude에는 뺄 장의 _class를 [app]처럼 목록으로 적으세요`);
+    }
   }
   if (Array.isArray(section?.items)) {
     warnUnknown(section, ITEMS_KEYS, where, warnings);
@@ -271,7 +277,7 @@ function readDocuments(root, files, pages, beside, warnings) {
   const sections = [...pages.filter((page) => page.url !== '/'), ...pages.filter((page) => page.url === '/')]
     .flatMap((page) => page.sections).filter((section) => section.sources)
     // 펼쳐 놓는 구역은 상세 페이지의 틀을 정할 때 마지막에 본다.
-    .sort((a, b) => Number(a.list === 'full') - Number(b.list === 'full'));
+    .sort((a, b) => Number(a.list === 'collection') - Number(b.list === 'collection'));
   // portrait로 지정한 글은 따로 열리지 않고 그 페이지에서 보인다. 자기 yaml이 있으면 따로도 연다.
   const partOf = new Map();
   for (const [id, { portrait }] of beside) {
@@ -387,7 +393,7 @@ export function readSite(root, skip, warnings) {
       // 펼쳐 놓은 페이지보다 목록이 있는 페이지로 먼저 잇는다.
       const covers = (s) => s.sources && s.type !== 'about' && section.sources.every((source) => inSources(source, s.sources));
       const others = pages.filter((other) => other !== page && other.url !== '/');
-      const more = others.find((other) => other.sections.some((s) => covers(s) && s.list !== 'full'))
+      const more = others.find((other) => other.sections.some((s) => covers(s) && s.list !== 'collection'))
         ?? others.find((other) => other.sections.some(covers));
       if (more && section.type !== 'about') section.more = more.url;
     }

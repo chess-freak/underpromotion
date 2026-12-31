@@ -27,7 +27,7 @@ const printCss = (slide, section, display) => `@media print {
 }`;
 
 /** configure.yaml에 등록한 테마 CSS를 더한 엔진으로 그리고, 장의 가로세로 비율을 함께 돌려준다. */
-function render(source, { themes = [], declared = {}, warn = () => {} }) {
+function render(source, { themes = [], declared = {}, warn = () => {}, exclude = [] }) {
   const marp = new Marp({ html: true, script: false });
   const custom = themes.map(({ file, css }) => {
     try {
@@ -45,7 +45,7 @@ function render(source, { themes = [], declared = {}, warn = () => {} }) {
   };
   const hasSize = (name, size) => (marp.themeSet.getThemeMeta(name, 'size') ?? []).some((entry) => entry.split(/\s+/)[0] === size);
   addSize('a4 794px 1123px', (name) => !hasSize(name, 'a4'));
-  const result = marp.render(source);
+  const result = marp.render(source, { htmlAsArray: true });
   // Marp는 모르는 이름을 말없이 기본값으로 그린다. 모르는 theme은 지시어에도 남지 않아 글 맨 위의 값을 본다.
   const { theme = declared.theme, size = declared.size } = marp.lastGlobalDirectives ?? {};
   const known = theme === undefined || marp.themeSet.has(theme);
@@ -54,10 +54,29 @@ function render(source, { themes = [], declared = {}, warn = () => {} }) {
   if (size !== undefined && !hasSize(used, String(size))) {
     warn(`size "${size}"은(는) ${used} 테마에 없어 기본 크기로 그렸습니다`);
   }
-  const [, width, height] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(result.html);
+  const [, width, height] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(result.html[0]);
   // shadow DOM 안에 적은 @font-face는 브라우저가 쓰지 않아 밖에도 적는다.
   const fonts = custom.includes(theme) ? result.css.match(/@font-face\s*\{[^}]*\}/g)?.join('\n') ?? '' : '';
-  return { ...result, themed: theme !== undefined, fonts, width, height, ratio: Number((width / height).toFixed(4)) };
+  return { ...result, ...without(result.html, exclude), themed: theme !== undefined, fonts, width, height, ratio: Number((width / height).toFixed(4)) };
+}
+
+/** _class가 exclude에 있는 장을 뺀다. 뺀 장의 자리(skipped)와 실제로 쓰인 이름(excluded)도 돌려준다. 쪽 번호는 남은 장에 다시 매긴다. */
+function without(slides, exclude) {
+  const skipped = new Set();
+  const excluded = new Set();
+  const kept = slides.filter((slide, i) => {
+    const names = exclude.length ? /<section\b[^>]*?\sclass="([^"]*)"/.exec(slide)?.[1].split(/\s+/) ?? [] : [];
+    const found = names.filter((name) => exclude.includes(name));
+    found.forEach((name) => excluded.add(name));
+    if (found.length) skipped.add(i);
+    return !found.length;
+  });
+  let page = 0;
+  const total = kept.filter((slide) => slide.includes(' data-marpit-pagination="')).length;
+  const numbered = skipped.size ? kept.map((slide) => slide
+    .replace(/ data-marpit-pagination="\d+"/, () => ` data-marpit-pagination="${page += 1}"`)
+    .replace(/ data-marpit-pagination-total="\d+"/, ` data-marpit-pagination-total="${total}"`)) : kept;
+  return { html: `<div class="marpit">${numbered.join('')}</div>`, count: slides.length, skipped, excluded };
 }
 
 /** theme을 고르지 않은 장은 사이트의 밝고 어두운 색을 따른다. 고른 테마와 class: invert는 그대로 둔다. */
@@ -65,8 +84,8 @@ const followSite = (section, themed) => (themed ? '' : `${section}:not(.invert) 
 
 /** marp: 장을 통째로 확대, 축소한다. */
 export function renderMarp(source, settings = {}) {
-  const { html, css, fonts, width, height, ratio, themed } = render(source, settings);
-  return { html, fonts, width, height, ratio, css: `${css}
+  const { html, css, fonts, width, height, ratio, themed, count, skipped, excluded } = render(source, settings);
+  return { html, count, skipped, excluded, fonts, width, height, ratio, css: `${css}
 ${followSite('div.marpit > svg > foreignObject > section', themed)}
 svg[data-marpit-svg] { display: block; width: 100%; height: auto; }
 [hidden] { display: none !important; }

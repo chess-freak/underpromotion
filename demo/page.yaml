@@ -57,7 +57,7 @@ pages:
     nav: false
     sections:
       - { type: intro, title: underpromotion, description: "한 번 쓰면 글로 읽히고, 누르면 슬라이드가 됩니다" }
-      - { sources: [docs/projects/outpost.md, docs/projects], type: portfolio, list: full }
+      - { sources: [docs/projects/outpost.md, docs/projects], type: portfolio, list: collection, exclude: [app] }
 
   - link: /docs/
     title: 설명서

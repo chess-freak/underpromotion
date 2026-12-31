@@ -1,4 +1,4 @@
-/* list: full. 글을 차례로 펼치고 제목 배너로 나눈다 */
+/* list: collection. 글을 차례로 펼치고 제목 배너로 나눈다 */
 .full-view[hidden],
 .full-print[hidden],
 .full-entry .deck-reading[hidden] {

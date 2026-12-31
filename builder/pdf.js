@@ -1,4 +1,4 @@
-// list: full 페이지를 PDF로 만들어 둔다. 설치된 Chrome을 그대로 써서, 읽는 사람의 브라우저와 상관없이 같은 파일을 받는다.
+// list: collection 페이지를 PDF로 만들어 둔다. 설치된 Chrome을 그대로 써서, 읽는 사람의 브라우저와 상관없이 같은 파일을 받는다.
 import { execFile } from 'node:child_process';
 import { createReadStream, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';

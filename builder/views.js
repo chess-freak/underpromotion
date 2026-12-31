@@ -14,19 +14,19 @@ export function createViews({ root, byId, themes, links: { resolveLink, resolveH
     if (!output.has('js/marp.js')) output.write('js/marp.js', marp.browserScript());
     return marp;
   };
-  const makeDeck = async (doc) => {
+  const makeDeck = async (doc, exclude) => {
     const { renderMarp } = await loadMarp();
     const source = readText(path.join(root, doc.file));
     const warn = (message) => warnings.push(`${doc.file}: ${message}`);
-    const deck = fixLinks(renderMarp(source, { themes, warn, declared: doc.data }), doc);
+    const deck = fixLinks(renderMarp(source, { themes, warn, declared: doc.data, exclude }), doc);
     if (doc.beside.autoplay) deck.autoplay = doc.beside.autoplay;
     deck.locked = doc.beside.zoom === false;
     // 세로용 장도 원래 글의 설정을 따른다.
-    if (doc.beside.portrait) deck.portrait = { ...await makeDeck(byId.get(doc.beside.portrait)), autoplay: deck.autoplay, locked: deck.locked };
+    if (doc.beside.portrait) deck.portrait = { ...await makeDeck(byId.get(doc.beside.portrait), exclude), autoplay: deck.autoplay, locked: deck.locked };
     return deck;
   };
   /** view나 start를 적지 않은 글은 제목 배너와 문서로 연다. 한 장뿐이면 넘길 것이 없다. */
-  const readsAsDocument = (doc, deck) => doc.beside.view === undefined && doc.beside.start === undefined && deck.html.split('<svg data-marpit-svg').length > 2;
+  const readsAsDocument = (doc, deck) => doc.beside.view === undefined && doc.beside.start === undefined && deck.count > 1;
   const bodyClass = (doc) => (doc.listType === 'portfolio' ? 'portfolio-body' : 'blog-post-content');
 
   const articlePage = async (doc) => {
@@ -51,16 +51,21 @@ export function createViews({ root, byId, themes, links: { resolveLink, resolveH
   const withoutFrames = (html) => html.replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>(<(?:a|span) class="iframe-)print"/gi, '$1still"')
     .replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, '');
 
-  /** list: full에 펼쳐 놓는 글. 제목 배너 아래에 상세 화면의 본문을, 슬라이드로 여는 글은 모든 장을 놓는다. */
-  const fullEntry = async (doc, anchor) => {
+  /** list: collection에 펼쳐 놓는 글. 제목 배너 아래에 상세 화면의 본문을, 슬라이드로 여는 글은 모든 장을 놓는다.
+      exclude의 _class를 가진 장은 빼고, 실제로 쓰인 이름은 used에 모은다. */
+  const fullEntry = async (doc, anchor, { exclude = [], used = new Set() } = {}) => {
     const entry = { ...doc, anchor, social: doc.beside.social, bodyClass: bodyClass(doc) };
-    const content = () => prefixAnchors(withoutFrames(doc.html), anchor);
-    if (doc.view !== 'marp') return { ...entry, content: content() };
-    const deck = await makeDeck(doc);
+    const content = (html) => prefixAnchors(withoutFrames(html), anchor);
+    if (doc.view !== 'marp') return { ...entry, content: content(doc.html) };
+    const deck = await makeDeck(doc, exclude);
+    for (const shown of [deck, deck.portrait].filter(Boolean)) shown.excluded.forEach((name) => used.add(name));
+    // 모두 뺀 글은 배너만 남는다.
+    if (deck.skipped.size === deck.count) return { ...entry, content: '' };
+    if (deck.portrait?.skipped.size === deck.portrait?.count) delete deck.portrait;
     for (const shown of [deck, deck.portrait].filter(Boolean)) shown.html = withoutFrames(shown.html);
     // 문서로 펼치는 글도 장을 함께 담아, 읽는 사람이 슬라이드로 바꿔 볼 수 있게 한다.
     const reading = readsAsDocument(doc, deck);
-    return { ...entry, deck, reading, ...(reading && { content: content() }) };
+    return { ...entry, deck, reading, ...(reading && { content: content(deck.skipped.size ? doc.htmlWithout(deck.skipped) : doc.html) }) };
   };
 
   return { articlePage, makeDeck, fullEntry };

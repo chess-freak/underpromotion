@@ -45,16 +45,22 @@ function leadingTitle(tokens) {
   return tokens[i]?.type === 'heading_open' && tokens[i].tag === 'h1' ? i : -1;
 }
 
-/** 둘째 장이 시작하는 토큰. 장은 ---나, headingDivider를 적었으면 그 단계의 제목에서 나뉜다. */
-function secondSlide(tokens, divider) {
+/** 토큰마다 몇 번째 장(0부터)인지 slide에 적는다. 장은 ---나, headingDivider를 적었으면 그 단계의 제목에서 나뉜다. */
+function numberSlides(tokens, divider) {
   const levels = Array.isArray(divider) ? divider : [1, 2, 3, 4, 5, 6].filter((level) => level <= divider);
+  let slide = 0;
   // 맨 앞의 주석(Marp 설정)과 <style>은 장의 내용이 아니다.
   let started = false;
-  return tokens.find((token) => {
-    if (token.level === 0 && (token.type === 'hr' || (started && token.type === 'heading_open' && levels.includes(Number(token.tag[1]))))) return true;
-    started ||= token.type !== 'html_block' || !!token.content.replace(/<!--[\s\S]*?-->|<(style|script)\b[\s\S]*?<\/\1>/gi, '').trim();
-    return false;
-  });
+  for (const token of tokens) {
+    if (token.level === 0 && token.type === 'hr') {
+      slide += 1;
+      started = false;
+    } else {
+      if (started && token.level === 0 && token.type === 'heading_open' && levels.includes(Number(token.tag[1]))) slide += 1;
+      started ||= token.type !== 'html_block' || !!token.content.replace(/<!--[\s\S]*?-->|<(style|script)\b[\s\S]*?<\/\1>/gi, '').trim();
+    }
+    token.slide = slide;
+  }
 }
 
 const isBackground = (token) => token.type === 'image' && /^bg\b/.test(token.content);
@@ -125,7 +131,8 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     tokens.flatMap((token) => token.children ?? []).filter((token) => token.type === 'image').forEach((token) => token.attrSet('loading', 'lazy'));
     addAnchors(tokens, doc);
     // 제목 줄을 떼어내기 전에 둘째 장의 자리를 찾아 둔다.
-    const second = doc.view === 'marp' ? secondSlide(tokens, doc.data.headingDivider) : undefined;
+    if (doc.view === 'marp') numberSlides(tokens, doc.data.headingDivider);
+    const second = doc.view === 'marp' ? tokens.find((token) => token.slide === 1) : undefined;
     let heading;
     const first = leadingTitle(tokens);
     if (first >= 0) heading = plain(tokens.splice(first, 3)[1]);
@@ -147,6 +154,8 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     doc.toc = tableOfContents(tokens);
     // Marp처럼 줄바꿈을 지킨다.
     doc.html = reading ? toHtml(reading, doc.file, { breaks: true }) : toHtml(tokens, doc.file);
+    // 모아 펼치는 화면에서 몇 장을 뺀 본문
+    if (reading) doc.htmlWithout = (skipped) => toHtml(reading.filter((token) => !skipped.has(token.slide)), doc.file, { breaks: true });
     Object.assign(doc, { tokens });
   }
 }
