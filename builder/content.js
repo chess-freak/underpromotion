@@ -277,7 +277,8 @@ function readDocuments(root, files, pages, beside, warnings) {
     }
     const listType = (linked.find((s) => s.type !== 'about') ?? linked[0])?.type
         ?? folderType(id.split('/').slice(0, -1))
-        ?? (FOLDERS[baseName(id).toLowerCase()] === 'about' ? 'about' : 'post');
+        // 맨 위나 docs/의 index.md는 첫 화면의 주소가 되므로 소개로 본다.
+        ?? (FOLDERS[baseName(id).toLowerCase()] === 'about' || /^(docs\/)?index\.md$/i.test(id) ? 'about' : 'post');
     const moved = [...BESIDE_KEYS, 'preview'].filter((key) => data[key] !== undefined);
     if (moved.length) warnings.push(`${file}: ${moved.join(', ')}은(는) 글에서 읽지 않습니다. 옆의 ${baseName(id)}.yaml에 적으세요`);
     const named = /^(\d{4}-\d{2}-\d{2})-(.+)$/.exec(baseName(id));
@@ -299,6 +300,35 @@ function readDocuments(root, files, pages, beside, warnings) {
   return documents.filter((doc) => !doc.partOf || byId.has(doc.partOf)).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
 }
 
+/** 두 글자열을 같게 만들려면 고쳐야 하는 글자 수. 대소문자는 보지 않는다. */
+function distance(a, b) {
+  const [from, to] = [a.toLowerCase(), b.toLowerCase()];
+  let row = Array.from({ length: to.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= from.length; i += 1) {
+    const next = [i];
+    for (let j = 1; j <= to.length; j += 1) next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (from[i - 1] === to[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[to.length];
+}
+
+/** 없는 source를 알려주고, 비슷한 경로가 있으면 함께 알려준다. */
+function warnMissingSources(root, pages, files, warnings) {
+  const documents = files.map((file) => file.normalize('NFC'));
+  const folders = documents.flatMap((file) => file.split('/').slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join('/')));
+  const known = new Set(['.', ...folders, ...documents]);
+  for (const { source } of pages.flatMap((page) => page.sections)) {
+    if (!source || known.has(source)) continue;
+    // 문서를 적은 자리에는 문서를, 폴더를 적은 자리에는 폴더를 권한다.
+    const [near] = (/\.md$/i.test(source) ? documents : folders)
+      .map((name) => ({ name, steps: distance(source, name) }))
+      .filter(({ steps }) => steps <= 2).sort((a, b) => a.steps - b.steps || a.name.localeCompare(b.name));
+    // 문서가 없는 폴더처럼 실제로 있는 경로는, 대소문자가 다를 때만 잘못 적은 것으로 본다.
+    if (existsSync(path.join(root, source)) && near?.steps !== 0) continue;
+    warnings.push(`page.yaml: source "${source}" 경로가 없습니다. ${near ? `"${near.name}"을(를) 적으려던 것인지 확인하세요` : 'page.yaml이 있는 폴더에서 본 경로를 적으세요'}`);
+  }
+}
+
 /** page.yaml에 없는 첫 화면이나, page.yaml이 없는 저장소의 기본 페이지. 타입별로 모든 문서를 보여준다. */
 const defaultPage = (link, types, title) => makePage({ link, title,
   sections: types.map((type) => ({ type, source: '.', all: true, title: title ? '' : DEFAULT_TITLES[type] })) });
@@ -306,6 +336,7 @@ const defaultPage = (link, types, title) => makePage({ link, title,
 export function readSite(root, skip, warnings) {
   const pages = readPages(root, warnings);
   const files = findFiles(root, skip, /\.md$/i).sort();
+  warnMissingSources(root, pages, files, warnings);
   const documents = readDocuments(root, files, pages, readBeside(root, skip, files, warnings), warnings);
   const listed = documents.filter((doc) => !doc.partOf);
   const types = LIST_TYPES.filter((type) => listed.some((doc) => doc.listType === type));

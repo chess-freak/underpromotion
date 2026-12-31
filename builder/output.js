@@ -16,7 +16,8 @@ export function createOutput(out, root) {
   mkdirSync(out, { recursive: true });
   writeFileSync(path.join(out, MARKER), '');
 
-  const written = new Set();
+  // 파일마다 무엇이 만들었는지 적어, 겹치면 알려준다.
+  const written = new Map();
   const prepare = (file) => {
     const target = path.join(out, file);
     mkdirSync(path.dirname(target), { recursive: true });
@@ -24,13 +25,15 @@ export function createOutput(out, root) {
   };
   return {
     has: (file) => written.has(file),
-    write(file, content) {
-      if (written.has(file)) throw new Error(`${file}을 만드는 문서가 둘 이상입니다. 문서 이름을 바꾸세요`);
-      written.add(file);
+    write(file, content, source = file) {
+      if (written.has(file)) {
+        throw new Error(`${file}을 만드는 곳이 둘 이상입니다: ${written.get(file)}, ${source}. 문서 이름을 바꾸거나 문서 옆의 yaml에 다른 link를 적으세요`);
+      }
+      written.set(file, source);
       writeFileSync(prepare(file), content);
     },
     /** 파일이나 폴더를 그대로 복사한다. */
     copy: (source, file, options) => cpSync(source, prepare(file), { recursive: true, ...options }),
-    pageCount: () => [...written].filter((file) => file.endsWith('.html')).length,
+    pageCount: () => [...written.keys()].filter((file) => file.endsWith('.html')).length,
   };
 }

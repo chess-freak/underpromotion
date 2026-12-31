@@ -30,6 +30,7 @@ try {
     process.exitCode = 1;
   }
 } catch (error) {
+  error.warnings?.forEach((w) => console.warn(`주의: ${w}`));
   console.error(`오류: ${error.message}`);
   process.exitCode = 1;
 }

@@ -30,6 +30,27 @@ test('설정 없이 폴더 이름으로 타입을 정한다', async (t) => {
   assert.equal(s.has('README.html'), false);
 });
 
+test('맨 위나 docs/의 index.md는 소개로 본다', async (t) => {
+  for (const file of ['index.md', 'docs/index.md']) {
+    const s = await site(t, { [file]: '안녕하세요', 'blog/b.md': '# B' });
+    assert.match(s.read('index.html'), /<section id="about"[\s\S]*안녕하세요/);
+  }
+});
+
+test('주소가 겹치면 겹친 곳을 알려준다', async (t) => {
+  await assert.rejects(site(t, { 'blog/index.md': '# A' }), /blog\/index\.html[\s\S]*\/blog\/ 페이지, blog\/index\.md/);
+});
+
+test('없는 source는 비슷한 경로를 알려주고, 빌드가 멈춰도 알려준다', async (t) => {
+  const page = (...sources) => `pages:\n  - link: /\n    sections:\n${sources.map((source) => `      - {source: ${source}}\n`).join('')}`;
+  const s = await site(t, { 'page.yaml': page('docs/project', 'docs/Intro.md', 'a.md'), 'a.md': '', 'docs/intro.md': '', 'docs/projects/p.md': '' });
+  const warnings = s.warnings.join('\n');
+  assert.match(warnings, /"docs\/project" 경로가 없습니다\. "docs\/projects"/);
+  assert.match(warnings, /"docs\/Intro\.md" 경로가 없습니다\. "docs\/intro\.md"/);
+  await assert.rejects(site(t, { 'page.yaml': page('docs/project'), 'docs/projects/p.md': '' }),
+    (error) => error.warnings.some((w) => w.includes('"docs/projects"')));
+});
+
 test('page.yaml의 링크마다 source의 문서를 type대로 보여준다', async (t) => {
   const s = await site(t, {
     'page.yaml': `pages:

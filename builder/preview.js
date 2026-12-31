@@ -39,6 +39,7 @@ export async function preview({ root = '.', port = 4000 }) {
       clients.forEach((client) => client.write('data: reload\n\n'));
     } catch (error) {
       rmSync(next, { recursive: true, force: true });
+      error.warnings?.forEach((w) => console.warn(`주의: ${w}`));
       console.error(`오류: ${error.message}`);
     }
   };

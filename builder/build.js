@@ -34,7 +34,7 @@ function readStyles(config, { readCss }, output) {
 /** 수식이나 도표가 있는 페이지에만 필요한 파일을 불러온다. */
 function createPageWriter(output, base) {
   let usesMath = false;
-  const writePage = (file, html) => {
+  const writePage = (file, html, source) => {
     if (html.includes('class="katex')) {
       usesMath = true;
       html = html.replace(`<link rel="stylesheet" href="${base}/style/style.css">`, (link) => `<link rel="stylesheet" href="${base}/style/katex/katex.min.css">\n  ${link}`);
@@ -42,7 +42,7 @@ function createPageWriter(output, base) {
     if (html.includes('<pre class="mermaid">')) {
       html = html.replace('</body>', () => `<script src="${MERMAID}"></script>\n<script src="${base}/js/diagram.js"></script>\n</body>`);
     }
-    output.write(file, html);
+    output.write(file, html, source);
   };
   /** 수식을 쓴 페이지가 있을 때만 KaTeX의 CSS와 글꼴을 넣는다. */
   const writeMathFiles = () => {
@@ -74,7 +74,7 @@ async function writeListPages({ pages, site, makeDeck, render, writePage, write 
     }
     const hasDeck = sections.some((section) => section.type === 'about' && section.documents.some((doc) => doc.deck));
     writePage(page.output, await render('pages/page.html', { url: page.url, title: escape(page.title ?? page.name),
-      description: escape(page.description), summary: escape(page.description), sections, has_deck: hasDeck, is_home: isHome, contact: page.contact, navigation: isHome ? navigation : null }));
+      description: escape(page.description), summary: escape(page.description), sections, has_deck: hasDeck, is_home: isHome, contact: page.contact, navigation: isHome ? navigation : null }), `${decodeURI(page.url)} 페이지`);
   }
   write('search/index.html', await render('pages/search.html', { url: '/search/', title: '검색' }));
   write('404.html', await render('pages/404.html', { url: '/404.html', title: '404' }));
@@ -83,7 +83,7 @@ async function writeListPages({ pages, site, makeDeck, render, writePage, write 
 async function writeArticles({ articles, articlePage, render, writePage }) {
   for (const doc of articles) {
     const page = await articlePage(doc);
-    writePage(doc.output, await render(`layouts/${page.layout}.html`, page, page.content));
+    writePage(doc.output, await render(`layouts/${page.layout}.html`, page, page.content), doc.file);
   }
 }
 
@@ -106,9 +106,19 @@ function copyFiles(output, { root, assets, icon }) {
   }
 }
 
-export async function build({ root = '.', out = '_site', url = '', base = '' } = {}) {
-  ({ root, out, url, base } = readOptions({ root, out, url, base }));
+/** 빌드가 멈춰도 그때까지의 경고에 원인이 있을 수 있어, 오류에 함께 담는다. */
+export async function build(options) {
   const warnings = [];
+  try {
+    return await buildSite(options, warnings);
+  } catch (error) {
+    error.warnings = [...new Set(warnings)];
+    throw error;
+  }
+}
+
+async function buildSite({ root = '.', out = '_site', url = '', base = '' } = {}, warnings) {
+  ({ root, out, url, base } = readOptions({ root, out, url, base }));
   const config = readConfig(root, warnings);
   if (config.dark !== undefined && typeof config.dark !== 'boolean') throw new Error('configure.yaml: dark는 true나 false로 적어야 합니다');
   const { documents, pages } = readSite(root, out, warnings);
