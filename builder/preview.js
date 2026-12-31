@@ -10,6 +10,18 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=
   '.mp4': 'video/mp4', '.webm': 'video/webm', '.ogv': 'video/ogg', '.mov': 'video/quicktime', '.pdf': 'application/pdf', '.woff2': 'font/woff2' };
 const RELOAD = '<script>new EventSource("/__reload").onmessage = () => location.reload()</script>';
 
+// Range 헤더에서 보낼 구간을 읽는다. 없거나 모르는 모양이면 null(전체), 파일 밖이면 false.
+function parseRange(header, size) {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header ?? '');
+  if (!match || (!match[1] && !match[2])) return null;
+  const [, first, last] = match;
+  // bytes=-500은 마지막 500바이트다.
+  const start = first ? Number(first) : Math.max(size - Number(last), 0);
+  const end = first && last ? Math.min(Number(last), size - 1) : size - 1;
+  if (first && last && Number(last) < start) return null;
+  return start < size && start <= end ? { start, end } : false;
+}
+
 export async function preview({ root = '.', port = 4000 }) {
   const temp = mkdtempSync(path.join(tmpdir(), 'underpromotion-'));
   // 보여주는 폴더. 만드는 동안에도 요청에 답할 수 있게, 새 폴더에 다 만든 뒤에 바꾼다.
@@ -52,9 +64,17 @@ export async function preview({ root = '.', port = 4000 }) {
       file = path.join(out, '404.html');
     }
     if (!existsSync(file)) return response.writeHead(404).end();
-    response.writeHead(status, { 'content-type': TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'no-store' });
-    if (file.endsWith('.html')) response.end(readFileSync(file, 'utf8') + RELOAD);
-    else createReadStream(file).on('error', () => response.destroy()).pipe(response);
+    const headers = { 'content-type': TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'no-store' };
+    if (file.endsWith('.html')) return response.writeHead(status, headers).end(readFileSync(file, 'utf8') + RELOAD);
+    // 영상은 일부만 요청할 수 있어야 Safari에서 재생되고, 원하는 위치로 넘길 수 있다.
+    const { size } = statSync(file);
+    const range = status === 200 ? parseRange(request.headers.range, size) : null;
+    if (range === false) return response.writeHead(416, { 'content-range': `bytes */${size}`, 'content-length': 0 }).end();
+    headers['accept-ranges'] = 'bytes';
+    headers['content-length'] = range ? range.end - range.start + 1 : size;
+    if (range) headers['content-range'] = `bytes ${range.start}-${range.end}/${size}`;
+    response.writeHead(range ? 206 : status, headers);
+    createReadStream(file, range ?? {}).on('error', () => response.destroy()).pipe(response);
   });
   // 다른 프로그램이 쓰는 포트면 다음 번호를 쓴다.
   const listen = (number) => new Promise((resolve, reject) => {
