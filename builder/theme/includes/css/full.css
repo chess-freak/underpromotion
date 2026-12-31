@@ -1,4 +1,43 @@
 /* list: full. 글을 차례로 펼치고 제목 배너로 나눈다 */
+.full-view[hidden],
+.full-print[hidden],
+.full-entry .deck-reading[hidden] {
+    display: none;
+}
+
+/* 오른쪽 아래에 다크 모드, 인쇄, 슬라이드 전환, 맨 위로를 차례로 쌓는다 */
+.full-print {
+    bottom: 72px;
+}
+
+.full-view {
+    bottom: 124px;
+}
+
+body:has(.full-print) #scroll-top {
+    bottom: 124px;
+}
+
+body:has(.full-view) #scroll-top {
+    bottom: 176px;
+}
+
+body:not(:has(#theme-toggle)) .full-print {
+    bottom: 20px;
+}
+
+body:not(:has(#theme-toggle)) .full-view {
+    bottom: 72px;
+}
+
+body:has(.full-print):not(:has(#theme-toggle)) #scroll-top {
+    bottom: 72px;
+}
+
+body:has(.full-view):not(:has(#theme-toggle)) #scroll-top {
+    bottom: 124px;
+}
+
 .full-toc {
     display: flex;
     flex-wrap: wrap;
@@ -26,32 +65,62 @@ body:has(.full-entry) {
 }
 
 .full-entry :is(h1, h2, h3, h4, h5, h6)[id] {
-    scroll-margin-top: 112px;
-}
-
-/* 배너가 상단 메뉴 위로 지나가면 그 뒤에 있던 제목 줄이 드러난다. 다음 글이 올라오면 함께 밀려난다 */
-.full-title {
-    position: sticky;
-    top: 60px;
-    z-index: 1;
-    box-sizing: border-box;
-    height: 40px;
-    margin-bottom: -40px;
-    overflow: hidden;
-    border-bottom: 1px solid var(--border-color);
-    background: var(--primary-bg);
-    font-weight: 700;
-    line-height: 39px;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.full-title a {
-    color: var(--text-main);
+    scroll-margin-top: 128px;
 }
 
 .full-entry .article-header.article-header--banner {
-    z-index: 2;
+    margin-bottom: 0;
+}
+
+.full-entry > .deck-cover {
+    margin-bottom: 2rem;
+}
+
+/* 배너가 올라가다가 아래 56px만 남는다. 다음 글이 올라오면 함께 밀려난다 */
+@media screen {
+    .full-entry > .deck-cover {
+        position: sticky;
+        top: calc(60px - var(--travel, 0px));
+        z-index: 2;
+    }
+
+    /* 올라간 만큼 그림을 배너의 바탕색으로 옅게 한다. 글자색은 그대로라 어느 높이에서나 읽힌다 */
+    .full-entry .deck-cover--image {
+        --veil: var(--banner-color, #222);
+    }
+
+    .full-entry .deck-cover--color {
+        --veil: var(--banner-color);
+    }
+
+    .full-entry .article-header.article-header--banner::after {
+        background: color-mix(in srgb, var(--veil, var(--primary-bg)) calc(var(--p, 0) * 65%), transparent);
+    }
+
+    .full-entry .article-header.article-header--banner.article-header {
+        height: var(--height, auto);
+    }
+
+    .full-entry .article-header.article-header--banner h1 {
+        --size: 1.8rem;
+        font-size: calc(var(--size) - (var(--size) - 1rem) * var(--p, 0));
+        line-height: 1.4;
+    }
+
+    .full-entry .article-header.article-header--banner.article-header {
+        padding-bottom: calc((1.2rem + var(--banner-blur)) * (1 - var(--p, 0)) + 17px * var(--p, 0));
+    }
+
+    /* 태그와 버튼은 띠에 남기지 않는다 */
+    .full-entry .article-header.article-header--banner :is(.article-meta, .article-social) {
+        opacity: calc(1 - var(--p, 0) * 2);
+    }
+}
+
+@media screen and (max-width: 747px) {
+    .full-entry .article-header.article-header--banner h1 {
+        --size: 1.4rem;
+    }
 }
 
 /* 배너의 빈 곳을 눌러도 상세 페이지로 간다. 태그와 버튼은 원래대로 동작한다 */
@@ -72,9 +141,82 @@ body:has(.full-entry) {
     }
 }
 
+/* 다음 글의 본문은 화면에 들어오며 떠오른다. 배너는 뒤의 제목 줄을 가려야 하므로 움직이지 않는다.
+   지원하지 않는 브라우저에서는 처음부터 보인다 */
+@media screen and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+        .full-entry ~ .full-entry > :is(.deck-reading, [data-expanded]) {
+            animation: full-rise linear both;
+            animation-timeline: view();
+            animation-range: entry 0px entry 320px;
+        }
+    }
+}
+
+@keyframes full-rise {
+    from {
+        opacity: 0;
+        transform: translateY(48px);
+    }
+}
+
+/* 슬라이드로 볼 때는 글을 나누는 것을 빼고 장만 남긴다 */
+.full-slides :is(.full-toc, [data-marp] > .deck-cover) {
+    display: none;
+}
+
+.full-slides .full-entry[data-marp] {
+    margin-top: 1.5rem;
+}
+
+@media screen {
+    /* 지금 보지 않는 글도 자리는 두어야 인쇄할 때 코드 블록이 빠지지 않는다 */
+    .full-slides .full-entry[data-marp]:not(.full-current) {
+        position: absolute;
+        width: 100%;
+        height: 0;
+        margin: 0;
+        overflow: hidden;
+        visibility: hidden;
+    }
+
+    .full-slides:fullscreen {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 0;
+        background: var(--primary-bg);
+    }
+
+    .full-slides:fullscreen > .container {
+        width: 100%;
+        max-width: none;
+        padding: 0;
+    }
+
+    .full-slides:fullscreen .container > :not(.full-current) {
+        display: none;
+    }
+
+    .full-slides:fullscreen .full-entry {
+        margin: 0;
+    }
+
+    .full-slides:fullscreen .deck-slides {
+        width: min(100vw, calc((100vh - 60px) * var(--ratio, 16 / 9)));
+        margin: 0 auto;
+        border: 0;
+        border-radius: 0;
+    }
+}
+
 @media print {
-    .full-toc,
-    .full-title {
+    .full-slides .full-entry[data-marp] {
+        margin-top: 0;
+        break-before: auto;
+    }
+
+    .full-toc {
         display: none;
     }
 
@@ -86,7 +228,7 @@ body:has(.full-entry) {
         break-before: page;
     }
 
-    .full-entry .deck-reading {
+    .full-entry .deck-reading:not([hidden]) {
         display: block;
     }
 }

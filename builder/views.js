@@ -73,8 +73,9 @@ export function createViews({ root, byId, themes, links: { resolveLink, resolveH
     if (doc.view !== 'marp') return { ...entry, content: prefixAnchors(doc.html, anchor) };
     const deck = await makeDeck(doc);
     const banner = bannerStyle(deck.html);
-    return { ...entry, banner, bannerKind: bannerKind(banner),
-      ...(readsAsDocument(doc, deck) ? { content: prefixAnchors(doc.html, anchor) } : { deck }) };
+    // 문서로 펼치는 글도 장을 함께 담아, 읽는 사람이 슬라이드로 바꿔 볼 수 있게 한다.
+    const reading = readsAsDocument(doc, deck);
+    return { ...entry, banner, bannerKind: bannerKind(banner), deck, reading, ...(reading && { content: prefixAnchors(doc.html, anchor) }) };
   };
 
   return { articlePage, makeDeck, fullEntry };

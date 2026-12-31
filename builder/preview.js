@@ -31,7 +31,7 @@ export async function preview({ root = '.', port = 4000 }) {
   const rebuild = async () => {
     const next = path.join(temp, `site-${++count}`);
     try {
-      const { warnings } = await build({ root, out: next });
+      const { warnings } = await build({ root, out: next, pdf: true });
       const previous = out;
       out = next;
       rmSync(previous, { recursive: true, force: true });

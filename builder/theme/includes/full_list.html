@@ -1,3 +1,12 @@
+{% assign switchable = include.docs | where: "deck" %}
+{% if switchable.size > 0 %}
+<button type="button" class="float-button full-view" aria-label="슬라이드로 보기" title="슬라이드로 보기" hidden><i class="fa-solid fa-display" aria-hidden="true"></i></button>
+{% endif %}
+{% if include.pdf %}
+<a class="float-button full-print" href="{{ include.pdf.document | relative_url }}" download="{{ include.name }}.pdf"{% if include.pdf.slides %} data-document-pdf="{{ include.pdf.document | relative_url }}" data-slides-pdf="{{ include.pdf.slides | relative_url }}"{% endif %} aria-label="PDF로 저장" title="PDF로 저장" hidden><i class="fa-solid fa-file-pdf" aria-hidden="true"></i></a>
+{% else %}
+<button type="button" class="float-button full-print" aria-label="PDF로 저장" title="PDF로 저장" hidden><i class="fa-solid fa-file-pdf" aria-hidden="true"></i></button>
+{% endif %}
 {% if include.docs.size > 1 %}
 <nav class="full-toc" aria-label="글 목차">
   {% for doc in include.docs %}<a href="#{{ doc.anchor }}">{{ doc.title }}</a>{% endfor %}
@@ -5,8 +14,7 @@
 {% endif %}
 {% for doc in include.docs %}
 {% assign doc_url = doc.url | relative_url %}
-<article id="{{ doc.anchor }}" class="full-entry">
-  <div class="full-title"><a href="{{ doc_url }}">{{ doc.title }}</a></div>
+<article id="{{ doc.anchor }}" class="full-entry"{% if doc.deck %} data-marp{% endif %}>
   <div class="deck-cover deck-cover--{{ doc.bannerKind }}" style="{{ doc.banner }}">
     {% if include.type == 'post' %}
     {% include article_header.html entry=doc link=doc_url banner=true date=doc.date %}
@@ -15,9 +23,63 @@
     {% endif %}
   </div>
   {% if doc.deck %}
-  <div data-expanded>{% include deck.html deck=doc.deck %}</div>
-  {% else %}
+  <div data-expanded{% if doc.reading %} data-slides hidden{% endif %}>{% include deck.html deck=doc.deck %}</div>
+  {% endif %}
+  {% if doc.reading or doc.deck == nil %}
   <div class="deck-reading {{ doc.bodyClass }}">{{ doc.content }}</div>
   {% endif %}
 </article>
 {% endfor %}
+<script>
+  (() => {
+    const section = document.currentScript.closest('section');
+    const view = section.querySelector('.full-view');
+    // PDF를 만들어 두지 못했으면 인쇄 창을 연다.
+    const images = () => [section, ...[...section.querySelectorAll('.deck-slides')].map((box) => box.shadowRoot).filter(Boolean)]
+      .flatMap((root) => [...root.querySelectorAll('img')]);
+    section.querySelector('button.full-print')?.addEventListener('click', () => {
+      // 아직 불러오지 않은 그림은 빈칸으로 찍힌다.
+      const waiting = images().filter((img) => !img.complete && !img.closest('[hidden]'));
+      // Safari는 누른 직후가 아니면 인쇄 창을 열지 않을 수 있어, 기다릴 그림이 없으면 바로 연다. 오래 걸리는 그림은 3초까지만 기다린다.
+      if (!waiting.length) return print();
+      const loaded = waiting.map((img) => { img.loading = 'eager'; return img.decode().catch(() => {}); });
+      Promise.race([Promise.all(loaded), new Promise((resolve) => setTimeout(resolve, 3000))]).then(() => print());
+    });
+    // 배너는 올라가다가 아래쪽 띠만 상단 메뉴 밑에 남는다. --p는 띠만 남기까지 온 만큼(0~1)이고, 제목의 크기가 따라 준다.
+    const covers = [...section.querySelectorAll('.full-entry > .deck-cover')];
+    const follow = () => covers.forEach((cover) => {
+      const travel = parseFloat(cover.style.getPropertyValue('--travel'));
+      const passed = 60 - cover.parentElement.getBoundingClientRect().top;
+      if (travel > 0) cover.style.setProperty('--p', Math.min(Math.max(passed / travel, 0), 1).toFixed(3));
+    });
+    const measure = () => {
+      covers.forEach((cover) => {
+        const header = cover.querySelector('.article-header');
+        cover.style.removeProperty('--height');
+        cover.style.removeProperty('--travel');
+        cover.style.setProperty('--p', 0);
+        const height = header.offsetHeight;
+        if (!height) return;
+        // 제목이 작아져도 배너의 높이는 그대로여야 아래 글이 튀지 않는다.
+        cover.style.setProperty('--height', `${height}px`);
+        cover.style.setProperty('--travel', `${height - 56}px`);
+      });
+      follow();
+    };
+    addEventListener('scroll', follow, { passive: true });
+    addEventListener('resize', measure);
+    view?.addEventListener('click', () => requestAnimationFrame(measure));
+    addEventListener('load', measure);
+    measure();
+    // 빌드할 때 PDF를 만들려고 연 것이다. ?pdf=slides는 슬라이드로 바꿔 인쇄한다.
+    const mode = new URLSearchParams(location.search).get('pdf');
+    if (mode) {
+      document.head.insertAdjacentHTML('beforeend', '<style>@page { size: A4; }</style>');
+      addEventListener('DOMContentLoaded', () => {
+        images().forEach((img) => { img.loading = 'eager'; });
+        if (mode === 'slides') section.querySelector('.full-view')?.click();
+      });
+    }
+    section.querySelectorAll('.full-view, .full-print').forEach((element) => { element.hidden = false; });
+  })();
+</script>

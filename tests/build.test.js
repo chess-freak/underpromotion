@@ -81,6 +81,16 @@ test('iframe 뒤에는 인쇄에만 보일 그림이나 주소를 붙인다', as
   assert.ok(s.has('blog/s.png'));
 });
 
+test('PDF를 만들 Chrome이 없으면 알려주고, PDF 버튼은 인쇄 창을 연다', async (t) => {
+  const before = process.env.CHROME_PATH;
+  process.env.CHROME_PATH = '';
+  t.after(() => { if (before === undefined) delete process.env.CHROME_PATH; else process.env.CHROME_PATH = before; });
+  const s = await site(t, { 'page.yaml': 'pages:\n  - {link: /all/, source: a.md, type: post, list: full}', 'a.md': '# A' }, { pdf: true });
+  assert.match(s.warnings.join(), /Chrome/);
+  assert.match(s.read('all/index.html'), /<button type="button" class="float-button full-print"/);
+  assert.equal(s.has('all/document.pdf'), false);
+});
+
 test('list: full은 글 전체를 배너로 나눠 펼치고, 목록 페이지를 대신하지 않는다', async (t) => {
   const s = await site(t, {
     'page.yaml': 'pages:\n  - {link: /, sections: [{title: 작업, source: projects}]}\n  - {link: /all/, source: projects, list: full}\n  - {link: /projects/, source: projects}\n',
@@ -94,8 +104,10 @@ test('list: full은 글 전체를 배너로 나눠 펼치고, 목록 페이지�
   // 제목의 id는 글마다 다르고, 글 안의 링크도 따라간다.
   assert.match(all, /id="portfolio-1-소개"[\s\S]*href="#portfolio-1-%EC%86%8C%EA%B0%9C"/);
   assert.match(all, /id="portfolio-2-소개"/);
-  // view: marp를 적은 글만 장을 모두 펼친다.
+  // view: marp를 적은 글만 장을 모두 펼친다. 문서로 펼친 글의 장은 누를 때까지 숨긴다.
   assert.equal(all.match(/<div data-expanded>/g).length, 1);
+  assert.equal(all.match(/<div data-expanded data-slides hidden>/g).length, 1);
+  assert.match(all, /class="float-button full-view"[\s\S]*class="float-button full-print"/);
   assert.match(all, /js\/marp\.js/);
   assert.match(s.read('index.html'), /href="\/projects\/">더보기/);
 });
