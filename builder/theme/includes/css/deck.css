@@ -90,6 +90,58 @@
     border-radius: 0;
 }
 
+/* 문서로 여는 글의 버튼은 표지 바로 아래에 둔다. 누를 것이 없는 표지에서는 오른쪽 아래에 얹는다. */
+.deck-cover {
+    position: relative;
+}
+
+.view-toggle.view-toggle--cover {
+    position: static;
+    display: block;
+    margin: -1rem 0 2rem auto;
+}
+
+.view-toggle.view-toggle--cover[hidden] {
+    display: none;
+}
+
+.view-toggle.view-toggle--over {
+    position: absolute;
+    right: 12px;
+    bottom: calc(2rem + 12px); /* .deck의 아래 여백 위 */
+    margin: 0;
+}
+
+@media print {
+    .view-toggle.view-toggle--cover {
+        display: none;
+    }
+}
+
+/* 표지 아래의 본문. 슬라이드로 볼 때는 숨긴다. 인쇄에는 슬라이드만 쓴다. */
+/* 프로젝트 본문의 안쪽 여백은 제목 줄 바로 아래에서처럼 없앤다 */
+.deck-reading.portfolio-body {
+    padding-top: 0;
+    padding-inline: 0;
+}
+
+.deck-reading img {
+    max-width: 100%;
+}
+
+.deck-reading iframe:not([height]) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border: 0;
+}
+
+@media print {
+    .deck-reading {
+        display: none;
+    }
+}
+
 /* portrait를 지정한 문서는 화면 방향에 맞는 쪽만 보인다. 인쇄에는 원래 문서를 쓴다.
    전체 화면은 화면 비율이 바뀌어도 그대로 둔다. */
 .deck--portrait:not(:fullscreen) {

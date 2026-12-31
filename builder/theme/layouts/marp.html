@@ -4,11 +4,19 @@ layout: default
 <section class="portfolio-section">
   <div class="container">
     {% include article_header.html %}
+    {% if page.reading %}
+    <div class="deck-cover">
+      {% include deck.html deck=page.deck cover=true %}
+      <button type="button" class="view-toggle view-toggle--cover" data-start="read" hidden></button>
+    </div>
+    <div class="deck-reading {{ page.bodyClass }}">{{ page.content }}</div>
+    {% else %}
     {% include deck.html deck=page.deck %}
+    {% endif %}
   </div>
   <div class="container">{% include post_nav.html %}</div>
 </section>
 
-<button type="button" class="view-toggle{% unless site.dark %} view-toggle--alone{% endunless %}" data-start="{{ page.start }}" hidden></button>
+{% unless page.reading %}<button type="button" class="view-toggle{% unless site.dark %} view-toggle--alone{% endunless %}" data-start="{{ page.start }}" hidden></button>{% endunless %}
 
 {% include deck_script.html %}

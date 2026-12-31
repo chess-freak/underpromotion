@@ -30,11 +30,36 @@ export function createMarkdown(warnings) {
     }
   };
   markdown.use(texmath.default, { katex: { renderToString: renderMath }, enableFencedBlocks: true });
-  const toHtml = (tokens, file) => {
+  const toHtml = (tokens, file, options) => {
     rendering = file;
-    return markdown.renderer.render(tokens, markdown.options, {});
+    return markdown.renderer.render(tokens, { ...markdown.options, ...options }, {});
   };
   return { parse: (body) => markdown.parse(body, {}), toHtml };
+}
+
+/** 둘째 장이 시작하는 토큰. 장은 ---나, headingDivider를 적었으면 그 단계의 제목에서 나뉜다. */
+function secondSlide(tokens, divider) {
+  const levels = Array.isArray(divider) ? divider : [1, 2, 3, 4, 5, 6].filter((level) => level <= divider);
+  // 맨 앞의 주석(Marp 설정)과 <style>은 장의 내용이 아니다.
+  let started = false;
+  return tokens.find((token) => {
+    if (token.level === 0 && (token.type === 'hr' || (started && token.type === 'heading_open' && levels.includes(Number(token.tag[1]))))) return true;
+    started ||= token.type !== 'html_block' || !!token.content.replace(/<!--[\s\S]*?-->|<(style|script)\b[\s\S]*?<\/\1>/gi, '').trim();
+    return false;
+  });
+}
+
+/** 표지로 보여주는 첫 장과 장 구분선을 빼고, 슬라이드에만 뜻이 있는 것을 정리한다.
+    <style>은 사이트 전체에 번지고, ![bg]의 설명은 배치를 정하는 말이다. */
+function toReading(tokens, second) {
+  const body = second ? tokens.slice(tokens.indexOf(second)).filter((token) => !(token.type === 'hr' && token.level === 0)) : [];
+  for (const token of body) {
+    if (token.type === 'html_block') token.content = token.content.replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, '');
+    for (const child of token.children ?? []) {
+      if (child.type === 'image' && /^bg\b/.test(child.content)) Object.assign(child, { content: '', children: [] });
+    }
+  }
+  return body;
 }
 
 /** 문서마다 링크를 바꾼 HTML과 목록에 쓸 정보를 더한다. */
@@ -79,6 +104,8 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     // 화면에 가까워질 때 그림을 불러온다.
     tokens.flatMap((token) => token.children ?? []).filter((token) => token.type === 'image').forEach((token) => token.attrSet('loading', 'lazy'));
     addAnchors(tokens, doc);
+    // 제목 줄을 떼어내기 전에 둘째 장의 자리를 찾아 둔다.
+    const second = doc.view === 'marp' ? secondSlide(tokens, doc.data.headingDivider) : undefined;
     let heading;
     if (tokens[0]?.type === 'heading_open' && tokens[0].tag === 'h1') {
       heading = plain(tokens.splice(0, 3)[1]);
@@ -90,8 +117,9 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     doc.summary = escape(doc.beside.summary ?? doc.excerpt.slice(0, 120));
     const thumbnail = doc.beside.thumbnail && String(doc.beside.thumbnail);
     doc.thumbnail = escape(thumbnail ? resolveLink(thumbnail, { id: doc.id, file: doc.beside.file }) : image?.attrGet('src') ?? '');
-    doc.html = toHtml(tokens, doc.file);
+    // Marp 문서의 html은 문서로 읽을 때의 본문이다. Marp처럼 줄바꿈을 지킨다.
     doc.toc = tableOfContents(tokens);
+    doc.html = doc.view === 'marp' ? toHtml(toReading(tokens, second), doc.file, { breaks: true }) : toHtml(tokens, doc.file);
     Object.assign(doc, { tokens });
   }
 }

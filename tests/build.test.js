@@ -152,6 +152,22 @@ test('marp는 Marp 엔진으로 그리고 그림 경로를 고친다', async (t)
   assert.doesNotMatch(s.read('blog/c.html'), /marpit/);
 });
 
+test('view를 적지 않은 Marp 글은 첫 장을 표지로, 나머지를 문서로 연다', async (t) => {
+  const deck = '---\nmarp: true\n---\n\n<!-- _class: x -->\n\n# 표지 제목\n\n표지 글\n\n---\n\n<style>\nsection { color: red; }\n</style>\n\n첫 줄\n둘째 줄\n\n![bg right:50%](a.png)\n\n---\n\n끝';
+  const s = await site(t, {
+    'a.md': deck, 'a.png': 'a', 'b.md': deck, 'b.yaml': 'view: marp',
+    'c.md': '---\nmarp: true\n---\n# C',
+    'd.md': '---\nmarp: true\nheadingDivider: 2\n---\n\n# 표지\n\n표지 글\n\n## 둘째\n\n본문',
+  });
+  const reading = (name) => /<div class="deck-reading [a-z-]+">([\s\S]*?)<\/div>/.exec(s.read(`${name}.html`))?.[1];
+  assert.match(reading('a'), /첫 줄<br>\n둘째 줄[\s\S]*<img src="\/a\.png" alt=""[\s\S]*끝/);
+  assert.doesNotMatch(reading('a'), /표지|<style|color: red|<hr/);
+  assert.match(s.read('a.html'), /<div class="deck-slides" data-cover>/);
+  assert.match(reading('d'), /둘째[\s\S]*본문/);
+  assert.doesNotMatch(reading('d'), /표지/);
+  for (const name of ['b', 'c']) assert.doesNotMatch(s.read(`${name}.html`), /class="deck-reading|deck-slides" data-cover/);
+});
+
 test('css 파일을 기본 CSS 다음에 불러오고 가리킨 파일을 복사한다', async (t) => {
   const files = { 'a.md': '# A', 'theme/my.css': `@import url("https://example.com/f.css");
 /* url(없음.png) @import "x.css" */
@@ -490,7 +506,7 @@ test('Marp 글의 상세 화면은 펼쳐 시작하고, start나 autoplay로 슬
   const s = await site(t, { 'blog/a.md': deck, 'blog/b.md': deck, 'blog/b.yaml': 'start: slide', 'blog/c.md': deck, 'blog/c.yaml': 'autoplay: 5',
     'blog/d.md': deck, 'blog/d.yaml': 'autoplay: 5\nstart: scroll' });
   const start = (name) => /class="view-toggle[^"]*" data-start="(\w+)"/.exec(s.read(`blog/${name}.html`))?.[1];
-  assert.deepEqual(['a', 'b', 'c', 'd'].map(start), ['scroll', 'slide', 'slide', 'scroll']);
+  assert.deepEqual(['a', 'b', 'c', 'd'].map(start), ['read', 'slide', 'read', 'scroll']);
   assert.doesNotMatch(s.read('index.html'), /class="view-toggle/);
   await assert.rejects(site(t, { 'a.md': deck, 'a.yaml': 'start: list' }), /모르는 start/);
   await assert.rejects(site(t, { 'a.md': '# A', 'a.yaml': 'start: slide' }), /Marp 문서/);

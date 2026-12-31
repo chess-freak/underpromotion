@@ -1,6 +1,6 @@
 {% if include.deck.portrait %}
-{% include deck_box.html deck=include.deck kind="landscape" %}
-{% include deck_box.html deck=include.deck.portrait kind="portrait" %}
+{% include deck_box.html deck=include.deck kind="landscape" cover=include.cover %}
+{% include deck_box.html deck=include.deck.portrait kind="portrait" cover=include.cover %}
 {% else %}
-{% include deck_box.html deck=include.deck %}
+{% include deck_box.html deck=include.deck cover=include.cover %}
 {% endif %}
