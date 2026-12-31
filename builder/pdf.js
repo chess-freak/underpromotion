@@ -35,18 +35,27 @@ export async function writePdfs(chrome, { out, base, jobs }) {
     createReadStream(file).on('error', () => response.destroy()).pipe(response);
   });
   await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
-  const profile = mkdtempSync(path.join(tmpdir(), 'underpromotion-pdf-'));
-  try {
-    for (const { url, query, file } of jobs) {
+  const profiles = mkdtempSync(path.join(tmpdir(), 'underpromotion-pdf-'));
+  const queue = [...jobs];
+  // Chrome은 프로필 폴더를 함께 쓰지 못해 일꾼마다 따로 둔다.
+  const work = async (worker) => {
+    for (let job = queue.shift(); job; job = queue.shift()) {
+      const { url, query, file } = job;
       const target = path.join(out, file);
-      await promisify(execFile)(chrome, ['--headless', '--disable-gpu', '--no-first-run', `--user-data-dir=${profile}`,
+      await promisify(execFile)(chrome, ['--headless', '--disable-gpu', '--no-first-run', `--user-data-dir=${path.join(profiles, String(worker))}`,
         '--no-pdf-header-footer', '--virtual-time-budget=10000', `--print-to-pdf=${target}`,
         `http://127.0.0.1:${server.address().port}${base}${url}?pdf=${query}`], { timeout: 90000 });
       if (!existsSync(target)) throw new Error(`PDF를 만들지 못했습니다: ${decodeURI(url)}`);
     }
+  };
+  try {
+    // 메모리를 생각해 한꺼번에 넷까지만 띄운다. 하나가 실패해도 나머지가 끝난 뒤에 치운다.
+    const results = await Promise.allSettled(Array.from({ length: Math.min(4, jobs.length) }, (_, worker) => work(worker)));
+    const failed = results.find((result) => result.status === 'rejected');
+    if (failed) throw failed.reason;
   } finally {
     server.closeAllConnections();
     server.close();
-    rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
+    rmSync(profiles, { recursive: true, force: true, maxRetries: 3 });
   }
 }
