@@ -108,6 +108,17 @@ pages:
 - 글마다 상세 페이지와 같은 제목 배너로 시작하고, 배너를 누르면 상세 페이지로 갑니다. 배너를 지나 읽는 동안에는 제목이 상단 메뉴 아래에 붙어 있습니다.
 - [Marp 글](writing.md#marp-글의-상세-화면)은 배너 아래에 문서를 놓습니다. 상세 페이지가 슬라이드로 열리는 글은 모든 장을 펼칩니다.
 - 인쇄하면 글마다 새 쪽에서 시작합니다.
+- 첫머리에 이름이나 연락처를 두려면 첫 화면처럼 `sections`에 적습니다. [intro](#이름과-한-줄-소개-intro)로 시작하는 페이지에는 페이지 제목이 나오지 않고, `title`은 메뉴와 브라우저 탭에 씁니다.
+
+```yaml
+- link: /projects/all/
+  title: 전체 보기
+  sections:
+    - { type: intro, title: 내 이름, description: 한 줄 소개 }
+    - { source: docs/연락.md, type: text }
+    - { source: docs/projects, type: portfolio, list: full }
+```
+
 - 글이 많거나 영상과 `iframe`이 있으면 페이지가 무거워집니다.
 
 `tag`, `limit`, `sort`, `sources`를 함께 쓸 수 있습니다.

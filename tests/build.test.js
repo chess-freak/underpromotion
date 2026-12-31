@@ -63,6 +63,13 @@ test('sources는 적은 순서대로 놓고, 같은 문서는 한 번만 넣는�
   await assert.rejects(site(t, { 'page.yaml': 'pages:\n  - {link: /, sources: a.md}', 'a.md': '' }), /목록으로/);
 });
 
+test('intro로 시작하는 페이지에는 페이지 제목을 겹쳐 쓰지 않는다', async (t) => {
+  const s = await site(t, { 'page.yaml': 'pages:\n  - {link: /all/, title: 전체 보기, sections: [{type: intro, title: 내 이름}, {source: a.md, list: full, type: post}]}', 'a.md': '# A' });
+  const all = s.read('all/index.html');
+  assert.match(all, /<h1>내 이름<\/h1>/);
+  assert.doesNotMatch(all, /class="section-title">전체 보기/);
+});
+
 test('list: full은 글 전체를 배너로 나눠 펼치고, 목록 페이지를 대신하지 않는다', async (t) => {
   const s = await site(t, {
     'page.yaml': 'pages:\n  - {link: /, sections: [{title: 작업, source: projects}]}\n  - {link: /all/, source: projects, list: full}\n  - {link: /projects/, source: projects}\n',
