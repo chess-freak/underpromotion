@@ -5,7 +5,7 @@ pages:
       - type: intro
         menu: 소개
         title: underpromotion
-        description: Markdown만으로 만드는 포트폴리오와 블로그
+        description: 한 번 쓰면 글로 읽히고, 누르면 슬라이드가 됩니다
       - title: Markdown → 결과
         source: docs/비교.md
         type: text
