@@ -166,7 +166,11 @@ zoom: false
 <div style="break-before: page"></div>
 ```
 
-인쇄와 PDF에는 `iframe`으로 넣은 앱과 영상이 나오지 않습니다. 슬라이드 안의 것도 같습니다.
+인쇄와 PDF에는 `iframe`으로 넣은 앱과 영상이 나오지 않습니다. 슬라이드 안의 것도 같습니다. 대신 `title`과 주소가 나오고, `data-poster`에 그림을 적으면 그 그림이 나옵니다. 그림을 누르면 앱이 열립니다.
+
+```html
+<iframe src="https://example.com/app/" title="실행 화면" data-poster="screen.png"></iframe>
+```
 
 `social` 버튼과 화면 맨 아래의 저작권 문구도 나오지 않습니다. PDF에 남길 주소는 본문이나 슬라이드에 적습니다. `marp: true`만 적은 글을 문서로 뽑으면 첫 장은 빠지므로 둘째 장부터에 적습니다.
 

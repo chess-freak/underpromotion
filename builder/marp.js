@@ -15,6 +15,8 @@ const printCss = (slide, section, display) => `@media print {
   ${slide}[hidden] { display: ${display} !important; }
   ${section} { break-before: auto; page-break-before: auto; }
   ${section} iframe { display: none; }
+  ${section} .iframe-print { display: block; text-align: center; }
+  ${section} .iframe-print img { max-width: 100%; max-height: 560px; object-fit: contain; }
   /* 펼쳐 놓은 장은 경계가 보이게 테두리를 긋고, 세로로 긴 장은 제목과 같은 쪽에 들어가게 줄인다 */
   :host([data-scroll]:not([data-page])) ${slide}[data-marpit-svg] { box-sizing: border-box; width: min(100%, 85vh * var(--ratio)); height: auto; margin-inline: auto; border: 1px solid #d0d0d0; }
   /* 상세 화면은 한 장을 한 쪽에 놓는다 */
@@ -66,6 +68,7 @@ export function renderMarp(source, settings = {}) {
 ${followSite('div.marpit > svg > foreignObject > section', themed)}
 svg[data-marpit-svg] { display: block; width: 100%; height: auto; }
 [hidden] { display: none !important; }
+.iframe-print { display: none; }
 @media screen {
   :host([data-scroll]) div.marpit > svg { scroll-margin-top: 76px; }
   :host([data-scroll]) div.marpit > svg + svg { margin-top: 12px; }

@@ -70,6 +70,17 @@ test('intro로 시작하는 페이지에는 페이지 제목을 겹쳐 쓰지 �
   assert.doesNotMatch(all, /class="section-title">전체 보기/);
 });
 
+test('iframe 뒤에는 인쇄에만 보일 그림이나 주소를 붙인다', async (t) => {
+  const s = await site(t, {
+    'blog/a.md': '# A\n\n<iframe src="https://example.com/a" title="앱" data-poster="s.png"></iframe>\n\n<iframe src="https://example.com/b" title="영상"></iframe>',
+    'blog/s.png': 'x',
+  });
+  const html = s.read('blog/a.html');
+  assert.match(html, /<a class="iframe-print" href="https:\/\/example\.com\/a"><img src="\/blog\/s\.png" alt="앱"><\/a>/);
+  assert.match(html, /<a class="iframe-print" href="https:\/\/example\.com\/b">영상 · https:\/\/example\.com\/b<\/a>/);
+  assert.ok(s.has('blog/s.png'));
+});
+
 test('list: full은 글 전체를 배너로 나눠 펼치고, 목록 페이지를 대신하지 않는다', async (t) => {
   const s = await site(t, {
     'page.yaml': 'pages:\n  - {link: /, sections: [{title: 작업, source: projects}]}\n  - {link: /all/, source: projects, list: full}\n  - {link: /projects/, source: projects}\n',

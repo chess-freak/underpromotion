@@ -1,7 +1,7 @@
 // 문서와 CSS가 가리키는 주소를 사이트의 경로로 바꾸고, 사이트에 넣을 파일을 모은다.
 import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { decodeLink, encodePath, isExternal, readText } from './text.js';
+import { decodeLink, encodePath, escape, isExternal, readText } from './text.js';
 
 export function createLinks({ root, base, documents, pages, byId, warnings }) {
   // 문서가 실제로 가리키는 파일만 사이트에 넣는다.
@@ -37,8 +37,19 @@ export function createLinks({ root, base, documents, pages, byId, warnings }) {
     const asset = useAsset(target, doc.file);
     return asset ? base + asset + suffix : href;
   };
-  const resolveHtml = (html, doc) => html.replace(/(\s(?:src|href|poster)=)(["'])(.*?)\2/gi,
-    (_, name, quote, value) => `${name}${quote}${resolveLink(value, doc)}${quote}`);
+  /** 인쇄와 PDF에는 iframe이 나오지 않아, 그 자리에 대신 보일 것을 뒤에 붙인다. data-poster를 적으면 그 그림, 아니면 이름과 주소다. */
+  const printStandIn = (tag) => tag.replace(/<iframe\b([^>]*)>[\s\S]*?<\/iframe>/gi, (iframe, attributes) => {
+    const read = (name) => new RegExp(`(?:^|\\s)${name}=(["'])(.*?)\\1`, 'i').exec(attributes)?.[2] ?? '';
+    const [src, poster] = [read('src'), read('data-poster')];
+    const title = read('title').replace(/"/g, '&quot;');
+    // 사이트 안의 주소는 빌드할 때 만든 PDF에서 열 수 없어 링크로 만들지 않는다.
+    const link = /^https?:\/\//i.test(src) ? src : '';
+    const content = poster ? `<img src="${poster}" alt="${title}">` : [title, link && escape(link)].filter(Boolean).join(' · ');
+    if (!content) return iframe;
+    return `${iframe}${link ? `<a class="iframe-print" href="${link}">${content}</a>` : `<span class="iframe-print">${content}</span>`}`;
+  });
+  const resolveHtml = (html, doc) => printStandIn(html.replace(/(\s(?:src|href|poster|data-poster)=)(["'])(.*?)\2/gi,
+    (_, name, quote, value) => `${name}${quote}${resolveLink(value, doc)}${quote}`));
 
   /** configure.yaml에 적은 CSS 파일을 읽고, 가리킨 그림과 글꼴을 사이트의 경로로 바꾼다. */
   const readCss = (value, key) => {

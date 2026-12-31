@@ -82,6 +82,14 @@
         display: none;
     }
 
+    .iframe-print {
+        display: block;
+    }
+
+    .iframe-print img {
+        max-width: 100%;
+    }
+
     /* 제목과 그 아래 내용은 한 쪽에 둔다. 다음 제목 앞에서만 나눌 수 있게 하며, 한 쪽보다 긴 단락은 브라우저가 나눈다 */
     :is(.blog-post-content, .portfolio-body, .about-description) > * {
         break-inside: avoid;
