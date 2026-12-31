@@ -6,7 +6,7 @@
 
 .deck-slides {
     border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border-radius: var(--radius);
     overflow: hidden;
 }
 
@@ -45,6 +45,22 @@
     margin: 0 auto;
     border: 0;
     border-radius: 0;
+}
+
+/* portrait를 지정한 문서는 화면 방향에 맞는 쪽만 보인다. 인쇄에는 원래 문서를 쓴다.
+   전체 화면은 화면 비율이 바뀌어도 그대로 둔다. */
+.deck--portrait:not(:fullscreen) {
+    display: none;
+}
+
+@media screen and (orientation: portrait) {
+    .deck--portrait:not(:fullscreen) {
+        display: block;
+    }
+
+    .deck--landscape:not(:fullscreen) {
+        display: none;
+    }
 }
 
 /* view: slide. 화면 높이에 맞춘 크기는 slide_script가 정한다 */

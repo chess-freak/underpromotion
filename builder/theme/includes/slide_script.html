@@ -25,9 +25,15 @@
       return innerHeight - (rect.top + scrollY) - (document.body.getBoundingClientRect().bottom - rect.bottom)
         - parseFloat(getComputedStyle(document.body).marginBottom);
     };
-    // 350px짜리 두 장이 들어가는 너비부터 나란히 놓는다. 제목 옆의 태그가 아랫줄로 가는 기준(post.css)과 같다.
-    // 높이 때문에 작아질 때는 한 장도 같은 크기라서 두 장을 둔다.
-    const wide = () => tallRatios.length > 0 && matchMedia('(min-width: 748px)').matches;
+    // tall 두 장을 나란히 놓아도 한 장일 때의 90% 크기가 되고, 두 장이 들어갈 폭(장마다 300px)이 있을 때만 놓는다.
+    // 화면 모양을 따로 보지 않는다. 세로로 긴 화면에서는 두 장을 놓으면 많이 작아지므로 한 장씩 본다.
+    const wide = () => {
+      if (!tallRatios.length || deck.clientWidth < 600) return false;
+      const ratio = Math.min(...tallRatios);
+      const height = scrolls() ? Infinity : room() - 2;
+      const one = Math.min(deck.clientWidth, height * ratio);
+      return Math.min(deck.clientWidth / 2, height * ratio) >= one * 0.9;
+    };
     // 화면마다 보여줄 장의 번호. 이어지는 tall 두 장만 한 화면이 된다.
     const screens = () => {
       const list = [];

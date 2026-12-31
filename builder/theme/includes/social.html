@@ -1,9 +1,0 @@
-{% if include.links %}
-<div class="article-social">
-  {% for network in include.links %}
-  <a href="{{ network.url }}" class="btn-social" title="{{ network.info }}" aria-label="{{ network.info }}" target="_blank">
-    <i class="fa-brands fa-fw fa-{{ network.title }}"></i><span>{{ network.info }}</span>
-  </a>
-  {% endfor %}
-</div>
-{% endif %}

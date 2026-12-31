@@ -10,14 +10,27 @@ layout: default
 </section>
 {% endunless %}
 {% for section in page.sections %}
+{% if section.type == 'intro' %}
+<section id="{{ section.id }}" class="section home-intro">
+  <div class="container">
+    {% if section.title != "" %}<h1>{{ section.title }}</h1>{% endif %}
+    {% if section.description != "" %}<p>{{ section.description }}</p>{% endif %}
+  </div>
+</section>
+{% continue %}
+{% endif %}
 <section id="{{ section.id }}" class="section{% if section.list == 'icons' %} portfolio-grid{% endif %}">
   <div class="container">
     {% if section.title != "" %}<h2 class="section-title">{{ section.title }}</h2>{% endif %}
     {% case section.type %}
     {% when 'about' %}
       {% for doc in section.documents %}
+      {% if doc.deck %}
+      <div class="about-deck">{% include deck.html deck=doc.deck %}</div>
+      {% continue %}
+      {% endif %}
       <div class="about-wrapper{% if doc.beside.image_position == "right" %} about-wrapper--image-right{% endif %}">
-        {% if doc.beside.thumbnail %}
+        {% if doc.beside.thumbnail and section.plain != true %}
         <div class="about-profile-side"><img src="{{ doc.thumbnail }}" alt="{{ doc.title }}" class="profile-img"></div>
         {% endif %}
         <div class="about-text-side">
@@ -27,8 +40,6 @@ layout: default
       {% endfor %}
     {% when 'portfolio', 'post' %}
       {% case section.list %}
-      {% when 'split' %}
-        {% include featured.html docs=section.documents %}
       {% when 'icons' %}
       <div class="portfolio-flex-row">
         {% for doc in section.documents %}
@@ -52,4 +63,5 @@ layout: default
   </div>
 </section>
 {% endfor %}
-{% if page.is_home and site.email != "" %}{% include contact.html %}{% endif %}
+{% if page.contact and site.email != "" %}{% include contact.html %}{% endif %}
+{% if page.has_deck %}{% include deck_script.html %}{% endif %}

@@ -3,12 +3,7 @@ title: outpost
 date: 2026-12-26
 tags: [도구, 정적 사이트]
 paginate: true
----
-
-<!-- _paginate: false -->
-
-<iframe src="https://chess-freak.github.io/outpost/" title="outpost 사용 설명서" style="position:absolute; inset:0; width:100%; height:100%; border:0; border-radius:0"></iframe>
-
+size: a4
 ---
 
 # outpost

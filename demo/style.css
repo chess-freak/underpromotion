@@ -1,0 +1,2 @@
+/* 검은 선으로 그린 아이콘은 어두운 화면에서 밝게 뒤집는다 */
+:root[data-theme="dark"] #nav-icon-img { filter: invert(0.83); /* 다크 모드의 글자색과 같은 밝기 */ }

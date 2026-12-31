@@ -1,5 +1,0 @@
-view: slide
-source:
-  - counter.html
-  - { src: 세로-슬라이드.md, layout: tall }
-  - { src: 세로-테마.md, layout: tall }

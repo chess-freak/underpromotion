@@ -29,16 +29,14 @@
     width: 100%;
     height: 100%;
     border: 1px solid var(--border-color);
-    border-radius: 20px;
+    border-radius: var(--radius);
     background-color: var(--primary-bg);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
     overflow: hidden;
     transition: var(--transition);
 }
 
 .box-modal:hover {
     background-color: var(--accent-soft);
-    box-shadow: 0 15px 30px color-mix(in srgb, var(--accent-color) 20%, transparent), 0 5px 15px rgba(0, 0, 0, 0.2);
     transform: translateY(-5px);
 }
 
@@ -86,56 +84,6 @@
     text-align: center;
 }
 
-/* list: split. 왼쪽에 화면, 오른쪽에 소개. 좁은 화면에서는 위아래 */
-.featured {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1.5rem 2rem;
-    width: 100%;
-    margin-bottom: 1.5rem;
-}
-
-.featured-preview {
-    flex: 3 1 360px;
-    min-width: 0;
-}
-
-.featured-preview > * {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 10;
-    border: 1px solid var(--border-color);
-    border-radius: 16px;
-    object-fit: contain;
-}
-
-.featured-info {
-    flex: 2 1 240px;
-    min-width: 0;
-}
-
-.featured-title {
-    margin: 0 0 0.5rem;
-    font-size: 1.6rem;
-}
-
-.featured-title a {
-    color: var(--text-main);
-}
-
-.featured-summary {
-    line-height: 1.7;
-    white-space: pre-line;
-    color: var(--text-muted);
-}
-
-.featured-info .article-social {
-    flex-wrap: wrap;
-    margin: 0;
-}
-
 /* 프로젝트 본문 */
 .portfolio-body {
     padding: 1.5rem 2rem 2rem;
@@ -172,109 +120,6 @@
 .portfolio-body li > ul > li::before {
     content: "◦";
     color: var(--text-muted);
-}
-
-/* split: 왼쪽과 오른쪽 소스. 좁은 화면에서는 오른쪽이 위 */
-.portfolio-wrapper {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 40px;
-    margin-top: 40px;
-}
-
-.portfolio-wrapper > div {
-    display: flex;
-    flex: 1;
-    justify-content: center;
-    width: 100%;
-    min-width: 0; /* 내용의 크기와 상관없이 반씩 나눈다 */
-    max-height: 80vh;
-}
-
-.portfolio-wrapper > div > * {
-    max-width: 100%;
-    max-height: 80vh;
-    border-radius: 16px;
-}
-
-.split-frame {
-    width: 100%;
-    height: 80vh;
-    border: 0;
-}
-
-.portfolio-wrapper .deck {
-    width: 100%;
-    margin: 0;
-    overflow: auto;
-}
-
-@media (min-width: 768px) {
-    .portfolio-wrapper {
-        flex-direction: row-reverse;
-        align-items: flex-start;
-    }
-
-    .portfolio-right-content {
-        padding-bottom: 60px;
-    }
-}
-
-.portfolio-card {
-    display: flex;
-    flex-direction: column;
-    box-sizing: border-box;
-    width: 100%;
-    height: 100%;
-    border: 1px solid var(--border-color);
-    border-radius: 16px;
-    background: var(--surface);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
-    overflow-y: auto;
-}
-
-.portfolio-card h2 {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    margin: 0;
-    padding: 2rem 2rem 1rem;
-    border-bottom: 2px solid var(--accent-soft);
-    background: var(--surface);
-    font-size: 1.5rem;
-}
-
-/* 카드를 넘기는 Splide */
-.splide {
-    width: 100%;
-    padding: 0 10px 50px;
-}
-
-.splide__track {
-    height: 100%;
-}
-
-.splide__slide {
-    display: flex; /* 카드가 슬라이드의 높이를 채운다 */
-}
-
-.splide__arrow--prev {
-    left: -20px;
-}
-
-.splide__arrow--next {
-    right: -20px;
-}
-
-.splide__pagination {
-    bottom: 12px;
-}
-
-.splide__pagination__page.is-active {
-    background: var(--accent-color);
-    opacity: 1;
 }
 
 /* 본문에서 찾은 검색 결과의 발췌 */

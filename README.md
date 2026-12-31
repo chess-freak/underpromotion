@@ -59,7 +59,7 @@ pages:
 
 ## 더 알아보기
 
-- [글 쓰기](docs/writing.md): 글 맨 위의 설정, 글 옆의 yaml(썸네일, 버튼, Marp, 나란히 보기), 링크와 그림
+- [글 쓰기](docs/writing.md): 글 맨 위의 설정, 글 옆의 yaml(썸네일, 버튼, Marp), 링크와 그림
 - [페이지 구성](docs/page.md): `page.yaml`의 목록, 글의 주소
 - [사이트 정보와 모양](docs/configure.md): `configure.yaml`, CSS 바꾸기
 - [원칙](docs/principles.md): 설정과 기능을 정하는 기준

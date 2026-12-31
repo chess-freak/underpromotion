@@ -32,13 +32,22 @@ function render(source, { themes = [], declared = {}, warn = () => {}, layout, s
       throw new Error(`${file}: Marp 테마를 읽을 수 없습니다: ${error.message}`);
     }
   });
+  // 세로 문서는 글에 size: a4만 적으면 된다. 테마가 정한 a4가 있으면 그것을 쓴다.
+  const addSize = (entry, missing = () => true) => {
+    for (const { name, css } of [...marp.themeSet.themes()]) {
+      if (missing(name)) marp.themeSet.add(`${css}\n/* @size ${entry} */`);
+    }
+    marp.themeSet.default = marp.themeSet.get('default');
+  };
+  const hasSize = (name, size) => (marp.themeSet.getThemeMeta(name, 'size') ?? []).some((entry) => entry.split(/\s+/)[0] === size);
+  addSize('a4 794px 1123px', (name) => !hasSize(name, 'a4'));
   let result = marp.render(source, options);
   // Marp는 모르는 이름을 말없이 기본값으로 그린다. 모르는 theme은 지시어에도 남지 않아 글 맨 위의 값을 본다.
   const { theme = declared.theme, size = declared.size } = marp.lastGlobalDirectives ?? {};
   const known = theme === undefined || marp.themeSet.has(theme);
   if (!known) warn(`theme "${theme}"이(가) 없어 기본 테마로 그렸습니다. configure.yaml의 marp_themes를 확인하세요`);
   const used = known && theme !== undefined ? theme : 'default';
-  if (size !== undefined && !(marp.themeSet.getThemeMeta(used, 'size') ?? []).some((entry) => entry.split(/\s+/)[0] === String(size))) {
+  if (size !== undefined && !hasSize(used, String(size))) {
     warn(`size "${size}"은(는) ${used} 테마에 없어 기본 크기로 그렸습니다`);
   }
   const measure = () => /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec([result.html].flat()[0]).slice(1).map(Number);
@@ -48,8 +57,7 @@ function render(source, { themes = [], declared = {}, warn = () => {}, layout, s
   const differs = () => layout !== undefined && theme === undefined && (width !== sizes[layout][0] || height !== sizes[layout][1]);
   if (size === undefined && (!fits() || differs())) {
     const [w, h] = sizes[layout];
-    for (const { name, css } of [...marp.themeSet.themes()]) marp.themeSet.add(`${css}\n/* @size up-${layout} ${w}px ${h}px */`);
-    marp.themeSet.default = marp.themeSet.get('default');
+    addSize(`up-${layout} ${w}px ${h}px`);
     result = marp.render(`${source}\n\n<!-- size: up-${layout} -->\n`, options);
     [width, height] = measure();
   }
@@ -59,9 +67,15 @@ function render(source, { themes = [], declared = {}, warn = () => {}, layout, s
   return { ...result, themed: theme !== undefined, width, height, fonts, ratio: Number((width / height).toFixed(4)) };
 }
 
+/** view: slide에서 layout을 적지 않은 문서의 방향. 글의 size나 테마가 정한 크기를 본다. */
+export function orientation(source, { themes, declared }) {
+  const { width, height } = render(source, { themes, declared }, { htmlAsArray: true });
+  return height > width ? 'tall' : 'wide';
+}
+
 /**
  * view: slide의 Markdown. 장을 원래 크기 비율대로 확대, 축소하고, theme을 고르지 않은 장은 사이트의 밝고 어두운 색을 따른다.
- * 크기는 layout이 정한다.
+ * size를 적지 않은 문서의 크기는 layout이 정한다.
  */
 export function renderSlides(source, settings) {
   const { html, css, fonts, ratio, themed } = render(source, settings, { htmlAsArray: true });
@@ -69,57 +83,20 @@ export function renderSlides(source, settings) {
 div.marpit { display: contents; }
 svg[data-marpit-svg] { display: block; width: 100%; height: auto; }
 [hidden] { display: none !important; }
-${themed ? '' : 'div.marpit > svg > foreignObject > section:not(.invert) { color-scheme: inherit; }'}
+${followSite('div.marpit > svg > foreignObject > section', themed)}
 ${printCss('div.marpit > svg', 'div.marpit > svg > foreignObject > section', 'block')}` };
 }
 
+/** theme을 고르지 않은 장은 사이트의 밝고 어두운 색을 따른다. 고른 테마와 class: invert는 그대로 둔다. */
+const followSite = (section, themed) => (themed ? '' : `${section}:not(.invert) { color-scheme: inherit; }`);
+
 /** marp: 장을 통째로 확대, 축소한다. */
 export function renderMarp(source, settings = {}) {
-  const { html, css, fonts, ratio } = render(source, settings);
+  const { html, css, fonts, ratio, themed } = render(source, settings);
   return { html, fonts, ratio, css: `${css}
+${followSite('div.marpit > svg > foreignObject > section', themed)}
 svg[data-marpit-svg] { display: block; width: 100%; height: auto; }
 [hidden] { display: none !important; }
 ${printCss('div.marpit > svg', 'div.marpit > svg > foreignObject > section', 'block')}
 div.marpit > svg[data-marpit-svg] { @media print { width: 100%; height: auto; } }` };
-}
-
-/** marp-reactive: 테마와 배경은 Marp 그대로 쓰고, 크기가 고정된 SVG 틀만 상자로 바꿔 글이 화면에 맞게 흐르게 한다. */
-export function renderReactive(source, settings = {}) {
-  const { html, css, width, height, fonts, ratio } = render(source, settings, { htmlAsArray: true });
-  const slides = html.map((slide) => slide
-    .replace(/^<svg[^>]*>/, '<div class="slide">').replace(/<\/svg>\s*$/, '</div>')
-    .replace(/<foreignObject([^>]*)>(?=<section)/g, (_, attributes) => {
-      const share = /width="([\d.]+%)"/.exec(attributes)?.[1];
-      return `<div class="layer"${share ? ` style="--share:${share}"` : ''}>`;
-    })
-    .replace(/(<\/section>\s*)<\/foreignObject>/g, '$1</div>')
-    // 긴 코드는 읽을 수 없게 줄이는 대신 옆으로 넘겨 본다.
-    .replace(/<pre is="marp-pre" data-auto-scaling="downscale-only">/g, '<pre>'));
-  const themed = css.replaceAll('div.marpit > svg', 'div.marpit > .slide').replaceAll('.slide > foreignObject', '.slide > .layer');
-  const fontSizes = [...themed.matchAll(/\.layer > section\s*\{\s*--marpit-root-font-size:\s*([\d.]+)px/g)];
-  const fontSize = Number(fontSizes.at(-1)?.[1] ?? 29);
-  const section = 'div.marpit > .slide > .layer > section';
-  const layer = (kind) => `.layer:has(> section[data-marpit-advanced-background="${kind}"])`;
-  // 넓을 때는 원래 슬라이드와 같은 비율과 글자 크기로 시작하고, 글자는 16px보다 작아지지 않는다.
-  return { html: `<div class="marpit">${slides.join('\n')}</div>`, fonts, ratio, css: `${themed}
-:host { display: block; container-type: inline-size; }
-.slide { position: relative; display: grid; min-height: ${(height / width * 100).toFixed(3)}cqi; --size: max(16px, ${(fontSize / width * 100).toFixed(4)}cqi); }
-[hidden] { display: none !important; }
-.layer { display: grid; min-width: 0; width: var(--share, 100%); }
-.layer:has(> section[data-marpit-advanced-background-split="left"]) { justify-self: end; }
-${layer('background')}, ${layer('pseudo')} { position: absolute; inset: 0; }
-${layer('pseudo')} { pointer-events: none; }
-${section} { container-type: inline-size; width: auto; height: auto; min-width: 0; font-size: var(--size); --marpit-root-font-size: var(--size); overflow-wrap: anywhere;
-  padding: clamp(56px, 6cqi, 80px) clamp(24px, 6cqi, 80px); }
-${section} :is(img, video, iframe) { max-width: 100%; }
-${section} :is(pre, table) { max-width: 100%; overflow: auto; }
-${section} pre > code { min-width: 0; overflow-wrap: normal; }
-${section}::after, ${section} > :is(header, footer) { font-size: max(12px, calc(var(--size) * .66)); }
-@container (max-width: 640px) {
-  .slide { min-height: 60cqi; }
-  .layer { width: 100%; }
-  ${layer('background')}:has(> [data-marpit-advanced-background-split]) { position: relative; height: 50cqi; }
-  ${section}[data-marpit-advanced-background="background"][data-marpit-advanced-background-split] > div[data-marpit-advanced-background-container] { width: 100%; margin: 0; }
-}
-${printCss('div.marpit > .slide', section, 'grid')}` };
 }

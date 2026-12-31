@@ -62,8 +62,8 @@ export function siteInfo(config, { root, url, base, pages, icon }) {
 export function homeNavigation(pages, { email }) {
   const home = pages.find((page) => page.url === '/');
   return [
-    ...home.sections.filter((s) => s.nav !== false && s.title).map((s) => ({ name: escape(s.title), link: `#${s.id}` })),
+    ...home.sections.filter((s) => s.nav !== false && s.title && s.type !== 'intro').map((s) => ({ name: escape(s.title), link: `#${s.id}` })),
     ...menuItems(pages).filter((item) => !home.sections.some((s) => s.more === item.link)),
-    ...(email ? [{ name: '연락', link: '#contact' }] : []),
+    ...(home.contact && email ? [{ name: '연락', link: '#contact' }] : []),
   ];
 }

@@ -7,14 +7,16 @@ import yaml from 'js-yaml';
 const SORTS = ['newest', 'oldest', 'title'];
 // 목록에서 보이는 모양은 page.yaml의 type이, 글을 열었을 때의 모양은 글 옆 yaml의 view가 정한다.
 const LIST_TYPES = ['about', 'portfolio', 'post'];
+// 구역에 적는 type. text는 본문만, profile은 옆에 그림을 놓는 소개다. 둘 다 안에서는 about이고, about은 profile과 같다.
+const SECTION_TYPES = ['text', 'profile', 'portfolio', 'post', 'about'];
 // 목록의 생김새. 적지 않으면 type이 정한다. 글의 상세 화면에는 영향이 없다.
-const LISTS = ['rows', 'icons', 'cards', 'split'];
+const LISTS = ['rows', 'icons', 'cards'];
 const TIMELINE_KEYS = ['period', 'title', 'description'];
-const VIEWS = ['md', 'marp', 'marp-reactive', 'split', 'slide'];
+const VIEWS = ['md', 'marp', 'slide'];
 const SLIDE_KEYS = ['src', 'layout'];
 const LAYOUTS = ['wide', 'tall'];
 // 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
-const BESIDE_KEYS = ['view', 'source', 'link', 'thumbnail', 'preview', 'image_position', 'summary', 'social'];
+const BESIDE_KEYS = ['view', 'source', 'portrait', 'link', 'thumbnail', 'image_position', 'summary', 'social'];
 const FOLDERS = {
   about: 'about', 소개: 'about',
   portfolio: 'portfolio', projects: 'portfolio', 포트폴리오: 'portfolio', 프로젝트: 'portfolio',
@@ -89,6 +91,12 @@ function readItems(section, where) {
 }
 
 function readSection(section, where) {
+  // 문서 없이 이름과 한 줄 소개를 크게 보여주는 구역. 적은 것만 보인다.
+  if (section?.type === 'intro') {
+    const unknown = Object.keys(section).find((key) => !['type', 'title', 'description'].includes(key));
+    if (unknown) throw new Error(`${where}: intro에는 title과 description만 적습니다: "${unknown}"`);
+    return { ...section };
+  }
   if (section?.list !== undefined) {
     checkType(section.list, LISTS, where, 'list');
     if (Array.isArray(section.items)) throw new Error(`${where}: list는 source의 문서를 보여줄 때만 적습니다`);
@@ -98,12 +106,13 @@ function readSection(section, where) {
   if (!section?.source) throw new Error(`${where}: 보여줄 문서나 폴더(source)가 없습니다`);
   if (section.sort && !SORTS.includes(section.sort)) throw new Error(`${where}: 모르는 sort "${section.sort}" (가능한 값: ${SORTS.join(', ')})`);
   if (section.limit !== undefined && !(Number.isInteger(Number(section.limit)) && Number(section.limit) > 0)) throw new Error(`${where}: limit은 1 이상의 정수여야 합니다`);
-  if (Array.isArray(section.source)) throw new Error(`${where}: source는 하나만 적어야 합니다. 소스를 나란히 놓는 split은 글 옆의 yaml에 적으세요`);
+  if (Array.isArray(section.source)) throw new Error(`${where}: source는 하나만 적어야 합니다`);
   const source = cleanSource(section.source);
-  const type = section.type !== undefined ? checkType(section.type, LIST_TYPES, where)
+  const written = section.type !== undefined ? checkType(section.type, SECTION_TYPES, where)
     : /\.md$/i.test(source) ? 'about' : folderType(source.split('/')) ?? 'post';
-  if (type === 'about' && section.list !== undefined) throw new Error(`${where}: about은 본문을 그대로 보여주므로 list를 적지 않습니다`);
-  return { ...section, source, type };
+  const type = written === 'text' || written === 'profile' ? 'about' : written;
+  if (type === 'about' && section.list !== undefined) throw new Error(`${where}: ${written}은 본문을 그대로 보여주므로 list를 적지 않습니다`);
+  return { ...section, source, type, plain: written === 'text' };
 }
 
 /** page.yaml과 글 옆의 yaml에 적는 사이트 안의 주소. 쓸 수 없는 값이면 null */
@@ -164,13 +173,13 @@ function gitDates(root) {
   return dates;
 }
 
-/** view: slide의 source 항목. 경로만 적으면 wide다. */
+/** view: slide의 source 항목. layout을 적지 않으면 문서의 size를 보고 정한다. */
 function readSlide(item, where) {
-  const { src, layout = 'wide' } = typeof item === 'string' ? { src: item } : item ?? {};
+  const { src, layout } = typeof item === 'string' ? { src: item } : item ?? {};
   const unknown = Object.keys(typeof item === 'object' ? item ?? {} : {}).find((key) => !SLIDE_KEYS.includes(key));
-  if (unknown) throw new Error(`${where}: 모르는 설정 "${unknown}" (가능한 값: ${SLIDE_KEYS.join(', ')}). 종류는 src를 보고 정하므로 적지 않습니다`);
-  if (typeof src !== 'string' || !src.trim()) throw new Error(`${where}: src에 문서, 웹 주소, 파일, <iframe> 중 하나를 적으세요`);
-  checkType(layout, LAYOUTS, where, 'layout');
+  if (unknown) throw new Error(`${where}: 모르는 설정 "${unknown}" (가능한 값: ${SLIDE_KEYS.join(', ')})`);
+  if (typeof src !== 'string' || !isDocument(src.trim())) throw new Error(`${where}: src에는 Markdown 문서(.md)를 적으세요`);
+  if (layout !== undefined) checkType(layout, LAYOUTS, where, 'layout');
   return { src, layout };
 }
 
@@ -191,7 +200,8 @@ function readBeside(root, skip, documents, warnings) {
     }
     const data = parseYaml(text, file);
     const keys = Object.keys(data);
-    if (data.spread !== undefined) throw new Error(`${file}: spread는 없어졌습니다. view: slide를 쓰고 source의 항목에 layout: tall을 적으세요`);
+    if (data.view === 'marp-reactive') throw new Error(`${file}: view: marp-reactive는 없어졌습니다. view를 지우거나 marp를 적으세요`);
+    if (data.view === 'split') throw new Error(`${file}: view: split은 없어졌습니다. ${VIEWS.join(', ')} 중에서 적으세요`);
     if (!keys.some((key) => BESIDE_KEYS.includes(key))) continue;
     const unknown = keys.find((key) => !BESIDE_KEYS.includes(key));
     if (unknown) throw new Error(`${file}: 모르는 설정 "${unknown}" (가능한 값: ${BESIDE_KEYS.join(', ')})`);
@@ -202,12 +212,18 @@ function readBeside(root, skip, documents, warnings) {
     const resolve = (source) => (source.startsWith('/') ? cleanSource(source) : path.posix.join(path.posix.dirname(id), source.normalize('NFC')));
     const slides = data.view === 'slide' ? [data.source ?? []].flat().map((item, i) => readSlide(item, `${file}: source의 ${i + 1}번째 항목`)) : null;
     const sources = (slides?.map((slide) => slide.src) ?? [data.source ?? []].flat()).map((source) => String(source).trim()).map((source) => (isDocument(source) ? resolve(source) : source));
-    if (data.view === 'split') {
-      if (sources.length !== 2 || !sources.includes(id)) throw new Error(`${file}: split은 source에 [왼쪽, 오른쪽] 두 개를 적고, 하나는 ${path.posix.basename(id)}여야 합니다`);
-    } else if (slides) {
+    if (slides) {
       if (!sources.includes(id)) throw new Error(`${file}: slide는 source에 보여줄 순서대로 적고, 그중 하나는 ${path.posix.basename(id)}여야 합니다`);
-    } else if (sources.length) throw new Error(`${file}: source는 view가 split이나 slide일 때만 적습니다`);
-    beside.set(id, { ...data, file, link, sources, layouts: slides?.map((slide) => slide.layout) });
+    } else if (sources.length) throw new Error(`${file}: source는 view가 slide일 때만 적습니다`);
+    // 세로 화면에서 대신 보여줄 Marp 문서
+    let portrait;
+    if (data.portrait !== undefined) {
+      const source = String(data.portrait).trim();
+      if (!isDocument(source)) throw new Error(`${file}: portrait에는 Markdown 문서(.md)를 적으세요`);
+      portrait = resolve(source);
+      if (portrait === id) throw new Error(`${file}: portrait에는 ${path.posix.basename(id)}와 다른 문서를 적으세요`);
+    }
+    beside.set(id, { ...data, file, link, sources, portrait, layouts: slides?.map((slide) => slide.layout) });
   }
   return beside;
 }
@@ -218,10 +234,10 @@ function readDocuments(root, files, pages, beside, warnings) {
   // 상세 페이지의 틀은 문서를 모아 둔 페이지를 따르므로 첫 화면은 나중에 본다.
   const sections = [...pages.filter((page) => page.url !== '/'), ...pages.filter((page) => page.url === '/')]
     .flatMap((page) => page.sections).filter((section) => section.source);
-  // split이나 slide에 함께 놓인 글은 따로 열리지 않고 그 페이지에서 보인다. 자기 yaml이 있으면 따로도 연다.
+  // slide나 portrait로 함께 놓인 글은 따로 열리지 않고 그 페이지에서 보인다. 자기 yaml이 있으면 따로도 연다.
   const partOf = new Map();
-  for (const [id, { sources }] of beside) {
-    for (const other of sources) {
+  for (const [id, { sources, portrait }] of beside) {
+    for (const other of [...sources, portrait ?? '']) {
       if (isDocument(other) && other !== id && !beside.has(other) && !partOf.has(other)) partOf.set(other, id);
     }
   }
@@ -238,19 +254,20 @@ function readDocuments(root, files, pages, beside, warnings) {
     const listType = (linked.find((s) => s.type !== 'about') ?? linked[0])?.type
         ?? folderType(id.split('/').slice(0, -1))
         ?? (FOLDERS[baseName(id).toLowerCase()] === 'about' ? 'about' : 'post');
-    const moved = BESIDE_KEYS.filter((key) => data[key] !== undefined && key !== 'source');
+    const moved = [...BESIDE_KEYS, 'preview'].filter((key) => data[key] !== undefined && key !== 'source');
     if (moved.length) warnings.push(`${file}: ${moved.join(', ')}은(는) 글에서 읽지 않습니다. 옆의 ${baseName(id)}.yaml에 적으세요`);
     const named = /^(\d{4}-\d{2}-\d{2})-(.+)$/.exec(baseName(id));
     const date = data.date ? String(data.date).slice(0, 10) : named?.[1] ?? dates.get(id) ?? '';
     if (date && !(/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)))) {
       throw new Error(`${file}: date는 2026-01-31처럼 적어야 합니다`);
     }
-    const view = beside.get(id)?.view ?? (data.marp === true ? 'marp-reactive' : 'md');
+    const view = beside.get(id)?.view ?? (data.marp === true ? 'marp' : 'md');
+    if (view !== 'marp' && beside.get(id)?.portrait) throw new Error(`${beside.get(id).file}: portrait는 Marp 문서(marp: true)에만 적습니다`);
     documents.push({ file, id, partOf: partOf.get(id), beside: beside.get(id) ?? {}, view, listType, data, body, date, name: named?.[2] ?? baseName(id), tags: [data.tags ?? []].flat().map(String) });
   }
   const byId = new Map(documents.map((doc) => [doc.id, doc]));
-  for (const { id, beside: { file, sources = [] } } of documents) {
-    const missing = sources.find((source) => isDocument(source) && !byId.has(source));
+  for (const { beside: { file, sources = [], portrait } } of documents) {
+    const missing = [...sources, ...(portrait ? [portrait] : [])].find((source) => isDocument(source) && !byId.has(source));
     if (missing) throw new Error(`${file}: ${missing} 문서가 없거나 draft입니다`);
   }
   return documents.filter((doc) => !doc.partOf || byId.has(doc.partOf)).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
@@ -267,18 +284,26 @@ export function readSite(root, skip, warnings) {
   const listed = documents.filter((doc) => !doc.partOf);
   const types = LIST_TYPES.filter((type) => listed.some((doc) => doc.listType === type));
   if (!pages.length && types.includes('post')) pages.push(defaultPage('/blog/', ['post'], DEFAULT_TITLES.post));
-  if (!pages.some((page) => page.url === '/')) pages.push(defaultPage('/', types));
+  if (!pages.some((page) => page.url === '/')) {
+    const home = defaultPage('/', types);
+    // 첫 화면을 적지 않은 사이트의 intro는 configure.yaml의 이름과 설명을 쓴다.
+    home.sections.unshift({ type: 'intro', fromSite: true });
+    // 연락 구역도 마찬가지다. 첫 화면을 적었으면 연락은 about 구역으로 직접 적는다.
+    home.contact = true;
+    pages.push(home);
+  }
 
   for (const page of pages) {
     const used = {};
     for (const section of page.sections) {
-      // 대표로 크게 보여주는 구역은 #portfolio 같은 목록의 주소를 가져가지 않는다.
-      const kind = section.list === 'split' ? 'featured' : section.type === 'post' ? 'blog' : section.type;
+      // 슬라이드를 보여주는 구역은 #about 같은 소개의 주소를 가져가지 않는다.
+      const slides = section.type === 'about' && listed.some((doc) => doc.data.marp === true && inSource(doc.id, section.source));
+      const kind = slides ? 'slides' : section.type === 'post' ? 'blog' : section.type;
       const count = used[kind] = (used[kind] ?? 0) + 1;
       section.id = `${kind}${count > 1 ? `-${count}` : ''}`;
       section.title = String(section.title ?? '');
-      if (section.items) continue;
-      if (section.type !== 'about') section.list ??= section.type === 'portfolio' ? 'icons' : 'rows';
+      if (section.items || section.type === 'intro') continue;
+      if (section.type !== 'about') section.list ??= section.type === 'portfolio' ? 'cards' : 'rows';
       section.matched = listed.filter((doc) => inSource(doc.id, section.source)
         && (!section.all || doc.listType === section.type)
         && (!section.tag || doc.tags.includes(String(section.tag)))

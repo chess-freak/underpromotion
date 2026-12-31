@@ -14,14 +14,13 @@
 
     /* 화면에서만 쓰는 것 */
     .navbar,
+    .theme-toggle,
     .scroll-top,
     .blog-home-more,
     .post-nav,
     a.btn-modern-contact,
     .contact-description,
     .deck-controls,
-    .splide__arrows,
-    .splide__pagination,
     .portfolio-link .caption,
     .search-bar-wrapper {
         display: none;
@@ -29,8 +28,7 @@
 
     .box-modal,
     .blog-post-item,
-    .activity-item,
-    .portfolio-card {
+    .activity-item {
         box-shadow: none;
     }
 
@@ -100,54 +98,7 @@
         overflow: visible;
     }
 
-    /* 나란히 보기는 위아래로, 카드는 모두 펼친다. Splide가 요소에 직접 적는 값은 !important로만 덮인다. */
-    .portfolio-wrapper {
-        display: block;
-    }
-
-    .portfolio-wrapper > div,
-    .portfolio-wrapper > div > * {
-        display: block;
-        max-height: none;
-    }
-
-    .portfolio-right-content {
-        padding-bottom: 0;
-    }
-
-    .splide {
-        visibility: visible;
-        padding: 0;
-    }
-
-    .splide__track {
-        overflow: visible !important;
-        padding: 0 !important;
-    }
-
-    .splide__list {
-        display: block !important;
-        height: auto !important;
-        transform: none !important;
-    }
-
-    .splide__slide {
-        width: auto !important;
-        height: auto !important;
-        margin: 0 0 16px !important;
-    }
-
-    .portfolio-card {
-        height: auto;
-        overflow: visible;
-    }
-
-    .portfolio-card h2 {
-        position: static;
-    }
-
-    .deck,
-    .portfolio-wrapper .deck {
+    .deck {
         overflow: visible;
     }
 

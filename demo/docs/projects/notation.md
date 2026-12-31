@@ -3,6 +3,7 @@ title: notation
 date: 2026-04-26
 tags: [uml, 바이브 코딩]
 paginate: true
+size: a4
 ---
 
 # notation

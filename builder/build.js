@@ -54,17 +54,27 @@ function createPageWriter(output, base) {
 }
 
 /** page.yaml의 페이지와 검색, 404 */
-async function writeListPages({ pages, site, makePreview, render, writePage, write }) {
+async function writeListPages({ pages, site, makeDeck, render, writePage, write }) {
   const navigation = homeNavigation(pages, site);
   const escapeItem = (item) => Object.fromEntries(Object.entries(item).map(([key, value]) => [key, escape(value)]));
-  const featured = (doc) => ({ ...doc, preview: makePreview(doc), social: doc.beside.social });
+  // 소개에 놓은 Marp 문서는 슬라이드로 보여준다. marp.js를 한 번만 쓰도록 차례로 만든다.
+  const withDecks = async (documents) => {
+    const result = [];
+    for (const doc of documents) result.push(doc.view.startsWith('marp') ? { ...doc, deck: await makeDeck(doc) } : doc);
+    return result;
+  };
   for (const page of pages) {
     const isHome = page.url === '/';
-    const sections = page.sections.map((section) => ({ ...section, title: escape(section.title),
-      ...(section.list === 'split' && { documents: section.documents.map(featured) }),
-      ...(section.type === 'timeline' && { items: section.items.map(escapeItem) }) }));
+    const sections = [];
+    for (const section of page.sections) {
+      sections.push({ ...section, title: escape(section.title),
+        ...(section.type === 'intro' && (section.fromSite ? { title: site.title, description: site.description } : { description: escape(section.description) })),
+        ...(section.type === 'about' && { documents: await withDecks(section.documents) }),
+        ...(section.type === 'timeline' && { items: section.items.map(escapeItem) }) });
+    }
+    const hasDeck = sections.some((section) => section.type === 'about' && section.documents.some((doc) => doc.deck));
     writePage(page.output, await render('pages/page.html', { url: page.url, title: escape(page.title ?? page.name),
-      description: escape(page.description), summary: escape(page.description), sections, is_home: isHome, navigation: isHome ? navigation : null }));
+      description: escape(page.description), summary: escape(page.description), sections, has_deck: hasDeck, is_home: isHome, contact: page.contact, navigation: isHome ? navigation : null }));
   }
   write('search/index.html', await render('pages/search.html', { url: '/search/', title: '검색' }));
   write('404.html', await render('pages/404.html', { url: '/404.html', title: '404' }));
@@ -118,9 +128,9 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
   const site = siteInfo(config, { root, url, base, pages, icon });
   const render = createRenderer(site);
   const { writePage, writeMathFiles } = createPageWriter(output, base);
-  const { articlePage, makePreview } = createViews({ root, byId, themes, toHtml: markdown.toHtml, links, output, warnings });
+  const { articlePage, makeDeck } = createViews({ root, byId, themes, links, output, warnings });
 
-  await writeListPages({ pages, site, makePreview, render, writePage, write: output.write });
+  await writeListPages({ pages, site, makeDeck, render, writePage, write: output.write });
   await writeArticles({ articles, articlePage, render, writePage });
   writeMathFiles();
   await writeStyle(config, render, output);

@@ -4,18 +4,19 @@
     :root:where([data-theme="dark"]) {
         color-scheme: dark;
 
-        --secondary-color: #e2e8f0;
-        --text-main: #e2e8f0;
-        --text-muted: #94a3b8;
-        --body-text: #cbd5e1;
+        --accent-color: #d4d4d4;
+        --accent-contrast: #1c1c1c;
+        --secondary-color: #d4d4d4;
+        --text-main: #d4d4d4;
+        --text-muted: #9a9a9a;
+        --body-text: #c2c2c2;
 
-        --primary-bg: #0f172a;
-        --secondary-bg: #1e293b;
-        --surface: #1e293b;
+        --primary-bg: #1c1c1c;
+        --secondary-bg: #262626;
+        --surface: #262626;
         --card-bg: rgba(255, 255, 255, 0.04);
-        --glass-bg: rgba(15, 23, 42, 0.8);
-        --border-color: rgba(255, 255, 255, 0.1);
-        --line-color: #334155;
+        --glass-bg: rgba(28, 28, 28, 0.8);
+        --line-color: #3a3a3a;
 
         --code-comment: #8b949e;
         --code-keyword: #ff7b72;

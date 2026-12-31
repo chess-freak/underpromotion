@@ -1,12 +1,10 @@
-# slide는 source의 순서대로 넘긴다. 가로 장(앱 화면) 뒤에, 세로 장이 넓은 화면에서 좌우로 놓인다.
+# 가로 화면에서는 가로 장 한 장이나 세로 장 두 장, 세로 화면에서는 한 장씩 보인다
 view: slide
-link: /notation
 source:
-  - { src: notation-cover.md, layout: wide }
-  - { src: notation.md, layout: tall }
+  - notation-cover.md
+  - notation.md
+link: /notation
 thumbnail: notation.png
-# 첫 화면에서 대표로 보여줄 때(list: split) 옆에 놓는 화면
-preview: https://chess-freak.github.io/notation/
 summary: "바이브 코딩&#10;상태: 개발 완료"
 social:
   - title: github

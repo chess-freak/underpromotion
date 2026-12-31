@@ -78,10 +78,8 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     visit(tokens);
     addAnchors(tokens, doc);
     let heading;
-    let headingTokens;
     if (tokens[0]?.type === 'heading_open' && tokens[0].tag === 'h1') {
-      headingTokens = tokens.splice(0, 3);
-      heading = plain(headingTokens[1]);
+      heading = plain(tokens.splice(0, 3)[1]);
     }
     const paragraph = tokens.findIndex((t, i) => t.type === 'paragraph_open' && plain(tokens[i + 1]));
     const image = tokens.flatMap((t) => t.children ?? []).find((t) => t.type === 'image');
@@ -92,7 +90,7 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     doc.thumbnail = escape(thumbnail ? resolveLink(thumbnail, { id: doc.id, file: doc.beside.file }) : image?.attrGet('src') ?? '');
     doc.html = toHtml(tokens, doc.file);
     doc.toc = tableOfContents(tokens);
-    Object.assign(doc, { heading, headingTokens, tokens });
+    Object.assign(doc, { tokens });
   }
 }
 

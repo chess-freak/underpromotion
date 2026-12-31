@@ -1,9 +1,10 @@
-title: underpromotion
-description: Markdown과 YAML만으로 만드는 개발자 포트폴리오와 블로그
-keywords: [Markdown, 정적 사이트, 포트폴리오, 블로그, GitHub Pages]
+title: chess-freak
+description: 바이브 코딩으로 만드는 체스 닮은 프로젝트들
+keywords: [chess-freak, 바이브 코딩, outpost, underpromotion, notation]
 author: Lee Ji-Heon
 copyright: Chess Freak
 email: skysea001010@gmail.com
 icon: myicon.png
+css: style.css
 
 marp_themes: themes/doc.css

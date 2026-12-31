@@ -11,6 +11,13 @@
   </div>
 </footer>
 
+{% if site.dark %}
+<button type="button" class="theme-toggle" aria-label="다크 모드와 라이트 모드 바꾸기" title="다크 모드와 라이트 모드 바꾸기">
+  <i class="fa-solid fa-moon" aria-hidden="true"></i>
+  <i class="fa-solid fa-sun" aria-hidden="true"></i>
+</button>
+{% endif %}
+
 <!-- Scroll to Top Button (Only visible on small and extra-small screen sizes) -->
 <div class="scroll-top page-scroll visible-xs visible-sm">
   <a class="btn btn-primary" href="#page-top">
