@@ -14,6 +14,12 @@ const printCss = (slide, section, display) => `@media print {
   ${slide} { break-inside: avoid; margin-bottom: 12px; }
   ${slide}[hidden] { display: ${display} !important; }
   ${section} { break-before: auto; page-break-before: auto; }
+  ${section} iframe { display: none; }
+  /* 펼쳐 놓은 장은 경계가 보이게 테두리를 긋고, 세로로 긴 장은 제목과 같은 쪽에 들어가게 줄인다 */
+  :host([data-scroll]:not([data-page])) ${slide}[data-marpit-svg] { box-sizing: border-box; width: min(100%, 85vh * var(--ratio)); height: auto; margin-inline: auto; border: 1px solid #d0d0d0; }
+  /* 상세 화면은 한 장을 한 쪽에 놓는다 */
+  :host([data-page]) ${slide}[data-marpit-svg] { width: 100vw; height: 100vh; margin: 0; }
+  :host([data-page]) ${slide}[data-marpit-svg] ~ svg[data-marpit-svg] { break-before: page; }
 }`;
 
 /** configure.yaml에 등록한 테마 CSS를 더한 엔진으로 그리고, 장의 가로세로 비율을 함께 돌려준다. */
@@ -47,7 +53,7 @@ function render(source, { themes = [], declared = {}, warn = () => {} }) {
   const [, width, height] = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(result.html);
   // shadow DOM 안에 적은 @font-face는 브라우저가 쓰지 않아 밖에도 적는다.
   const fonts = custom.includes(theme) ? result.css.match(/@font-face\s*\{[^}]*\}/g)?.join('\n') ?? '' : '';
-  return { ...result, themed: theme !== undefined, fonts, ratio: Number((width / height).toFixed(4)) };
+  return { ...result, themed: theme !== undefined, fonts, width, height, ratio: Number((width / height).toFixed(4)) };
 }
 
 /** theme을 고르지 않은 장은 사이트의 밝고 어두운 색을 따른다. 고른 테마와 class: invert는 그대로 둔다. */
@@ -55,8 +61,8 @@ const followSite = (section, themed) => (themed ? '' : `${section}:not(.invert) 
 
 /** marp: 장을 통째로 확대, 축소한다. */
 export function renderMarp(source, settings = {}) {
-  const { html, css, fonts, ratio, themed } = render(source, settings);
-  return { html, fonts, ratio, css: `${css}
+  const { html, css, fonts, width, height, ratio, themed } = render(source, settings);
+  return { html, fonts, width, height, ratio, css: `${css}
 ${followSite('div.marpit > svg > foreignObject > section', themed)}
 svg[data-marpit-svg] { display: block; width: 100%; height: auto; }
 [hidden] { display: none !important; }

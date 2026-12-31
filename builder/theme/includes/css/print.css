@@ -83,6 +83,25 @@
         break-inside: avoid;
     }
 
+    /* iframe 안의 앱과 영상은 인쇄하는 순간의 화면이 잘려 찍히므로 뺀다 */
+    :is(.blog-post-content, .portfolio-body, .about-description) iframe {
+        display: none;
+    }
+
+    /* 제목과 그 아래 내용은 한 쪽에 둔다. 다음 제목 앞에서만 나눌 수 있게 하며, 한 쪽보다 긴 단락은 브라우저가 나눈다 */
+    :is(.blog-post-content, .portfolio-body, .about-description) > * {
+        break-inside: avoid;
+    }
+
+    :is(.blog-post-content, .portfolio-body, .about-description) > :not(:has(+ :is(h1, h2, h3, h4, h5, h6))):not(:last-child) {
+        break-after: avoid;
+    }
+
+    /* 링크 버튼은 웹에서 읽는 사람을 위한 것이다. 남길 주소는 글에 적는다 */
+    .article-social {
+        display: none;
+    }
+
     .about-profile-side {
         position: static;
     }

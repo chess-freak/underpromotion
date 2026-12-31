@@ -1,6 +1,6 @@
 {% if include.deck.fonts != "" %}<style>{{ include.deck.fonts }}</style>
 {% endif %}<div class="deck{% if include.kind %} deck--{{ include.kind }}{% endif %}"{% if include.deck.autoplay %} data-autoplay="{{ include.deck.autoplay }}"{% endif %}{% if include.deck.locked %} data-zoom="false"{% endif %} tabindex="0" role="group" aria-label="슬라이드" style="--ratio: {{ include.deck.ratio }}">
-  <div class="deck-slides"{% if include.cover %} data-cover{% endif %}>
+  <div class="deck-slides"{% if include.cover %} data-cover{% endif %}{% if include.paged %} data-page{% endif %}>
     <template shadowrootmode="open">
       <style>{{ include.deck.css }}</style>
       {{ include.deck.html }}

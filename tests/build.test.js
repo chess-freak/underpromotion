@@ -214,7 +214,8 @@ test('view를 적지 않은 Marp 글은 첫 장을 표지로, 나머지를 문�
   const reading = (name) => /<div class="deck-reading [a-z-]+">([\s\S]*?)<\/div>/.exec(s.read(`${name}.html`))?.[1];
   assert.match(reading('a'), /첫 줄<br>\n둘째 줄[\s\S]*<img src="\/a\.png" alt=""[\s\S]*끝/);
   assert.doesNotMatch(reading('a'), /표지|<style|color: red|<hr/);
-  assert.match(s.read('a.html'), /<div class="deck-slides" data-cover>/);
+  // data-page는 인쇄할 때 한 장을 한 쪽에 놓는 상세 화면의 표시다.
+  assert.match(s.read('a.html'), /<div class="deck-slides" data-cover data-page>/);
   assert.match(reading('d'), /둘째[\s\S]*본문/);
   assert.doesNotMatch(reading('d'), /표지/);
   for (const name of ['b', 'c']) assert.doesNotMatch(s.read(`${name}.html`), /class="deck-reading|deck-slides" data-cover/);
