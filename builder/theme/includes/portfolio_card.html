@@ -7,7 +7,7 @@
             <i class="fa fa-search-plus fa-1.5x"></i>
           </div>
         </div>
-        {% if include.thumbnail and include.thumbnail != "" %}<img src="{{ include.thumbnail }}" class="img-modal" alt="{{ include.title }}">{% else %}<span class="thumb-title" aria-hidden="true">{{ include.title }}</span>{% endif %}
+        {% if include.thumbnail and include.thumbnail != "" %}<img src="{{ include.thumbnail }}" class="img-modal" alt="{{ include.title }}" loading="lazy">{% else %}<span class="thumb-title" aria-hidden="true">{{ include.title }}</span>{% endif %}
       </div>
     </div>
     <p class="portfolio-txt">{{ include.title }}</p>

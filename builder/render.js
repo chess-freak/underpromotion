@@ -12,7 +12,8 @@ function seoTags(page, site) {
   const { title, url, baseurl: base } = site;
   const full = page.title && page.url !== '/' ? `${page.title} | ${title}` : title;
   const description = page.summary || site.description;
-  const image = page.thumbnail && !isExternal(page.thumbnail) ? url && url + page.thumbnail : page.thumbnail;
+  const picture = page.thumbnail || site.image;
+  const image = picture && !isExternal(picture) ? url && url + picture : picture;
   // 도메인을 모르면(--url 없이 만들면) canonical과 og:url은 넣지 않는다.
   const address = url && url + base + page.url.replace(/index\.html$/, '');
   const meta = { 'og:title': page.title || title, 'og:site_name': title, 'og:type': page.date ? 'article' : 'website',

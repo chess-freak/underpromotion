@@ -5,6 +5,7 @@ author: Lee Ji-Heon
 copyright: Chess Freak
 email: skysea001010@gmail.com
 icon: myicon.png
+image: docs/chess-freak.png
 css: style.css
 
 marp_themes: [themes/doc.css, themes/project.css, themes/home.css]

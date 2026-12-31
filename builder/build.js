@@ -9,7 +9,7 @@ import { createMarkdown, renderDocuments } from './markdown.js';
 import { createOutput } from './output.js';
 import { createRenderer, THEME } from './render.js';
 import { assignUrls, homeNavigation, linkNeighbors, siteInfo } from './site.js';
-import { escape } from './text.js';
+import { escape, isExternal } from './text.js';
 import { createViews } from './views.js';
 
 const KATEX = path.dirname(createRequire(import.meta.url).resolve('katex'));
@@ -109,7 +109,7 @@ function copyFiles(output, { root, assets, icon }) {
 export async function build({ root = '.', out = '_site', url = '', base = '' } = {}) {
   ({ root, out, url, base } = readOptions({ root, out, url, base }));
   const warnings = [];
-  const config = readConfig(root);
+  const config = readConfig(root, warnings);
   if (config.dark !== undefined && typeof config.dark !== 'boolean') throw new Error('configure.yaml: dark는 true나 false로 적어야 합니다');
   const { documents, pages } = readSite(root, out, warnings);
   if (!documents.length) throw new Error('사이트로 만들 Markdown 문서가 없습니다');
@@ -125,7 +125,13 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
   linkNeighbors(posts);
 
   const icon = config.icon ? links.useAsset(String(config.icon), 'configure.yaml') : null;
-  const site = siteInfo(config, { root, url, base, pages, icon });
+  // 그림이 없는 페이지를 공유할 때 보여줄 그림
+  let image = config.image ? String(config.image) : null;
+  if (image && !isExternal(image)) {
+    const asset = links.useAsset(image, 'configure.yaml');
+    image = asset && base + asset;
+  }
+  const site = siteInfo(config, { root, url, base, pages, icon, image });
   const render = createRenderer(site);
   const { writePage, writeMathFiles } = createPageWriter(output, base);
   const { articlePage, makeDeck } = createViews({ root, byId, themes, links, output, warnings });

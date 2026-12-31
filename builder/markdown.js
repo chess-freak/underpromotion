@@ -76,6 +76,8 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
       if (token.children) visit(token.children);
     });
     visit(tokens);
+    // 화면에 가까워질 때 그림을 불러온다.
+    tokens.flatMap((token) => token.children ?? []).filter((token) => token.type === 'image').forEach((token) => token.attrSet('loading', 'lazy'));
     addAnchors(tokens, doc);
     let heading;
     if (tokens[0]?.type === 'heading_open' && tokens[0].tag === 'h1') {

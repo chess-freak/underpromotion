@@ -2,7 +2,7 @@
   {% for doc in include.docs %}
   <a href="{{ doc.url | relative_url }}" class="card-item">
     <div class="card-image">
-      {% if doc.thumbnail and doc.thumbnail != "" %}<img src="{{ doc.thumbnail }}" alt="">{% else %}<span class="thumb-title" aria-hidden="true">{{ doc.title }}</span>{% endif %}
+      {% if doc.thumbnail and doc.thumbnail != "" %}<img src="{{ doc.thumbnail }}" alt="" loading="lazy">{% else %}<span class="thumb-title" aria-hidden="true">{{ doc.title }}</span>{% endif %}
     </div>
     <div class="card-body">
       <span class="card-title">{{ doc.title }}</span>

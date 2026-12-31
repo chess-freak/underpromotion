@@ -111,6 +111,7 @@ marp: true
 ---
 
 ![bg left:58% contain](projects/notation-screen.png)
+```
 
 ## 첫 화면의 메뉴
 

@@ -13,6 +13,10 @@ const SECTION_TYPES = ['text', 'profile', 'portfolio', 'post', 'about'];
 const LISTS = ['rows', 'icons', 'cards'];
 const TIMELINE_KEYS = ['period', 'title', 'description'];
 const VIEWS = ['md', 'marp'];
+const CONFIG_KEYS = ['title', 'description', 'keywords', 'author', 'copyright', 'email', 'icon', 'image', 'color', 'css', 'dark', 'marp_themes', 'lang'];
+const PAGE_KEYS = ['link', 'title', 'description', 'nav', 'sections'];
+const SECTION_KEYS = ['title', 'source', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'list', 'nav'];
+const ITEMS_KEYS = ['title', 'type', 'items', 'nav'];
 // 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
 const BESIDE_KEYS = ['view', 'portrait', 'autoplay', 'zoom', 'link', 'thumbnail', 'image_position', 'summary', 'social'];
 const FOLDERS = {
@@ -42,6 +46,13 @@ export function splitFrontMatter(source, file) {
   return { data: parseYaml(match[1], file), body: source.slice(match[0].length) };
 }
 
+/** 오타일 수 있는 설정은 알려준다. 지금까지 만들어지던 사이트가 멈추지 않도록 경고만 한다. */
+function warnUnknown(data, keys, where, warnings) {
+  for (const key of Object.keys(data ?? {})) {
+    if (!keys.includes(key)) warnings.push(`${where}: 모르는 설정 "${key}"은(는) 쓰지 않았습니다 (가능한 값: ${keys.join(', ')})`);
+  }
+}
+
 function checkType(type, types, where, name = 'type') {
   if (!types.includes(type)) throw new Error(`${where}: 모르는 ${name} "${type}" (가능한 값: ${types.join(', ')})`);
   return type;
@@ -55,7 +66,11 @@ function readYaml(root, stem) {
   return name ? { name, data: parseYaml(readFileSync(path.join(root, name), 'utf8'), name) } : null;
 }
 
-export const readConfig = (root) => readYaml(root, 'configure')?.data ?? {};
+export function readConfig(root, warnings) {
+  const file = readYaml(root, 'configure');
+  if (file) warnUnknown(file.data, CONFIG_KEYS, file.name, warnings);
+  return file?.data ?? {};
+}
 
 const baseName = (id) => path.basename(id, path.extname(id));
 /** 폴더 이름이 알려주는 타입. 가장 안쪽 폴더부터 본다. */
@@ -88,7 +103,7 @@ function readItems(section, where) {
   return section;
 }
 
-function readSection(section, where) {
+function readSection(section, where, warnings) {
   // 문서 없이 이름과 한 줄 소개를 크게 보여주는 구역. 적은 것만 보인다.
   if (section?.type === 'intro') {
     const unknown = Object.keys(section).find((key) => !['type', 'title', 'description', 'menu'].includes(key));
@@ -99,12 +114,16 @@ function readSection(section, where) {
     checkType(section.list, LISTS, where, 'list');
     if (Array.isArray(section.items)) throw new Error(`${where}: list는 source의 문서를 보여줄 때만 적습니다`);
   }
-  if (Array.isArray(section?.items)) return readItems(section, where);
+  if (Array.isArray(section?.items)) {
+    warnUnknown(section, ITEMS_KEYS, where, warnings);
+    return readItems(section, where);
+  }
   if (section?.type === 'timeline') throw new Error(`${where}: timeline에는 items를 적어야 합니다`);
   if (!section?.source) throw new Error(`${where}: 보여줄 문서나 폴더(source)가 없습니다`);
   if (section.sort && !SORTS.includes(section.sort)) throw new Error(`${where}: 모르는 sort "${section.sort}" (가능한 값: ${SORTS.join(', ')})`);
   if (section.limit !== undefined && !(Number.isInteger(Number(section.limit)) && Number(section.limit) > 0)) throw new Error(`${where}: limit은 1 이상의 정수여야 합니다`);
   if (Array.isArray(section.source)) throw new Error(`${where}: source는 하나만 적어야 합니다`);
+  warnUnknown(section, SECTION_KEYS, where, warnings);
   const source = cleanSource(section.source);
   const written = section.type !== undefined ? checkType(section.type, SECTION_TYPES, where)
     : /\.md$/i.test(source) ? 'about' : folderType(source.split('/')) ?? 'post';
@@ -125,11 +144,12 @@ function makePage({ link, sections, ...page }) {
     url: slug ? `/${slug.split('/').map(encodeURIComponent).join('/')}/` : '/' };
 }
 
-function readPages(root) {
+function readPages(root, warnings) {
   const file = readYaml(root, 'page');
   if (!file) return [];
   const { name, data } = file;
   if (!Array.isArray(data.pages) || !data.pages.length) throw new Error(`${name}: pages에 페이지를 하나 이상 적어야 합니다`);
+  warnUnknown(data, ['pages'], name, warnings);
   const pages = data.pages.map((page, i) => {
     const link = cleanLink(page?.link);
     if (!link) throw new Error(`${name}: pages의 ${i + 1}번째 link는 /blog/처럼 적어야 합니다`);
@@ -137,9 +157,10 @@ function readPages(root) {
     if (page.view !== undefined) throw new Error(`${where}: view는 글 옆의 yaml에 적습니다. 예: notation.md 옆의 notation.yaml`);
     if (page.sections !== undefined && !Array.isArray(page.sections)) throw new Error(`${where}의 sections는 목록이어야 합니다`);
     if (page.source && page.sections) throw new Error(`${where}에는 source와 sections 중 하나만 적어야 합니다`);
+    if (page.sections) warnUnknown(page, PAGE_KEYS, where, warnings);
     const { title, description, nav, link: _, sections, ...single } = page;
     return makePage({ link, title, description, nav, sections: (page.sections ? sections : [single])
-      .map((section, n) => readSection(section, page.sections ? `${where}의 ${n + 1}번째 구역` : where)) });
+      .map((section, n) => readSection(section, page.sections ? `${where}의 ${n + 1}번째 구역` : where, warnings)) });
   });
   pages.forEach((page, i) => {
     if (pages.findIndex((other) => other.url === page.url) !== i) throw new Error(`${name}: link ${decodeURI(page.url)}가 두 번 나옵니다`);
@@ -156,16 +177,25 @@ function findFiles(root, skip, pattern, dir = '') {
   });
 }
 
-/** 날짜를 적지 않은 문서에 쓸, 파일이 처음 커밋된 날. Git 저장소가 아니면 비어 있다. */
+/** 날짜를 적지 않은 문서에 쓸, 파일이 처음 커밋된 날. 이름을 바꿔도 따라간다. Git 저장소가 아니면 비어 있다. */
 function gitDates(root) {
   const dates = new Map();
   try {
-    const log = execFileSync('git', ['-c', 'core.quotepath=off', 'log', '--no-renames', '--diff-filter=A', '--relative', '--name-only', '--format=%x01%as', '--', '.'],
+    const log = execFileSync('git', ['-c', 'core.quotepath=off', 'log', '-M', '--diff-filter=AR', '--relative', '--name-status', '--format=%x01%as', '--', '.'],
       { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
-    let date;
-    for (const line of log.split('\n')) {
-      if (line.startsWith('\x01')) date = line.slice(1);
-      else if (line) dates.set(line.normalize('NFC'), date);
+    // 최신 커밋부터 읽으므로, 옛 이름이 지금의 어느 파일인지 적어 두며 거슬러 올라간다.
+    const current = new Map();
+    for (const commit of log.split('\x01').slice(1)) {
+      const [date, ...lines] = commit.split('\n');
+      const renames = [];
+      for (const line of lines.filter(Boolean)) {
+        const [status, ...names] = line.normalize('NFC').split('\t');
+        const name = current.get(names.at(-1)) ?? names.at(-1);
+        dates.set(name, date);
+        if (status.startsWith('R')) renames.push([names[0], name]);
+      }
+      // 한 커밋의 이름 바꾸기는 모두 읽은 뒤에 적용해야 서로 섞이지 않는다.
+      for (const [from, name] of renames) current.set(from, name);
     }
   } catch { /* Git이 없어도 사이트는 만들 수 있다. */ }
   return dates;
@@ -191,7 +221,10 @@ function readBeside(root, skip, documents, warnings) {
     if (data.view === 'slide') throw new Error(`${file}: view: slide는 없어졌습니다. 글을 marp: true로 적고, 세로용 문서가 필요하면 portrait에 적으세요`);
     if (data.view === 'marp-reactive') throw new Error(`${file}: view: marp-reactive는 없어졌습니다. view를 지우거나 marp를 적으세요`);
     if (data.view === 'split') throw new Error(`${file}: view: split은 없어졌습니다. ${VIEWS.join(', ')} 중에서 적으세요`);
-    if (!keys.some((key) => BESIDE_KEYS.includes(key))) continue;
+    if (!keys.some((key) => BESIDE_KEYS.includes(key))) {
+      warnUnknown(data, BESIDE_KEYS, file, warnings);
+      continue;
+    }
     const unknown = keys.find((key) => !BESIDE_KEYS.includes(key));
     if (unknown) throw new Error(`${file}: 모르는 설정 "${unknown}" (가능한 값: ${BESIDE_KEYS.join(', ')})`);
     if (beside.has(id)) throw new Error(`${file}: ${id}의 yaml이 둘입니다. 하나만 남기세요`);
@@ -267,7 +300,7 @@ const defaultPage = (link, types, title) => makePage({ link, title,
   sections: types.map((type) => ({ type, source: '.', all: true, title: title ? '' : DEFAULT_TITLES[type] })) });
 
 export function readSite(root, skip, warnings) {
-  const pages = readPages(root);
+  const pages = readPages(root, warnings);
   const files = findFiles(root, skip, /\.md$/i).sort();
   const documents = readDocuments(root, files, pages, readBeside(root, skip, files, warnings), warnings);
   const listed = documents.filter((doc) => !doc.partOf);
