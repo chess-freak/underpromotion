@@ -21,6 +21,9 @@ pages:
           - period: 2026.12
             title: underpromotion v0 공개
             description: "Jekyll 테마를 Markdown 사이트 빌더로 바꿔 첫 버전 배포"
+          - period: 2026.12
+            title: underpromotion v1 공개
+            description: "다크 모드, 검색, 타임라인, 새 목록 모양 추가"
           - period: 2026.06
             title: 조직 규칙 정리
             description: "조직 프로필과 공통 양식 추가"
