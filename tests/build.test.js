@@ -436,7 +436,7 @@ test('등록한 Marp 테마의 theme과 size를 쓰고, 없는 이름은 알려�
 
 test('social 버튼은 글의 제목 줄에 놓는다', async (t) => {
   const s = await site(t, { 'projects/a.md': '# A', 'projects/a.yaml': 'social: [{title: github, info: Code, url: "https://example.com/a"}]' });
-  assert.match(s.read('projects/a.html'), /<header class="article-header">[\s\S]*href="https:\/\/example\.com\/a" class="btn-social" title="Code"[\s\S]*<\/header>/);
+  assert.match(s.read('projects/a.html'), /<header class="article-header article-header--banner"[^>]*>[\s\S]*href="https:\/\/example\.com\/a" class="btn-social" title="Code"[\s\S]*<\/header>/);
 });
 
 test('list는 목록의 생김새만 바꾸고 글의 화면은 type을 따른다', async (t) => {
@@ -630,6 +630,7 @@ test('제목 뒤의 배너는 yaml의 banner에 적는다', async (t) => {
     'b.md': deck,
     'c.md': '# C', 'c.yaml': 'banner: c.png', 'c.png': 'c',
     'd.md': deck, 'd.yaml': 'start: slide',
+    'e.md': '# E',
   }, { base: '/repo' });
   const banner = (name) => /<div class="deck-cover deck-cover--([a-z]+)[^"]*" style="([^"]*)">/.exec(s.read(`${name}.html`))?.slice(1).join(' ');
   assert.equal(banner('a'), 'image --banner-image:url(&quot;/repo/a.png&quot;)');
@@ -640,4 +641,6 @@ test('제목 뒤의 배너는 yaml의 banner에 적는다', async (t) => {
   assert.equal(banner('c'), 'image --banner-image:url(&quot;/repo/c.png&quot;)');
   assert.ok(s.has('c.png'));
   assert.equal(banner('d'), undefined);
+  // 적지 않은 Markdown 글도 같은 자리를 바탕색으로 둔다.
+  assert.equal(banner('e'), 'plain ');
 });
