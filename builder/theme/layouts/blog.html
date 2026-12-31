@@ -4,7 +4,11 @@ layout: default
 
 <article class="section blog-post">
   <div class="container">
-    {% include article_header.html date=page.date %}
+    {% if page.banner != "" %}
+      <div class="deck-cover deck-cover--image deck-cover--still" style="{{ page.banner }}">{% include article_header.html date=page.date banner=true %}</div>
+      {% else %}
+      {% include article_header.html date=page.date %}
+      {% endif %}
 
     {% if page.toc %}
     <details class="toc" open>

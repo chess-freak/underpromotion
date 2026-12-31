@@ -129,8 +129,7 @@ section.portfolio-section {
     padding-top: 80px;
 }
 
-/* 문서로 여는 글은 첫 장의 배경을 제목 뒤에 둔다. 글자색은 배경의 종류를 따른다.
-   그림: 흰 글자와 아래쪽의 어두운 막. 색: 그 색의 밝기에 따라 검거나 흰 글자. 없음: 사이트의 색.
+/* 문서로 여는 글은 제목 뒤에 배너를 둔다. 옆의 yaml에 banner 그림을 적으면 흰 글자와 아래쪽의 어두운 막, 없으면 사이트의 색이다.
    배너는 본문보다 조금 넓게 상단 메뉴(60px) 바로 아래에 붙이고, 제목 줄은 아래에 둔다. */
 @media screen {
     .article-header.article-header--banner {
@@ -154,15 +153,6 @@ section.portfolio-section {
         --banner-text: var(--text-main);
     }
 
-    .deck-cover--color {
-        /* 밝은 색 위에서는 검정, 어두운 색 위에서는 흰색. var()나 light-dark()로 적어 모드마다 바뀌는 색도 따른다. */
-        --banner-text: oklch(from var(--banner-color) clamp(0, (0.65 - l) * 1000, 1) 0 0);
-    }
-
-    .deck-cover--color .article-header.article-header--banner {
-        background: var(--banner-color);
-    }
-
     .deck-cover--image {
         --banner-text: #fff;
     }
@@ -170,7 +160,7 @@ section.portfolio-section {
     .deck-cover--image .article-header.article-header--banner {
         background: linear-gradient(transparent 40%, rgba(0, 0, 0, 0.45) 65%, rgba(0, 0, 0, 0.75)),
             var(--banner-image) center / cover no-repeat,
-            var(--banner-color, #333);
+            #333;
         text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
     }
 
@@ -217,10 +207,21 @@ section.portfolio-section {
         visibility: hidden;
     }
 
+    /* 슬라이드가 없는 글의 배너는 눌러서 열 것이 없다 */
+    .deck-cover--still .article-header.article-header--banner {
+        cursor: auto;
+    }
+
+    .blog-post:has(.deck-cover--still) {
+        padding-top: 60px;
+    }
+
+    body:has(.deck-cover--still),
     body:has(.portfolio-section .article-header--banner) {
         margin-top: 0;
     }
 
+    section:has(.deck-cover--still),
     section.portfolio-section:has(.article-header--banner) {
         padding-top: 60px;
     }
@@ -229,6 +230,7 @@ section.portfolio-section {
 
 /* 배너 아래의 본문. 슬라이드로 볼 때는 숨긴다. 인쇄는 가로 용지면 슬라이드를, 세로 용지면 본문을 쓴다. */
 /* 프로젝트 본문의 안쪽 여백은 제목 줄 바로 아래에서처럼 없앤다 */
+.deck-cover--still + .portfolio-body,
 .deck-reading.portfolio-body {
     padding-top: 0;
     padding-inline: 0;

@@ -57,14 +57,26 @@ function secondSlide(tokens, divider) {
   });
 }
 
-/** 표지로 보여주는 첫 장과 장 구분선을 빼고, 슬라이드에만 뜻이 있는 것을 정리한다.
-    <style>은 사이트 전체에 번지고, ![bg]의 설명은 배치를 정하는 말이다. */
+const isBackground = (token) => token.type === 'image' && /^bg\b/.test(token.content);
+
+/** 장 구분선을 빼고, 슬라이드에만 뜻이 있는 것을 정리한다. <style>은 사이트 전체에 번지고, ![bg]의 설명은 배치를 정하는 말이다.
+    첫 장의 ![bg]는 표지의 배경이라 뺀다. 장이 하나뿐이면 슬라이드로 여는 글이라 본문이 없다. */
 function toReading(tokens, second) {
-  const body = second ? tokens.slice(tokens.indexOf(second)).filter((token) => !(token.type === 'hr' && token.level === 0)) : [];
+  if (!second) return [];
+  const cover = new Set(tokens.slice(0, tokens.indexOf(second)));
+  const emptied = new Set();
+  tokens.forEach((token, i) => {
+    if (!cover.has(token) || !token.children?.some(isBackground)) return;
+    token.children = token.children.filter((child) => !isBackground(child));
+    if (token.children.every((child) => /break$/.test(child.type) || (child.type === 'text' && !child.content.trim()))) {
+      [tokens[i - 1], token, tokens[i + 1]].forEach((part) => emptied.add(part));
+    }
+  });
+  const body = tokens.filter((token) => !(token.type === 'hr' && token.level === 0) && !emptied.has(token));
   for (const token of body) {
     if (token.type === 'html_block') token.content = token.content.replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, '');
     for (const child of token.children ?? []) {
-      if (child.type === 'image' && /^bg\b/.test(child.content)) Object.assign(child, { content: '', children: [] });
+      if (isBackground(child)) Object.assign(child, { content: '', children: [] });
     }
   }
   return body;
@@ -125,7 +137,10 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     doc.summary = escape(doc.beside.summary ?? doc.excerpt.slice(0, 120));
     const thumbnail = doc.beside.thumbnail && String(doc.beside.thumbnail);
     doc.thumbnail = escape(thumbnail ? resolveLink(thumbnail, { id: doc.id, file: doc.beside.file }) : image?.attrGet('src') ?? '');
-    // Marp 문서의 html은 문서로 읽을 때의 본문이다. 둘째 장이 글 제목으로 시작하면 위의 제목과 겹치므로 뺀다.
+    const banner = doc.beside.banner && String(doc.beside.banner);
+    doc.banner = banner ? `--banner-image:url(&quot;${escape(resolveLink(banner, { id: doc.id, file: doc.beside.file }))}&quot;)` : '';
+    doc.bannerKind = banner ? 'image' : 'plain';
+    // Marp 문서의 html은 문서로 읽을 때의 본문이다. 글 제목으로 시작하면 위의 제목과 겹치므로 뺀다.
     const reading = doc.view === 'marp' ? toReading(tokens, second) : null;
     const repeated = reading ? leadingTitle(reading) : -1;
     if (repeated >= 0 && plain(reading[repeated + 1]) === title) tokens.splice(tokens.indexOf(reading.splice(repeated, 3)[0]), 3);

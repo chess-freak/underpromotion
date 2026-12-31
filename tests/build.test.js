@@ -94,12 +94,13 @@ test('PDF를 만들 Chrome이 없으면 알려주고, PDF 버튼은 인쇄 창�
 test('list: full은 글 전체를 배너로 나눠 펼치고, 목록 페이지를 대신하지 않는다', async (t) => {
   const s = await site(t, {
     'page.yaml': 'pages:\n  - {link: /, sections: [{title: 작업, source: projects}]}\n  - {link: /all/, source: projects, list: full}\n  - {link: /projects/, source: projects}\n',
-    'projects/a.md': '---\nmarp: true\ndate: 2025-01-02\n---\n\n<!-- _backgroundColor: "#123456" -->\n\n# 가\n\n---\n\n## 소개\n\n[아래](#소개)',
+    'projects/a.md': '---\nmarp: true\ndate: 2025-01-02\n---\n\n# 가\n\n![bg](b.png)\n\n---\n\n## 소개\n\n[아래](#소개)',
+    'projects/a.yaml': 'banner: b.png', 'projects/b.png': 'b',
     'projects/b.md': '---\ndate: 2025-01-01\n---\n# 나\n\n## 소개',
     'projects/c.md': '---\nmarp: true\ndate: 2024-01-01\n---\n\n# 다\n\n---\n\n둘째 장', 'projects/c.yaml': 'view: marp',
   });
   const all = s.read('all/index.html');
-  assert.match(all, /deck-cover--color[^>]*#123456/);
+  assert.match(all, /deck-cover--image[^>]*\/projects\/b\.png/);
   assert.match(all, /class="full-link" href="\/projects\/a\.html">가</);
   // 제목의 id는 글마다 다르고, 글 안의 링크도 따라간다.
   assert.match(all, /id="portfolio-1-소개"[\s\S]*href="#portfolio-1-%EC%86%8C%EA%B0%9C"/);
@@ -234,7 +235,7 @@ test('marp는 Marp 엔진으로 그리고 그림 경로를 고친다', async (t)
   assert.doesNotMatch(s.read('blog/c.html'), /marpit/);
 });
 
-test('view를 적지 않은 Marp 글은 첫 장을 표지로, 나머지를 문서로 연다', async (t) => {
+test('view를 적지 않은 Marp 글은 배너와, 첫 장의 글자부터 이어지는 문서로 연다', async (t) => {
   const deck = '---\nmarp: true\n---\n\n<!-- _class: x -->\n\n# 표지 제목\n\n표지 글\n\n---\n\n<style>\nsection { color: red; }\n</style>\n\n첫 줄\n둘째 줄\n\n![bg right:50%](a.png)\n\n---\n\n끝';
   const s = await site(t, {
     'a.md': deck, 'a.png': 'a', 'b.md': deck, 'b.yaml': 'view: marp',
@@ -243,11 +244,12 @@ test('view를 적지 않은 Marp 글은 첫 장을 표지로, 나머지를 문�
   });
   const reading = (name) => /<div class="deck-reading [a-z-]+">([\s\S]*?)<\/div>/.exec(s.read(`${name}.html`))?.[1];
   assert.match(reading('a'), /첫 줄<br>\n둘째 줄[\s\S]*<img src="\/a\.png" alt=""[\s\S]*끝/);
-  assert.doesNotMatch(reading('a'), /표지|<style|color: red|<hr/);
+  // 첫 장의 # 제목은 글 제목이 되어 배너에 있다.
+  assert.match(reading('a'), /표지 글[\s\S]*첫 줄/);
+  assert.doesNotMatch(reading('a'), /표지 제목|<style|color: red|<hr/);
   // data-page는 인쇄할 때 한 장을 한 쪽에 놓는 상세 화면의 표시다.
   assert.match(s.read('a.html'), /<div class="deck-slides" data-cover data-page>/);
-  assert.match(reading('d'), /둘째[\s\S]*본문/);
-  assert.doesNotMatch(reading('d'), /표지/);
+  assert.match(reading('d'), /표지 글[\s\S]*둘째[\s\S]*본문/);
   for (const name of ['b', 'c']) assert.doesNotMatch(s.read(`${name}.html`), /class="deck-reading|deck-slides" data-cover/);
 });
 
@@ -608,23 +610,21 @@ test('주석 뒤의 # 제목도 글 제목이 되고, Marp 문서의 본문은 �
   assert.match(b, /<h1[^>]*>다음<\/h1>/);
 });
 
-test('문서로 여는 Marp 글은 첫 장의 배경을 제목 뒤에 놓는다', async (t) => {
-  const deck = (first) => `---\nmarp: true\n---\n\n${first}\n\n---\n\n본문`;
+test('제목 뒤의 배너는 yaml의 banner에 적는다', async (t) => {
+  const deck = '---\nmarp: true\n---\n\n![bg](a.png)\n\n표지 글\n\n---\n\n본문';
   const s = await site(t, {
-    'a.md': deck('<!-- _backgroundColor: "#dbe2ee" -->\n\n![bg contain](a.png)'), 'a.png': 'a',
-    'b.md': deck('<!-- _backgroundColor: black -->\n\n# 표지'),
-    'c.md': deck('# 표지') + '\n\n![bg](a.png)',
-    'd.md': deck('![bg](a.png)'), 'd.yaml': 'start: slide',
-    'e.md': deck('![bg](a.png)'), 'e.yaml': 'view: marp',
+    'a.md': deck, 'a.yaml': 'banner: a.png', 'a.png': 'a',
+    'b.md': deck,
+    'c.md': '# C', 'c.yaml': 'banner: c.png', 'c.png': 'c',
+    'd.md': deck, 'd.yaml': 'start: slide',
   }, { base: '/repo' });
-  const banner = (name) => /<div class="deck-cover deck-cover--([a-z]+)" style="([^"]*)">/.exec(s.read(`${name}.html`))?.slice(1).join(' ');
-  assert.match(s.read('a.html'), /<header class="article-header article-header--banner" data-banner="">/);
-  assert.equal(banner('a'), 'image --banner-color:#dbe2ee;--banner-image:url(&quot;/repo/a.png&quot;)');
-  assert.equal(banner('b'), 'color --banner-color:black');
-  // 첫 장에 배경이 없어도 배너로 연다.
-  assert.equal(banner('c'), 'plain ');
-  for (const name of ['d', 'e']) {
-    assert.equal(banner(name), undefined);
-    assert.equal(s.read(`${name}.html`).match(/<header class="article-header"/g).length, 1);
-  }
+  const banner = (name) => /<div class="deck-cover deck-cover--([a-z]+)[^"]*" style="([^"]*)">/.exec(s.read(`${name}.html`))?.slice(1).join(' ');
+  assert.equal(banner('a'), 'image --banner-image:url(&quot;/repo/a.png&quot;)');
+  // 첫 장의 ![bg]는 배너가 되지 않고 문서에도 나오지 않는다.
+  assert.equal(banner('b'), 'plain ');
+  assert.doesNotMatch(/<div class="deck-reading [a-z-]+">([\s\S]*?)<\/div>/.exec(s.read('b.html'))[1], /<img/);
+  // Markdown 글에도 적는다.
+  assert.equal(banner('c'), 'image --banner-image:url(&quot;/repo/c.png&quot;)');
+  assert.ok(s.has('c.png'));
+  assert.equal(banner('d'), undefined);
 });

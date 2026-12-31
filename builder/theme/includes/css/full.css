@@ -86,11 +86,7 @@ body:has(.full-entry) {
 
     /* 올라간 만큼 그림을 배너의 바탕색으로 옅게 한다. 글자색은 그대로라 어느 높이에서나 읽힌다 */
     .full-entry .deck-cover--image {
-        --veil: var(--banner-color, #222);
-    }
-
-    .full-entry .deck-cover--color {
-        --veil: var(--banner-color);
+        --veil: #222;
     }
 
     .full-entry .article-header.article-header--banner::after {
