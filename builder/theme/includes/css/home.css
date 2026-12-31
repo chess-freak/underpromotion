@@ -36,21 +36,9 @@
     color: var(--text-main);
 }
 
-.about-description ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1.5rem;
-    margin: 1rem 0;
-    list-style: none;
-}
-
-.about-description ol {
+/* 기본 요소에서 없앤 목록의 들여쓰기를 되돌린다 */
+.about-description :is(ul, ol) {
     padding-left: 1.5rem;
-}
-
-.about-description ul li {
-    display: flex;
-    align-items: center;
 }
 
 /* 문서 없이 적는 목록 */
@@ -102,12 +90,7 @@
 section .timeline-title {
     margin: 0.2rem 0;
     font-size: 1.1rem;
-    text-align: left;
     color: var(--text-main);
-}
-
-section .timeline-title::after {
-    content: none;
 }
 
 .timeline-description {

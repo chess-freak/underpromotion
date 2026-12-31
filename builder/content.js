@@ -8,13 +8,13 @@ const SORTS = ['newest', 'oldest', 'title'];
 // 목록에서 보이는 모양은 page.yaml의 type이, 글을 열었을 때의 모양은 글 옆 yaml의 view가 정한다.
 const LIST_TYPES = ['about', 'portfolio', 'post'];
 // 목록의 생김새. 적지 않으면 type이 정한다. 글의 상세 화면에는 영향이 없다.
-const LISTS = ['rows', 'icons', 'cards'];
+const LISTS = ['rows', 'icons', 'cards', 'split'];
 const TIMELINE_KEYS = ['period', 'title', 'description'];
 const VIEWS = ['md', 'marp', 'marp-reactive', 'split', 'slide'];
 const SLIDE_KEYS = ['src', 'layout'];
 const LAYOUTS = ['wide', 'tall'];
 // 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
-const BESIDE_KEYS = ['view', 'source', 'link', 'thumbnail', 'image_position', 'summary', 'social'];
+const BESIDE_KEYS = ['view', 'source', 'link', 'thumbnail', 'preview', 'image_position', 'summary', 'social'];
 const FOLDERS = {
   about: 'about', 소개: 'about',
   portfolio: 'portfolio', projects: 'portfolio', 포트폴리오: 'portfolio', 프로젝트: 'portfolio',
@@ -238,7 +238,7 @@ function readDocuments(root, files, pages, beside, warnings) {
     const listType = (linked.find((s) => s.type !== 'about') ?? linked[0])?.type
         ?? folderType(id.split('/').slice(0, -1))
         ?? (FOLDERS[baseName(id).toLowerCase()] === 'about' ? 'about' : 'post');
-    const moved = [...BESIDE_KEYS, 'preview'].filter((key) => data[key] !== undefined && key !== 'source');
+    const moved = BESIDE_KEYS.filter((key) => data[key] !== undefined && key !== 'source');
     if (moved.length) warnings.push(`${file}: ${moved.join(', ')}은(는) 글에서 읽지 않습니다. 옆의 ${baseName(id)}.yaml에 적으세요`);
     const named = /^(\d{4}-\d{2}-\d{2})-(.+)$/.exec(baseName(id));
     const date = data.date ? String(data.date).slice(0, 10) : named?.[1] ?? dates.get(id) ?? '';
@@ -272,8 +272,10 @@ export function readSite(root, skip, warnings) {
   for (const page of pages) {
     const used = {};
     for (const section of page.sections) {
-      const count = used[section.type] = (used[section.type] ?? 0) + 1;
-      section.id = `${section.type === 'post' ? 'blog' : section.type}${count > 1 ? `-${count}` : ''}`;
+      // 대표로 크게 보여주는 구역은 #portfolio 같은 목록의 주소를 가져가지 않는다.
+      const kind = section.list === 'split' ? 'featured' : section.type === 'post' ? 'blog' : section.type;
+      const count = used[kind] = (used[kind] ?? 0) + 1;
+      section.id = `${kind}${count > 1 ? `-${count}` : ''}`;
       section.title = String(section.title ?? '');
       if (section.items) continue;
       if (section.type !== 'about') section.list ??= section.type === 'portfolio' ? 'icons' : 'rows';

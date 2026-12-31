@@ -1,5 +1,6 @@
 /* 글 목록 */
 .blog-home-description {
+    width: 100%;
     max-width: 100%;
     margin: 0 auto 1.5rem;
     line-height: 1.7;
@@ -177,12 +178,7 @@ section .article-header h1 {
     min-width: 0;
     margin: 0;
     font-size: 1.8rem;
-    text-align: left;
     overflow-wrap: anywhere;
-}
-
-section .article-header h1::after {
-    content: none;
 }
 
 .article-meta {
@@ -263,11 +259,6 @@ section .article-header h1::after {
 
 :is(.blog-post-content, .portfolio-body) :is(h2, h3) {
     margin: 2rem 0 1rem;
-    text-align: left;
-}
-
-:is(.blog-post-content, .portfolio-body) :is(h2, h3)::after {
-    content: none;
 }
 
 :is(.blog-post-content, .portfolio-body) :not(pre) > code {

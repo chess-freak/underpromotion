@@ -5,7 +5,9 @@ source:
   - { src: notation-cover.md, layout: wide }
   - { src: notation.md, layout: tall }
 thumbnail: notation.png
-summary: "🌟 바이브 코딩&#10;🎮 상태: 개발 완료"
+# 첫 화면에서 대표로 보여줄 때(list: split) 옆에 놓는 화면
+preview: https://chess-freak.github.io/notation/
+summary: "바이브 코딩&#10;상태: 개발 완료"
 social:
   - title: github
     info: Code

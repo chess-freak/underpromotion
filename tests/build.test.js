@@ -416,8 +416,33 @@ test('list는 목록의 생김새만 바꾸고 글의 화면은 type을 따른�
   assert.match(s.read('blog/b.html'), /blog-post-content/);
   assert.match((await site(t, { ...files, 'page.yaml': page('', ', list: icons') })).read('blog/index.html'), /portfolio-flex-row/);
   const wrong = (yaml, message) => assert.rejects(site(t, { ...files, 'page.yaml': yaml }), message);
-  await wrong(page(', list: grid', ''), /모르는 list "grid" \(가능한 값: rows, icons, cards\)/);
+  await wrong(page(', list: grid', ''), /모르는 list "grid" \(가능한 값: rows, icons, cards, split\)/);
   await wrong('pages:\n  - {link: /, source: blog/b.md, type: about, list: rows}', /about은/);
   await wrong('pages:\n  - link: /\n    sections:\n      - {title: 활동, items: [a], list: rows}', /source의 문서를/);
 });
 
+
+test('페이지마다 언어, 설명, 도메인이 붙은 canonical을 넣는다', async (t) => {
+  const files = { 'a.md': '# A\n\n첫 문단', 'configure.yaml': 'description: 사이트 설명' };
+  const s = await site(t, files, { url: 'https://example.com', base: 'repo' });
+  const article = s.read('a.html');
+  assert.match(article, /<html lang="ko">/);
+  assert.match(article, /<meta name="description" content="첫 문단">/);
+  assert.match(article, /<link rel="canonical" href="https:\/\/example\.com\/repo\/a\.html">/);
+  assert.equal(article.match(/name="description"/g).length, 1);
+  assert.match(s.read('index.html'), /<meta name="description" content="사이트 설명">/);
+  assert.match(s.read('index.html'), /<link rel="canonical" href="https:\/\/example\.com\/repo\/">/);
+  const local = await site(t, { ...files, 'configure.yaml': 'lang: en' });
+  assert.match(local.read('a.html'), /<html lang="en">/);
+  assert.doesNotMatch(local.read('a.html'), /rel="canonical"/);
+});
+
+test('list: split은 대표 글을 화면과 함께 보여주고 목록의 id를 가져가지 않는다', async (t) => {
+  const files = {
+    'page.yaml': 'pages:\n  - link: /\n    sections:\n      - {source: projects/a.md, type: portfolio, list: split}\n      - {title: 프로젝트, source: projects, type: portfolio}\n',
+    'projects/a.md': '# 작업 A\n\n설명', 'projects/a.yaml': 'preview: https://example.com/app/',
+    'projects/b.md': '# 작업 B\n\n설명',
+  };
+  const home = (await site(t, files)).read('index.html');
+  assert.match(home, /<section id="featured"[\s\S]*<iframe src="https:\/\/example\.com\/app\/"[\s\S]*작업 A[\s\S]*<section id="portfolio"/);
+});

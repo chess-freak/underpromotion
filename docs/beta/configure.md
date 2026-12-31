@@ -9,6 +9,7 @@
 ```yaml
 dark: false                     # 시스템의 다크 모드를 따르지 않는다
 marp_themes: themes/doc.css     # Marp 테마. 여러 개면 [a.css, b.css]
+lang: en                        # 문서의 언어. 없으면 ko. 스크린 리더와 번역기가 본다
 ```
 
 ## 다크 모드

@@ -3,7 +3,7 @@
     display: flex;
     flex-flow: row wrap;
     align-items: stretch;
-    justify-content: center;
+    margin: 0 -12px; /* 첫 카드의 왼쪽을 제목에 맞춘다 */
 }
 
 .portfolio-item {
@@ -84,6 +84,56 @@
     font-size: 16px;
     font-weight: bold;
     text-align: center;
+}
+
+/* list: split. 왼쪽에 화면, 오른쪽에 소개. 좁은 화면에서는 위아래 */
+.featured {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.5rem 2rem;
+    width: 100%;
+    margin-bottom: 1.5rem;
+}
+
+.featured-preview {
+    flex: 3 1 360px;
+    min-width: 0;
+}
+
+.featured-preview > * {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    object-fit: contain;
+}
+
+.featured-info {
+    flex: 2 1 240px;
+    min-width: 0;
+}
+
+.featured-title {
+    margin: 0 0 0.5rem;
+    font-size: 1.6rem;
+}
+
+.featured-title a {
+    color: var(--text-main);
+}
+
+.featured-summary {
+    line-height: 1.7;
+    white-space: pre-line;
+    color: var(--text-muted);
+}
+
+.featured-info .article-social {
+    flex-wrap: wrap;
+    margin: 0;
 }
 
 /* 프로젝트 본문 */
@@ -183,14 +233,6 @@
     background: var(--surface);
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
     overflow-y: auto;
-}
-
-.portfolio-card :is(h1, h2, h3) {
-    text-align: left;
-}
-
-.portfolio-card :is(h1, h2, h3)::after {
-    content: none;
 }
 
 .portfolio-card h2 {

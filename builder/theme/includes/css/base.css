@@ -33,12 +33,6 @@ h6 {
     color: var(--secondary-color);
 }
 
-h1,
-h2,
-h3 {
-    text-align: center;
-}
-
 ul,
 ol {
     margin-top: 0;
@@ -94,19 +88,8 @@ section h3 {
     margin: 0 0 15px;
 }
 
-section h1::after,
-section h2::after,
-section h3::after {
-    content: "";
-    display: block;
-    width: 50px;
-    height: 3px;
-    margin: 10px auto 0;
-    border-radius: 2px;
-    background: var(--accent-color);
-}
-
 .section-title {
+    width: 100%;
     margin-bottom: 20px;
     font-size: 24px;
     font-weight: 800;
@@ -115,6 +98,10 @@ section h3::after {
 }
 
 .text-center {
+    text-align: center;
+}
+
+.not-found h2 {
     text-align: center;
 }
 
