@@ -1,10 +1,11 @@
-title: chess-freak
-description: 모두가 킹인 체스판. 열심히는 말고, 바이브로 둡니다.
-keywords: [chess-freak, 바이브 코딩, outpost, underpromotion, notation]
+title: underpromotion
+description: Markdown만으로 만드는 포트폴리오와 블로그
+keywords: [underpromotion, Markdown, 정적 사이트, 포트폴리오, 블로그]
 author: Lee Ji-Heon
 copyright: Chess Freak
 email: skysea001010@gmail.com
 icon: myicon.png
+image: docs/projects/underpromotion.png
 css: style.css
 
 marp_themes: [themes/doc.css, themes/project.css, themes/home.css]

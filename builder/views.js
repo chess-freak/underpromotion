@@ -27,7 +27,10 @@ export function createViews({ root, byId, themes, links: { resolveLink, resolveH
   };
   const articlePage = async (doc) => {
     const page = { ...doc, social: doc.beside.social, content: doc.html, layout: doc.listType === 'portfolio' ? 'portfolio' : 'blog' };
-    return doc.view === 'marp' ? { ...page, deck: await makeDeck(doc), layout: 'marp' } : page;
+    if (doc.view !== 'marp') return page;
+    // 스스로 넘어가는 글은 start를 적지 않으면 한 장씩 보며 시작한다.
+    const start = doc.beside.start ?? (doc.beside.autoplay ? 'slide' : 'scroll');
+    return { ...page, start, deck: await makeDeck(doc), layout: 'marp' };
   };
 
   return { articlePage, makeDeck };

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -94,7 +95,7 @@ test('글 옆의 yaml이 카드와 버튼을 정하고, 없으면 본문에서 �
     'projects/a.md': '# A\n\n첫 문단\n\n![](body.png)', 'projects/a.yaml': 'thumbnail: ../img/t.png\nsummary: 한 줄 & 소개\nsocial: [{title: github, info: Code, url: "https://example.com/a"}]',
     'projects/b.md': '# B\n\n둘째 문단\n\n![](body.png)', 'projects/body.png': 'b', 'img/t.png': 't',
     '소개.md': '안녕', '소개.yaml': 'thumbnail: img/t.png\nimage_position: right',
-    'projects/openapi.yaml': 'openapi: 3', 'projects/b.yml': 'version: 1',
+    'projects/openapi.yaml': 'openapi: 3',
   });
   const home = s.read('index.html');
   assert.match(home, /src="\/img\/t\.png"[\s\S]*한 줄 &amp; 소개/);
@@ -444,4 +445,53 @@ test('intro에 menu를 적으면 그 이름으로 첫 화면의 메뉴에 넣는
   const menu = async (value) => (await site(t, { 'a.md': '글', 'page.yaml': page(value) })).read('index.html');
   assert.match(await menu(', menu: 소개'), /href="#intro"[^>]*>\s*소개/);
   assert.doesNotMatch(await menu(''), /href="#intro"/);
+});
+
+test('모르는 설정 이름은 경고하고 빌드한다', async (t) => {
+  const s = await site(t, {
+    'configure.yaml': 'titel: x',
+    'page.yaml': 'pagez: 1\npages:\n  - {link: /, nva: false, sections: [{source: a.md, limt: 1}, {title: 활동, items: [x], sort: title}]}\n  - {link: /log/, source: a.md, tga: x}\n',
+    'a.md': '# A', 'a.yaml': 'thumbnial: x.png',
+  });
+  for (const key of ['titel', 'pagez', 'nva', 'limt', 'sort', 'tga', 'thumbnial']) assert.match(s.warnings.join('\n'), new RegExp(`모르는 설정 "${key}"`), key);
+  assert.equal(s.warnings.length, 7);
+});
+
+test('image는 그림이 없는 페이지의 og:image가 되고, 본문 그림은 늦게 불러온다', async (t) => {
+  const s = await site(t, { 'configure.yaml': 'image: share.png', 'share.png': 's', 'blog/a.md': '# A', 'blog/b.md': '# B\n\n![](b.png)', 'blog/b.png': 'b' },
+    { url: 'https://example.com', base: '/repo' });
+  const og = (file) => /property="og:image" content="([^"]*)"/.exec(s.read(file))?.[1];
+  assert.equal(og('index.html'), 'https://example.com/repo/share.png');
+  assert.equal(og('blog/a.html'), 'https://example.com/repo/share.png');
+  assert.equal(og('blog/b.html'), 'https://example.com/repo/blog/b.png');
+  assert.match(s.read('blog/b.html'), /<img src="\/repo\/blog\/b\.png" alt="" loading="lazy">/);
+  assert.ok(s.has('share.png'));
+});
+
+test('파일 이름을 바꿔도 처음 커밋한 날을 쓴다', async (t) => {
+  const s = await site(t, { 'blog/old.md': '# 글\n\n본문' });
+  const git = (date, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args],
+    { cwd: s.root, env: { ...process.env, GIT_AUTHOR_DATE: `${date}T12:00:00` } });
+  const commit = (date) => { git(date, 'add', '-A'); git(date, 'commit', '-qm', date); };
+  git('2024-01-01', 'init', '-q');
+  commit('2024-01-01');
+  renameSync(path.join(s.root, 'blog/old.md'), path.join(s.root, 'blog/mid.md'));
+  commit('2025-01-01');
+  renameSync(path.join(s.root, 'blog/mid.md'), path.join(s.root, 'blog/new.md'));
+  writeFileSync(path.join(s.root, 'blog/old.md'), '전혀 다른 새 글');
+  commit('2026-01-01');
+  await build({ root: s.root, out: s.out });
+  assert.match(s.read('blog/new.html'), /2024\.01\.01/);
+  assert.match(s.read('blog/old.html'), /2026\.01\.01/);
+});
+
+test('Marp 글의 상세 화면은 펼쳐 시작하고, start나 autoplay로 슬라이드부터 연다', async (t) => {
+  const deck = '---\nmarp: true\n---\n# 하나\n\n---\n\n# 둘';
+  const s = await site(t, { 'blog/a.md': deck, 'blog/b.md': deck, 'blog/b.yaml': 'start: slide', 'blog/c.md': deck, 'blog/c.yaml': 'autoplay: 5',
+    'blog/d.md': deck, 'blog/d.yaml': 'autoplay: 5\nstart: scroll' });
+  const start = (name) => /class="view-toggle[^"]*" data-start="(\w+)"/.exec(s.read(`blog/${name}.html`))?.[1];
+  assert.deepEqual(['a', 'b', 'c', 'd'].map(start), ['scroll', 'slide', 'slide', 'scroll']);
+  assert.doesNotMatch(s.read('index.html'), /class="view-toggle/);
+  await assert.rejects(site(t, { 'a.md': deck, 'a.yaml': 'start: list' }), /모르는 start/);
+  await assert.rejects(site(t, { 'a.md': '# A', 'a.yaml': 'start: slide' }), /Marp 문서/);
 });

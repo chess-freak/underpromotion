@@ -4,48 +4,42 @@ pages:
     sections:
       - type: intro
         menu: 소개
-        title: chess-freak
-        description: 모두가 킹인 체스판. 열심히는 말고, 바이브로 둡니다.
-      - source: docs/프로젝트.md
+        title: underpromotion
+        description: Markdown만으로 만드는 포트폴리오와 블로그
+      - title: Markdown → 결과
+        source: docs/비교.md
         type: text
-      - title: 조직 원칙
-        source: docs/chess-freak.md
-        type: profile
         nav: false
-      - title: 타임라인
-        type: timeline
-        items:
-          - period: 2026.12
-            title: outpost v2 공개
-            description: "근거 자료와 판마다 달라진 내용을 확인할 수 있는 문서 사이트 빌더"
-          - period: 2026.12
-            title: underpromotion v0 공개
-            description: "Jekyll 테마를 Markdown 사이트 빌더로 바꿔 첫 버전 배포"
-          - period: 2026.12
-            title: underpromotion v1 공개
-            description: "다크 모드, 검색, 타임라인, 새 목록 모양 추가"
-          - period: 2026.06
-            title: 조직 규칙 정리
-            description: "조직 프로필과 공통 양식 추가"
-          - period: 2026.05
-            title: underpromotion 시작
-            description: "개발자와 소규모 조직을 위한 포트폴리오와 블로그"
-          - period: 2026.04
-            title: notation 시작
-            description: "소스코드로 클래스 다이어그램을 그리는 프로그램"
-          - period: 2026.04
-            title: chess freak 조직 생성
-        nav: false
+      - title: 시작하기
+        source: docs/시작하기.md
+        type: text
+      - title: 예시
+        source: docs/프로젝트.md
+        type: text
       - title: 가이드
         source: docs/blog
         type: post
         limit: 4
+      - title: 만드는 기준
+        source: docs/만드는-기준.md
+        type: profile
+        nav: false
+      - title: 버전 이력
+        type: timeline
+        items:
+          - period: 2026.12
+            title: v1 공개
+            description: "다크 모드, 검색, 타임라인, 새 목록 모양 추가"
+          - period: 2026.12
+            title: v0 공개
+            description: "Jekyll 테마를 Markdown 사이트 빌더로 바꿔 첫 버전 배포"
+          - period: 2026.05
+            title: 개발 시작
+            description: "개발자와 소규모 조직을 위한 포트폴리오와 블로그"
+        nav: false
       - title: 연락
         source: docs/연락.md
         type: text
-      - title: 활동
-        items: [교육 활동]
-        nav: false
 
   # 프로젝트의 상세 페이지를 만든다. 첫 화면의 슬라이드에서 연결하므로 메뉴에는 넣지 않는다.
   - link: /projects/

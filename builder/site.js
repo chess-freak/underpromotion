@@ -46,14 +46,14 @@ export function linkNeighbors(posts) {
 const menuItems = (pages) => pages.filter((page) => page.url !== '/' && page.nav !== false)
   .map((page) => ({ name: escape(page.title ?? page.name), link: page.url }));
 
-export function siteInfo(config, { root, url, base, pages, icon }) {
+export function siteInfo(config, { root, url, base, pages, icon, image }) {
   return {
     title: escape(config.title ?? path.basename(root)), url: url || null, baseurl: base, time: new Date(),
     lang: escape(config.lang ?? 'ko'),
     description: escape(config.description), keywords: escape([config.keywords ?? []].flat().join(', ')),
     meta_author: escape(config.author), email: escape(config.email),
     footer: { copyright: escape(config.copyright ?? config.author ?? config.title ?? '') },
-    icon, custom_css: Boolean(config.css), dark: config.dark !== false,
+    image: escape(image), icon, custom_css: Boolean(config.css), dark: config.dark !== false,
     data: { navigation: [{ name: '홈', link: '/' }, ...menuItems(pages), { name: '검색', link: '/search/' }] },
   };
 }

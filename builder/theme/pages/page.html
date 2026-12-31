@@ -31,7 +31,7 @@ layout: default
       {% endif %}
       <div class="about-wrapper{% if doc.beside.image_position == "right" %} about-wrapper--image-right{% endif %}">
         {% if doc.beside.thumbnail and section.plain != true %}
-        <div class="about-profile-side"><img src="{{ doc.thumbnail }}" alt="{{ doc.title }}" class="profile-img"></div>
+        <div class="about-profile-side"><img src="{{ doc.thumbnail }}" alt="{{ doc.title }}" class="profile-img" loading="lazy"></div>
         {% endif %}
         <div class="about-text-side">
           <div class="about-description">{{ doc.html }}</div>
