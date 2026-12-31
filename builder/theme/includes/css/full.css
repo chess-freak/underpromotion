@@ -1,0 +1,92 @@
+/* list: full. 글을 차례로 펼치고 제목 배너로 나눈다 */
+.full-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.25rem;
+    padding: 0.9rem 0;
+    border-block: 1px solid var(--border-color);
+}
+
+.full-toc a {
+    color: var(--text-muted);
+}
+
+.full-toc a:hover {
+    color: var(--accent-color);
+}
+
+/* html과 body에 모두 overflow를 정하면 body가 따로 스크롤 상자가 되어 sticky가 붙지 않는다 */
+body:has(.full-entry) {
+    overflow-x: visible;
+}
+
+.full-entry {
+    margin-top: 4rem;
+    scroll-margin-top: 60px;
+}
+
+.full-entry :is(h1, h2, h3, h4, h5, h6)[id] {
+    scroll-margin-top: 112px;
+}
+
+/* 배너가 상단 메뉴 위로 지나가면 그 뒤에 있던 제목 줄이 드러난다. 다음 글이 올라오면 함께 밀려난다 */
+.full-title {
+    position: sticky;
+    top: 60px;
+    z-index: 1;
+    box-sizing: border-box;
+    height: 40px;
+    margin-bottom: -40px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border-color);
+    background: var(--primary-bg);
+    font-weight: 700;
+    line-height: 39px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.full-title a {
+    color: var(--text-main);
+}
+
+.full-entry .article-header.article-header--banner {
+    z-index: 2;
+}
+
+/* 배너의 빈 곳을 눌러도 상세 페이지로 간다. 태그와 버튼은 원래대로 동작한다 */
+.full-link {
+    color: inherit;
+}
+
+@media screen {
+    .full-link::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+    }
+
+    .full-entry .article-header :is(.article-tag, .btn-social) {
+        position: relative;
+        z-index: 1;
+    }
+}
+
+@media print {
+    .full-toc,
+    .full-title {
+        display: none;
+    }
+
+    .full-entry {
+        margin-top: 0;
+    }
+
+    .full-entry ~ .full-entry {
+        break-before: page;
+    }
+
+    .full-entry .deck-reading {
+        display: block;
+    }
+}

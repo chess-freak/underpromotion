@@ -211,7 +211,7 @@ section.portfolio-section {
         display: none;
     }
 
-    body:has(.article-header--banner) {
+    body:has(.portfolio-section .article-header--banner) {
         margin-top: 0;
     }
 

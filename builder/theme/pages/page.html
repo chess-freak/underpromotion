@@ -40,6 +40,8 @@ layout: default
       {% endfor %}
     {% when 'portfolio', 'post' %}
       {% case section.list %}
+      {% when 'full' %}
+        {% include full_list.html docs=section.documents type=section.type %}
       {% when 'icons' %}
       <div class="portfolio-flex-row">
         {% for doc in section.documents %}

@@ -91,7 +91,9 @@
   const reading = document.querySelector('.deck-reading');
   // 첫 장의 배경을 뒤에 둔 제목 줄. 슬라이드로 볼 때는 보통 제목 줄이 되고 첫 장이 표지가 된다.
   const banner = document.querySelector('.article-header[data-banner]');
-  let scrolling = ['scroll', 'read'].includes(toggle?.dataset.start);
+  // list: full의 장은 늘 펼쳐 놓는다.
+  const expanded = (deck) => Boolean(deck.closest('[data-expanded]'));
+  let scrolling = ['scroll', 'read'].includes(toggle?.dataset.start) || Boolean(document.querySelector('[data-expanded]'));
   // 「맨 위로」는 펼쳐 보다가 아래로 내려왔을 때만 나온다.
   // 버튼은 이 스크립트보다 뒤(footer)에 있어 쓸 때 찾는다.
   const showTop = () => {
@@ -100,7 +102,7 @@
     toggle?.classList.toggle('view-toggle--compact', scrollY > 80);
   };
   addEventListener('scroll', showTop, { passive: true });
-  decks.forEach(({ setView }) => setView(scrolling));
+  decks.forEach(({ deck, setView }) => setView(toggle ? scrolling : expanded(deck)));
   if (toggle && decks.length) {
     // portrait를 지정한 문서는 지금 보이는 쪽을 기준으로 한다.
     const shown = () => decks.find(({ deck }) => deck.getClientRects().length) ?? decks[0];

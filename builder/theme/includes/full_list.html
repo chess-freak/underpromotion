@@ -1,0 +1,23 @@
+{% if include.docs.size > 1 %}
+<nav class="full-toc" aria-label="글 목차">
+  {% for doc in include.docs %}<a href="#{{ doc.anchor }}">{{ doc.title }}</a>{% endfor %}
+</nav>
+{% endif %}
+{% for doc in include.docs %}
+{% assign doc_url = doc.url | relative_url %}
+<article id="{{ doc.anchor }}" class="full-entry">
+  <div class="full-title"><a href="{{ doc_url }}">{{ doc.title }}</a></div>
+  <div class="deck-cover deck-cover--{{ doc.bannerKind }}" style="{{ doc.banner }}">
+    {% if include.type == 'post' %}
+    {% include article_header.html entry=doc link=doc_url banner=true date=doc.date %}
+    {% else %}
+    {% include article_header.html entry=doc link=doc_url banner=true %}
+    {% endif %}
+  </div>
+  {% if doc.deck %}
+  <div data-expanded>{% include deck.html deck=doc.deck %}</div>
+  {% else %}
+  <div class="deck-reading {{ doc.bodyClass }}">{{ doc.content }}</div>
+  {% endif %}
+</article>
+{% endfor %}

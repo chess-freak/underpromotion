@@ -10,14 +10,15 @@ const LIST_TYPES = ['about', 'portfolio', 'post'];
 // 구역에 적는 type. text는 본문만, profile은 옆에 그림을 놓는 소개다. 둘 다 안에서는 about이고, about은 profile과 같다.
 const SECTION_TYPES = ['text', 'profile', 'portfolio', 'post', 'about'];
 // 목록의 생김새. 적지 않으면 type이 정한다. 글의 상세 화면에는 영향이 없다.
-const LISTS = ['rows', 'icons', 'cards'];
+// full은 목록 대신 글 전체를 차례로 펼쳐 놓는다.
+const LISTS = ['rows', 'icons', 'cards', 'full'];
 const TIMELINE_KEYS = ['period', 'title', 'description'];
 const VIEWS = ['md', 'marp'];
 // Marp 글의 상세 화면을 여는 모양. 모두 펼치거나 한 장씩 본다.
 const STARTS = ['scroll', 'slide'];
 const CONFIG_KEYS = ['title', 'description', 'keywords', 'author', 'copyright', 'email', 'icon', 'image', 'color', 'css', 'dark', 'marp_themes', 'lang'];
 const PAGE_KEYS = ['link', 'title', 'description', 'nav', 'sections'];
-const SECTION_KEYS = ['title', 'source', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'list', 'nav'];
+const SECTION_KEYS = ['title', 'source', 'sources', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'list', 'nav'];
 const ITEMS_KEYS = ['title', 'type', 'items', 'nav'];
 // 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
 const BESIDE_KEYS = ['view', 'portrait', 'autoplay', 'zoom', 'start', 'link', 'thumbnail', 'image_position', 'summary', 'social'];
@@ -62,6 +63,9 @@ function checkType(type, types, where, name = 'type') {
 
 const cleanSource = (value) => path.posix.normalize(String(value).normalize('NFC')).replace(/^\/+|\/+$/g, '');
 const inSource = (file, source) => source === '.' || file === source || file.startsWith(`${source}/`);
+/** 문서를 담은 첫 source의 순서. 어디에도 없으면 -1 */
+const sourceIndex = (file, sources) => sources.findIndex((source) => inSource(file, source));
+const inSources = (file, sources) => sourceIndex(file, sources) >= 0;
 
 function readYaml(root, stem) {
   const name = [`${stem}.yaml`, `${stem}.yml`].find((f) => existsSync(path.join(root, f)));
@@ -121,17 +125,23 @@ function readSection(section, where, warnings) {
     return readItems(section, where);
   }
   if (section?.type === 'timeline') throw new Error(`${where}: timeline에는 items를 적어야 합니다`);
-  if (!section?.source) throw new Error(`${where}: 보여줄 문서나 폴더(source)가 없습니다`);
+  if (section?.source && section.sources !== undefined) throw new Error(`${where}에는 source와 sources 중 하나만 적어야 합니다`);
+  if (section?.sources !== undefined && !(Array.isArray(section.sources) && section.sources.length && section.sources.every(Boolean))) {
+    throw new Error(`${where}: sources에는 문서나 폴더를 목록으로 적으세요`);
+  }
+  if (!section?.source && !section?.sources) throw new Error(`${where}: 보여줄 문서나 폴더(source)가 없습니다`);
   if (section.sort && !SORTS.includes(section.sort)) throw new Error(`${where}: 모르는 sort "${section.sort}" (가능한 값: ${SORTS.join(', ')})`);
   if (section.limit !== undefined && !(Number.isInteger(Number(section.limit)) && Number(section.limit) > 0)) throw new Error(`${where}: limit은 1 이상의 정수여야 합니다`);
-  if (Array.isArray(section.source)) throw new Error(`${where}: source는 하나만 적어야 합니다`);
+  if (Array.isArray(section.source)) throw new Error(`${where}: source는 하나만 적어야 합니다. 여러 개는 sources에 적으세요`);
   warnUnknown(section, SECTION_KEYS, where, warnings);
-  const source = cleanSource(section.source);
+  const { source, sources: list = [source], ...rest } = section;
+  const sources = list.map(cleanSource);
   const written = section.type !== undefined ? checkType(section.type, SECTION_TYPES, where)
-    : /\.md$/i.test(source) ? 'about' : folderType(source.split('/')) ?? 'post';
+    : sources.every((name) => /\.md$/i.test(name)) ? 'about'
+      : sources.map((name) => folderType(name.split('/'))).find(Boolean) ?? 'post';
   const type = written === 'text' || written === 'profile' ? 'about' : written;
   if (type === 'about' && section.list !== undefined) throw new Error(`${where}: ${written}은 본문을 그대로 보여주므로 list를 적지 않습니다`);
-  return { ...section, source, type, plain: written === 'text' };
+  return { ...rest, sources, type, plain: written === 'text' };
 }
 
 /** page.yaml과 글 옆의 yaml에 적는 사이트 안의 주소. 쓸 수 없는 값이면 null */
@@ -158,7 +168,7 @@ function readPages(root, warnings) {
     const where = `${name}: ${link}`;
     if (page.view !== undefined) throw new Error(`${where}: view는 글 옆의 yaml에 적습니다. 예: notation.md 옆의 notation.yaml`);
     if (page.sections !== undefined && !Array.isArray(page.sections)) throw new Error(`${where}의 sections는 목록이어야 합니다`);
-    if (page.source && page.sections) throw new Error(`${where}에는 source와 sections 중 하나만 적어야 합니다`);
+    if ((page.source || page.sources) && page.sections) throw new Error(`${where}에는 source(sources)와 sections 중 하나만 적어야 합니다`);
     if (page.sections) warnUnknown(page, PAGE_KEYS, where, warnings);
     const { title, description, nav, link: _, sections, ...single } = page;
     return makePage({ link, title, description, nav, sections: (page.sections ? sections : [single])
@@ -259,7 +269,9 @@ function readDocuments(root, files, pages, beside, warnings) {
   const documents = [];
   // 상세 페이지의 틀은 문서를 모아 둔 페이지를 따르므로 첫 화면은 나중에 본다.
   const sections = [...pages.filter((page) => page.url !== '/'), ...pages.filter((page) => page.url === '/')]
-    .flatMap((page) => page.sections).filter((section) => section.source);
+    .flatMap((page) => page.sections).filter((section) => section.sources)
+    // 펼쳐 놓는 구역은 상세 페이지의 틀을 정할 때 마지막에 본다.
+    .sort((a, b) => Number(a.list === 'full') - Number(b.list === 'full'));
   // portrait로 지정한 글은 따로 열리지 않고 그 페이지에서 보인다. 자기 yaml이 있으면 따로도 연다.
   const partOf = new Map();
   for (const [id, { portrait }] of beside) {
@@ -269,8 +281,8 @@ function readDocuments(root, files, pages, beside, warnings) {
     const { data, body } = splitFrontMatter(readFileSync(path.join(root, file), 'utf8'), file);
     if (data.draft === true) continue;
     const id = file.normalize('NFC');
-    const linked = sections.filter((section) => inSource(partOf.get(id) ?? id, section.source));
-    if (REPO_DOCS.test(path.basename(id)) && !partOf.has(id) && !linked.some((s) => s.source === id)) continue;
+    const linked = sections.filter((section) => inSources(partOf.get(id) ?? id, section.sources));
+    if (REPO_DOCS.test(path.basename(id)) && !partOf.has(id) && !linked.some((s) => s.sources.includes(id))) continue;
     if (pages.length && !linked.length) {
       warnings.push(`${file}: page.yaml의 어느 source에도 들어 있지 않아 뺐습니다`);
       continue;
@@ -317,8 +329,8 @@ function warnMissingSources(root, pages, files, warnings) {
   const documents = files.map((file) => file.normalize('NFC'));
   const folders = documents.flatMap((file) => file.split('/').slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join('/')));
   const known = new Set(['.', ...folders, ...documents]);
-  for (const { source } of pages.flatMap((page) => page.sections)) {
-    if (!source || known.has(source)) continue;
+  for (const source of pages.flatMap((page) => page.sections).flatMap((section) => section.sources ?? [])) {
+    if (known.has(source)) continue;
     // 문서를 적은 자리에는 문서를, 폴더를 적은 자리에는 폴더를 권한다.
     const [near] = (/\.md$/i.test(source) ? documents : folders)
       .map((name) => ({ name, steps: distance(source, name) }))
@@ -331,7 +343,7 @@ function warnMissingSources(root, pages, files, warnings) {
 
 /** page.yaml에 없는 첫 화면이나, page.yaml이 없는 저장소의 기본 페이지. 타입별로 모든 문서를 보여준다. */
 const defaultPage = (link, types, title) => makePage({ link, title,
-  sections: types.map((type) => ({ type, source: '.', all: true, title: title ? '' : DEFAULT_TITLES[type] })) });
+  sections: types.map((type) => ({ type, sources: ['.'], all: true, title: title ? '' : DEFAULT_TITLES[type] })) });
 
 export function readSite(root, skip, warnings) {
   const pages = readPages(root, warnings);
@@ -354,24 +366,29 @@ export function readSite(root, skip, warnings) {
     const used = {};
     for (const section of page.sections) {
       // 슬라이드를 보여주는 구역은 #about 같은 소개의 주소를 가져가지 않는다.
-      const slides = section.type === 'about' && listed.some((doc) => doc.data.marp === true && inSource(doc.id, section.source));
+      const slides = section.type === 'about' && listed.some((doc) => doc.data.marp === true && inSources(doc.id, section.sources));
       const kind = slides ? 'slides' : section.type === 'post' ? 'blog' : section.type;
       const count = used[kind] = (used[kind] ?? 0) + 1;
       section.id = `${kind}${count > 1 ? `-${count}` : ''}`;
       section.title = String(section.title ?? '');
       if (section.items || section.type === 'intro') continue;
       if (section.type !== 'about') section.list ??= section.type === 'portfolio' ? 'cards' : 'rows';
-      section.matched = listed.filter((doc) => inSource(doc.id, section.source)
+      section.matched = listed.filter((doc) => inSources(doc.id, section.sources)
         && (!section.all || doc.listType === section.type)
         && (!section.tag || doc.tags.includes(String(section.tag)))
         && ![section.exclude_tag ?? []].flat().some((tag) => doc.tags.includes(String(tag))));
       if (section.sort === 'oldest') section.matched.reverse();
       if (section.sort === 'title') section.matched.sort((a, b) => String(a.data.title ?? a.name).localeCompare(String(b.data.title ?? b.name), 'ko'));
-      if (!section.matched.length) warnings.push(`page.yaml: "${section.title || section.source}" 구역에 보여줄 문서가 없습니다`);
+      // sources는 적은 순서대로 놓는다. 한 source 안의 순서는 위의 sort를 따른다.
+      section.matched.sort((a, b) => sourceIndex(a.id, section.sources) - sourceIndex(b.id, section.sources));
+      if (!section.matched.length) warnings.push(`page.yaml: "${section.title || section.sources.join(', ')}" 구역에 보여줄 문서가 없습니다`);
       section.documents = section.limit ? section.matched.slice(0, Number(section.limit)) : section.matched;
       // 같은 문서를 모아 둔 다른 페이지가 있으면 「더보기」로 잇는다.
-      const more = pages.find((other) => other !== page && other.url !== '/'
-        && other.sections.some((s) => s.source && s.type !== 'about' && inSource(section.source, s.source)));
+      // 펼쳐 놓은 페이지보다 목록이 있는 페이지로 먼저 잇는다.
+      const covers = (s) => s.sources && s.type !== 'about' && section.sources.every((source) => inSources(source, s.sources));
+      const others = pages.filter((other) => other !== page && other.url !== '/');
+      const more = others.find((other) => other.sections.some((s) => covers(s) && s.list !== 'full'))
+        ?? others.find((other) => other.sections.some(covers));
       if (more && section.type !== 'about') section.more = more.url;
     }
   }

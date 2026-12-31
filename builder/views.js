@@ -41,21 +41,41 @@ export function createViews({ root, byId, themes, links: { resolveLink, resolveH
     if (doc.beside.portrait) deck.portrait = { ...await makeDeck(byId.get(doc.beside.portrait)), autoplay: deck.autoplay, locked: deck.locked };
     return deck;
   };
+  /** view나 start를 적지 않은 글은 제목 배너와 문서로 연다. 한 장뿐이면 넘길 것이 없다. */
+  const readsAsDocument = (doc, deck) => doc.beside.view === undefined && doc.beside.start === undefined && deck.html.split('<svg data-marpit-svg').length > 2;
+  // 배경의 종류에 따라 글자색이 다르다.
+  const bannerKind = (banner) => (banner.includes('--banner-image:') ? 'image' : banner ? 'color' : 'plain');
+  const bodyClass = (doc) => (doc.listType === 'portfolio' ? 'portfolio-body' : 'blog-post-content');
+
   const articlePage = async (doc) => {
     const page = { ...doc, social: doc.beside.social, content: doc.html, layout: doc.listType === 'portfolio' ? 'portfolio' : 'blog' };
     if (doc.view !== 'marp') return page;
     const deck = await makeDeck(doc);
-    // view나 start를 적지 않은 글은 제목 배너와 문서로 연다. 한 장뿐이면 넘길 것이 없다.
-    const reading = doc.beside.view === undefined && doc.beside.start === undefined && deck.html.split('<svg data-marpit-svg').length > 2;
+    const reading = readsAsDocument(doc, deck);
     // 스스로 넘어가는 글은 start를 적지 않으면 한 장씩 보며 시작한다.
     const start = reading ? 'read' : doc.beside.start ?? (doc.beside.autoplay ? 'slide' : 'scroll');
     // 본문의 모양은 같은 목록의 Markdown 글과 같게 한다. page.layout이 그 모양이다.
     // 글로 볼 때는 첫 장의 배경을 제목 뒤에 놓는다. 배경이 없으면 기본색이다.
     const banner = reading ? bannerStyle(deck.html) : '';
-    // 배경의 종류에 따라 글자색이 다르다.
-    const bannerKind = banner.includes('--banner-image:') ? 'image' : banner ? 'color' : 'plain';
-    return { ...page, start, reading, banner, bannerKind, deck, bodyClass: page.layout === 'portfolio' ? 'portfolio-body' : 'blog-post-content', layout: 'marp' };
+    return { ...page, start, reading, banner, bannerKind: bannerKind(banner), deck, bodyClass: bodyClass(doc), layout: 'marp' };
   };
 
-  return { articlePage, makeDeck };
+  /** 한 화면에 여러 글을 펼치면 제목의 id가 겹치므로 글마다 앞말을 붙인다. */
+  const prefixAnchors = (html, prefix) => {
+    const ids = new Set([...html.matchAll(/<h[1-6][^>]*?\sid="([^"]*)"/g)].map(([, id]) => id));
+    const decode = (value) => { try { return decodeURIComponent(value); } catch { return value; } };
+    return html.replace(/(<h[1-6][^>]*?\sid="|\shref="#)([^"]*)/g, (match, start, id) => (ids.has(decode(id)) ? `${start}${prefix}-${id}` : match));
+  };
+
+  /** list: full에 펼쳐 놓는 글. 제목 배너 아래에 상세 화면의 본문을, 슬라이드로 여는 글은 모든 장을 놓는다. */
+  const fullEntry = async (doc, anchor) => {
+    const entry = { ...doc, anchor, social: doc.beside.social, bodyClass: bodyClass(doc), banner: '', bannerKind: 'plain' };
+    if (doc.view !== 'marp') return { ...entry, content: prefixAnchors(doc.html, anchor) };
+    const deck = await makeDeck(doc);
+    const banner = bannerStyle(deck.html);
+    return { ...entry, banner, bannerKind: bannerKind(banner),
+      ...(readsAsDocument(doc, deck) ? { content: prefixAnchors(doc.html, anchor) } : { deck }) };
+  };
+
+  return { articlePage, makeDeck, fullEntry };
 }

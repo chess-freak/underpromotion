@@ -51,6 +51,37 @@ test('없는 source는 비슷한 경로를 알려주고, 빌드가 멈춰도 알
     (error) => error.warnings.some((w) => w.includes('"docs/projects"')));
 });
 
+test('sources는 적은 순서대로 놓고, 같은 문서는 한 번만 넣는다', async (t) => {
+  const s = await site(t, {
+    'page.yaml': 'pages:\n  - {link: /all/, type: post, sources: [w/c.md, w/a.md, w]}\n',
+    'w/a.md': '---\ndate: 2025-01-01\n---\n# 가', 'w/b.md': '---\ndate: 2025-01-04\n---\n# 나',
+    'w/c.md': '---\ndate: 2025-01-02\n---\n# 다', 'w/d.md': '---\ndate: 2025-01-03\n---\n# 라',
+  });
+  const titles = [...s.read('all/index.html').matchAll(/class="blog-post-title">([^<]*)/g)].map(([, title]) => title);
+  assert.deepEqual(titles, ['다', '가', '나', '라']);
+  await assert.rejects(site(t, { 'page.yaml': 'pages:\n  - {link: /, source: a.md, sources: [a.md]}', 'a.md': '' }), /source와 sources 중 하나/);
+  await assert.rejects(site(t, { 'page.yaml': 'pages:\n  - {link: /, sources: a.md}', 'a.md': '' }), /목록으로/);
+});
+
+test('list: full은 글 전체를 배너로 나눠 펼치고, 목록 페이지를 대신하지 않는다', async (t) => {
+  const s = await site(t, {
+    'page.yaml': 'pages:\n  - {link: /, sections: [{title: 작업, source: projects}]}\n  - {link: /all/, source: projects, list: full}\n  - {link: /projects/, source: projects}\n',
+    'projects/a.md': '---\nmarp: true\ndate: 2025-01-02\n---\n\n<!-- _backgroundColor: "#123456" -->\n\n# 가\n\n---\n\n## 소개\n\n[아래](#소개)',
+    'projects/b.md': '---\ndate: 2025-01-01\n---\n# 나\n\n## 소개',
+    'projects/c.md': '---\nmarp: true\ndate: 2024-01-01\n---\n\n# 다\n\n---\n\n둘째 장', 'projects/c.yaml': 'view: marp',
+  });
+  const all = s.read('all/index.html');
+  assert.match(all, /deck-cover--color[^>]*#123456/);
+  assert.match(all, /class="full-link" href="\/projects\/a\.html">가</);
+  // 제목의 id는 글마다 다르고, 글 안의 링크도 따라간다.
+  assert.match(all, /id="portfolio-1-소개"[\s\S]*href="#portfolio-1-%EC%86%8C%EA%B0%9C"/);
+  assert.match(all, /id="portfolio-2-소개"/);
+  // view: marp를 적은 글만 장을 모두 펼친다.
+  assert.equal(all.match(/<div data-expanded>/g).length, 1);
+  assert.match(all, /js\/marp\.js/);
+  assert.match(s.read('index.html'), /href="\/projects\/">더보기/);
+});
+
 test('page.yaml의 링크마다 source의 문서를 type대로 보여준다', async (t) => {
   const s = await site(t, {
     'page.yaml': `pages:
@@ -375,7 +406,7 @@ test('list는 목록의 생김새만 바꾸고 글의 화면은 type을 따른�
   assert.match(s.read('blog/b.html'), /blog-post-content/);
   assert.match((await site(t, { ...files, 'page.yaml': page('', ', list: icons') })).read('blog/index.html'), /portfolio-flex-row/);
   const wrong = (yaml, message) => assert.rejects(site(t, { ...files, 'page.yaml': yaml }), message);
-  await wrong(page(', list: grid', ''), /모르는 list "grid" \(가능한 값: rows, icons, cards\)/);
+  await wrong(page(', list: grid', ''), /모르는 list "grid" \(가능한 값: rows, icons, cards, full\)/);
   await wrong('pages:\n  - {link: /, source: blog/b.md, type: about, list: rows}', /about은/);
   await wrong('pages:\n  - link: /\n    sections:\n      - {title: 활동, items: [a], list: rows}', /source의 문서를/);
 });
