@@ -1,9 +1,20 @@
 ---
+marp: true
+# 첫 장은 실제 앱을 장 전체에 띄운다
+style: |
+  section.app { padding: 0; }
+  section.app iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
 title: outpost
 date: 2026-12-26
 tags: [도구, 정적 사이트]
 paginate: true
-size: a4
+---
+
+<!-- _class: app -->
+<!-- _paginate: false -->
+
+<iframe src="https://chess-freak.github.io/outpost/" title="outpost 실행 화면" loading="lazy"></iframe>
+
 ---
 
 # outpost
@@ -27,6 +38,8 @@ Markdown으로 문서를 쓰고, 독자가 근거 자료와 판마다 달라진 
 - **그림:** Vega-Lite 그래프와 Mermaid 순서도를 선언 파일로 적고 문서에는 링크만 겁니다
 - **제안:** 사이트에서 받은 제안이 문서 저장소의 GitHub 이슈가 됩니다
 - **언어:** 사용 설명서는 한국어, 영어, 일본어로 읽을 수 있습니다
+
+---
 
 ## 도구가 없어도 남는 문서
 

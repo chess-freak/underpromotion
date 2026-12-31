@@ -8,7 +8,8 @@
     const slides = [...root.querySelectorAll('.marpit > :is(svg, .slide)')];
     let current = 0;
     const show = (index) => {
-      current = Math.max(0, Math.min(slides.length - 1, index));
+      // 마지막 장에서 다음은 첫 장, 첫 장에서 이전은 마지막 장이다.
+      current = (index + slides.length) % slides.length;
       slides.forEach((slide, i) => slide.toggleAttribute('hidden', i !== current));
       deck.querySelector('.deck-count').textContent = `${current + 1} / ${slides.length}`;
     };
@@ -21,6 +22,28 @@
     if (deck.requestFullscreen) full.addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : deck.requestFullscreen()));
     else full.hidden = true;
     deck.querySelector('.deck-controls').hidden = false;
+    // zoom: false. 트랙패드 확대(Ctrl+휠)와 Safari의 확대 동작은 CSS로 막히지 않는다.
+    if (deck.dataset.zoom === 'false') {
+      const box = deck.querySelector('.deck-slides');
+      box.addEventListener('wheel', (event) => { if (event.ctrlKey) event.preventDefault(); }, { passive: false });
+      ['gesturestart', 'gesturechange'].forEach((type) => box.addEventListener(type, (event) => event.preventDefault()));
+    }
     show(0);
+    // autoplay를 적은 문서는 스스로 넘어간다. 움직임을 줄이도록 설정한 방문자에게는 넘기지 않는다.
+    const seconds = Number(deck.dataset.autoplay);
+    if (!seconds || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let timer;
+    const start = () => {
+      clearInterval(timer);
+      timer = setInterval(() => {
+        // 마우스를 올려 읽거나 키보드로 고르는 동안에는 멈춘다. 전체 화면은 발표처럼 계속 넘긴다.
+        const reading = matchMedia('(hover: hover)').matches && deck.matches(':hover') && !document.fullscreenElement;
+        if (!reading && !deck.matches(':focus-visible') && !deck.querySelector(':focus-visible')) show(current + 1);
+      }, seconds * 1000);
+    };
+    // 손으로 넘기면 간격을 처음부터 다시 잰다.
+    deck.addEventListener('click', start);
+    deck.addEventListener('keydown', start);
+    start();
   });
 </script>

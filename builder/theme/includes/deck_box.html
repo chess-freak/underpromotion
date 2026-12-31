@@ -1,5 +1,5 @@
 {% if include.deck.fonts != "" %}<style>{{ include.deck.fonts }}</style>
-{% endif %}<div class="deck{% if include.kind %} deck--{{ include.kind }}{% endif %}" tabindex="0" aria-label="슬라이드" style="--ratio: {{ include.deck.ratio }}">
+{% endif %}<div class="deck{% if include.kind %} deck--{{ include.kind }}{% endif %}"{% if include.deck.autoplay %} data-autoplay="{{ include.deck.autoplay }}"{% endif %}{% if include.deck.locked %} data-zoom="false"{% endif %} tabindex="0" aria-label="슬라이드" style="--ratio: {{ include.deck.ratio }}">
   <div class="deck-slides">
     <template shadowrootmode="open">
       <style>{{ include.deck.css }}</style>

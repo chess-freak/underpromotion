@@ -1,9 +1,20 @@
 ---
+marp: true
+# 첫 장은 실제 앱을 장 전체에 띄운다
+style: |
+  section.app { padding: 0; }
+  section.app iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
 title: notation
 date: 2026-04-26
 tags: [uml, 바이브 코딩]
 paginate: true
-size: a4
+---
+
+<!-- _class: app -->
+<!-- _paginate: false -->
+
+<iframe src="https://chess-freak.github.io/notation/?repo=https://github.com/chess-freak/notation.git" title="notation 실행 화면" loading="lazy"></iframe>
+
 ---
 
 # notation

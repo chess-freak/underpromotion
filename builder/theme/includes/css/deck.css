@@ -10,6 +10,11 @@
     overflow: hidden;
 }
 
+/* zoom: false. 슬라이드 위에서는 스크롤만 되고 두 손가락 확대와 두 번 눌러 확대는 되지 않는다 */
+.deck[data-zoom="false"] .deck-slides {
+    touch-action: pan-x pan-y;
+}
+
 .deck-controls {
     display: flex;
     justify-content: center;
@@ -60,121 +65,5 @@
 
     .deck--landscape:not(:fullscreen) {
         display: none;
-    }
-}
-
-/* view: slide. 화면 높이에 맞춘 크기는 slide_script가 정한다 */
-.slide-deck .deck-slides {
-    margin: 0 auto;
-}
-
-.slide-source {
-    display: contents;
-}
-
-.slide-media {
-    background: var(--primary-bg);
-}
-
-/* 바탕색이 없는 문서는 흰 바탕을 가정하고 만든 것이다 */
-.slide-media > iframe {
-    background: #fff;
-}
-
-.slide-media > * {
-    display: block;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    border: 0;
-    object-fit: contain;
-}
-
-/* theme을 고르지 않은 장은 사이트의 색을 따른다. Marp 기본 테마의 색이 color-scheme을 본다 */
-@media screen {
-    .slide-deck {
-        color-scheme: light;
-    }
-
-    :root[data-theme="dark"] .slide-deck {
-        color-scheme: dark;
-    }
-
-    .slide-deck [hidden] {
-        display: none !important;
-    }
-
-    /* 아래 여백이 없어야 장이 본문 폭을 채운다 */
-    html.deck-viewer .slide-deck {
-        margin: 0 auto;
-    }
-
-    html.deck-viewer .slide-deck .deck-slides {
-        display: grid;
-        box-sizing: border-box;
-        align-items: start;
-        gap: 1px;
-    }
-
-    html.deck-viewer .slide-deck .deck-stage {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-    }
-
-    /* 너비를 정하지 않는 낮은 화면에서도 틀을 채운다 */
-    html.deck-viewer .slide-deck .deck-stage > .deck-slides {
-        width: 100%;
-    }
-
-    /* 두 장 사이의 구분선 */
-    html.deck-viewer .slide-deck .deck-slides.is-pair {
-        background: var(--border-color);
-    }
-
-    html.deck-viewer .slide-deck .deck-controls {
-        box-sizing: border-box;
-        height: 48px;
-        padding: 0;
-    }
-
-    /* 슬라이드가 조금이라도 커지도록 위아래 여백만 줄인다 */
-    html.deck-viewer .article-header {
-        margin-bottom: 0.75rem;
-    }
-
-    html.deck-viewer .post-nav {
-        margin: 0 auto;
-    }
-
-    html.deck-viewer footer {
-        margin-top: 8px;
-    }
-
-    html.deck-viewer #wrapper {
-        min-height: 0;
-    }
-
-    html.deck-viewer .slide-deck:fullscreen {
-        margin: 0;
-        background: #000;
-    }
-}
-
-@media print {
-    .slide-deck .slide-source[hidden] {
-        display: contents;
-    }
-
-    .slide-deck .slide-media[hidden] {
-        display: block;
-    }
-
-    .slide-deck .deck-slides {
-        width: auto !important;
-    }
-
-    .slide-deck .deck-stage {
-        height: auto !important;
     }
 }

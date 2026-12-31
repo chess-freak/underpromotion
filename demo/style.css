@@ -1,2 +1,30 @@
 /* 검은 선으로 그린 아이콘은 어두운 화면에서 밝게 뒤집는다 */
 :root[data-theme="dark"] #nav-icon-img { filter: invert(0.83); /* 다크 모드의 글자색과 같은 밝기 */ }
+
+/* 연락처럼 메일 링크만 있는 문단은 버튼으로 보여준다 */
+.about-description p > a[href^="mailto:"]:only-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    margin-top: 0.4rem;
+    padding: 0.75rem 1.6rem;
+    border-radius: 999px;
+    background: var(--accent-color);
+    color: var(--accent-contrast);
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.14);
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.about-description p > a[href^="mailto:"]:only-child::before {
+    content: "\f1d8";
+    font-family: "Font Awesome 6 Free", "Font Awesome 5 Free";
+    font-weight: 900;
+}
+
+.about-description p > a[href^="mailto:"]:only-child:hover {
+    color: var(--accent-contrast);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgb(0 0 0 / 0.2);
+}

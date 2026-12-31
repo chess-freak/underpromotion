@@ -1,8 +1,5 @@
-# 가로 화면에서는 가로 장 한 장이나 세로 장 두 장, 세로 화면에서는 한 장씩 보인다
-view: slide
-source:
-  - notation-cover.md
-  - notation.md
+# 세로 화면에서는 이 문서를 대신 보여준다
+portrait: notation-세로.md
 link: /notation
 thumbnail: notation.png
 summary: "바이브 코딩&#10;상태: 개발 완료"

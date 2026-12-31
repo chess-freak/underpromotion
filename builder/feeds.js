@@ -2,11 +2,10 @@
 import { searchText } from './markdown.js';
 import { escapeXml } from './text.js';
 
-export function writeSearchIndex({ write }, { articles, documents, base }) {
+export function writeSearchIndex({ write }, { articles, base }) {
   write('search/search.json', JSON.stringify(articles.map((doc) => ({
     title: doc.title, url: base + doc.url, tags: doc.tags, thumbnail: doc.thumbnail || null, summary: doc.summary,
-    // slide에 함께 놓인 글은 따로 열리지 않으므로 이 글의 본문으로 찾는다.
-    body: [doc, ...documents.filter((other) => other.partOf === doc.id && other.id !== doc.beside.portrait)].map(searchText).join(' '),
+    body: searchText(doc),
   }))));
 }
 

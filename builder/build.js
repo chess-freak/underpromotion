@@ -134,7 +134,7 @@ export async function build({ root = '.', out = '_site', url = '', base = '' } =
   await writeArticles({ articles, articlePage, render, writePage });
   writeMathFiles();
   await writeStyle(config, render, output);
-  writeSearchIndex(output, { articles, documents, base });
+  writeSearchIndex(output, { articles, base });
   if (url) writeFeeds(output, { pages, articles, posts, site });
   copyFiles(output, { root, assets: links.assets, icon });
   return { pages: output.pageCount(), warnings: [...new Set(warnings)] };

@@ -110,8 +110,7 @@ test('잘못 적은 글 옆의 yaml을 알려준다', async (t) => {
   await wrong('view: slides', /a\.yaml: 모르는 view "slides"/);
   await wrong('view: marp-reactive', /marp-reactive는 없어졌습니다/);
   await wrong('view: split\nsource: [a.md, c.md]', /view: split은 없어졌습니다/);
-  await wrong('view: slide\nsource: [a.md, "https://example.com/"]', /Markdown 문서/);
-  await wrong('view: slide\nsource: [c.md]', /하나는 a\.md여야/);
+  await wrong('view: slide\nsource: [a.md, c.md]', /view: slide는 없어졌습니다/);
   await wrong('view: md\nthumnail: a.png', /모르는 설정 "thumnail"/);
   await wrong('link: ../x', /link는/);
   await assert.rejects(site(t, { 'a.md': '', 'a.yaml': 'link: /x', 'b.md': '', 'b.yaml': 'link: /x/' }), /둘 이상/);
@@ -320,8 +319,6 @@ test('등록한 Marp 테마의 theme과 size를 쓰고, 없는 이름은 알려�
   await assert.rejects(site(t, { 'configure.yaml': 'marp_themes: [x.css]', 'x.css': 'section {}', 'a.md': '---\nmarp: true\n---\n# A' }), /Marp 테마를 읽을 수 없습니다/);
 });
 
-const slides = (source) => `view: slide\nsource:\n${source.map((item) => `  - ${item}\n`).join('')}`;
-
 test('social 버튼은 글의 제목 줄에 놓는다', async (t) => {
   const s = await site(t, { 'projects/a.md': '# A', 'projects/a.yaml': 'social: [{title: github, info: Code, url: "https://example.com/a"}]' });
   assert.match(s.read('projects/a.html'), /<header class="article-header">[\s\S]*href="https:\/\/example\.com\/a" class="btn-social" title="Code"[\s\S]*<\/header>/);
@@ -381,17 +378,6 @@ test('theme을 고르지 않은 Marp 슬라이드는 사이트의 밝고 어두�
   assert.doesNotMatch(s.read('blog/c.html'), /color-scheme: inherit/);
 });
 
-test('view: slide는 Markdown 문서를 순서대로 잇고 layout에 맞는 크기를 정한다', async (t) => {
-  const s = await site(t, {
-    'blog/a.md': '# 본문\n\n---\n\n둘째', 'blog/cover.md': '![bg](s.png)', 'blog/s.png': '그림',
-    'blog/a.yaml': 'view: slide\nsource: [cover.md, {src: a.md, layout: tall}]',
-  });
-  const html = s.read('blog/a.html');
-  assert.match(html, /data-layout="wide"[\s\S]*data-layout="tall"/);
-  assert.match(html, /url\(&quot;\/blog\/s\.png&quot;\)/);
-  assert.equal(s.has('blog/cover.html'), false);
-});
-
 test('type: intro는 적은 순서에 적은 것만 보여주고 메뉴에 들지 않는다', async (t) => {
   const page = (sections) => ({ 'page.yaml': `pages:\n  - link: /\n    sections:\n${sections}`, 'a.md': '안녕', 'configure.yaml': 'title: 사이트\ndescription: 사이트 설명' });
   const home = (await site(t, page('      - {title: 소개, source: a.md}\n      - {type: intro, title: "<이름>", description: 한 줄}\n'))).read('index.html');
@@ -430,15 +416,25 @@ test('portrait를 지정한 Marp 문서는 세로 화면용 장을 함께 만든
   assert.doesNotMatch(read('search/search.json'), /세로 장/);
 });
 
+test('autoplay를 적은 Marp 문서만 간격을 넘기고, 세로용 장도 따른다', async (t) => {
+  const files = { '소개.md': '---\nmarp: true\n---\n\n가', '세로.md': '---\nmarp: true\n---\n\n나' };
+  const home = async (yaml) => (await site(t, { ...files, '소개.yaml': yaml })).read('index.html');
+  assert.equal((await home('portrait: 세로.md\nautoplay: 5')).match(/data-autoplay="5"/g).length, 2);
+  assert.doesNotMatch(await home('autoplay: false'), /data-autoplay="/);
+  await assert.rejects(home('autoplay: 빠르게'), /초로 적거나/);
+  await assert.rejects(site(t, { '소개.md': '글', '소개.yaml': 'autoplay: 5' }), /autoplay는 Marp 문서/);
+});
+
+test('zoom: false를 적은 Marp 문서만 확대를 막고, 세로용 장도 따른다', async (t) => {
+  const files = { '소개.md': '---\nmarp: true\n---\n\n가', '세로.md': '---\nmarp: true\n---\n\n나' };
+  const home = async (yaml) => (await site(t, { ...files, '소개.yaml': yaml })).read('index.html');
+  assert.equal((await home('portrait: 세로.md\nzoom: false')).match(/data-zoom="false" tabindex/g).length, 2);
+  assert.doesNotMatch(await home('zoom: true'), /data-zoom="false" tabindex/);
+  await assert.rejects(home('zoom: 아니오'), /true나 false/);
+  await assert.rejects(site(t, { '소개.md': '글', '소개.yaml': 'zoom: false' }), /zoom은 Marp 문서/);
+});
+
 test('portrait는 있는 Marp 문서에만 적는다', async (t) => {
   await assert.rejects(site(t, { '소개.md': '---\nmarp: true\n---\n\n장', '소개.yaml': 'portrait: 없음.md' }), /없음\.md 문서가 없거나/);
   await assert.rejects(site(t, { '소개.md': '글', '소개.yaml': 'portrait: 세로.md', '세로.md': '장' }), /portrait는 Marp 문서/);
-});
-
-test('view: slide는 layout을 적지 않으면 문서의 size로 방향을 정한다', async (t) => {
-  const s = await site(t, {
-    'blog/a.md': '---\nsize: a4\n---\n# 본문', 'blog/cover.md': '# 표지', 'blog/a.yaml': 'view: slide\nsource: [cover.md, a.md]',
-  });
-  assert.match(s.read('blog/a.html'), /data-layout="wide" data-ratio="1\.4144"[\s\S]*data-layout="tall" data-ratio="0\.707"/);
-  assert.deepEqual(s.warnings, []);
 });
