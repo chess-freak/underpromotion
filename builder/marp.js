@@ -14,11 +14,13 @@ const printCss = (slide, section, display) => `@media print {
   ${slide} { break-inside: avoid; margin-bottom: 12px; }
   ${slide}[hidden] { display: ${display} !important; }
   ${section} { break-before: auto; page-break-before: auto; }
+  /* 인쇄 창의 「배경 그래픽」을 켜지 않아도 장의 배경이 찍힌다 */
+  ${slide} { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   ${section} iframe { display: none; }
   ${section} .iframe-print { display: block; text-align: center; }
   ${section} .iframe-print img { max-width: 100%; max-height: 560px; object-fit: contain; }
   /* 펼쳐 놓은 장은 경계가 보이게 테두리를 긋고, 세로로 긴 장은 제목과 같은 쪽에 들어가게 줄인다 */
-  :host([data-scroll]:not([data-page])) ${slide}[data-marpit-svg] { box-sizing: border-box; width: min(100%, 85vh * var(--ratio)); height: auto; margin-inline: auto; border: 1px solid #d0d0d0; }
+  :host(:not([data-page])) ${slide}[data-marpit-svg] { box-sizing: border-box; width: min(100%, 85vh * var(--ratio)); height: auto; margin-inline: auto; border: 1px solid #d0d0d0; }
   /* 상세 화면은 한 장을 한 쪽에 놓는다 */
   :host([data-page]) ${slide}[data-marpit-svg] { width: 100vw; height: 100vh; margin: 0; }
   :host([data-page]) ${slide}[data-marpit-svg] ~ svg[data-marpit-svg] { break-before: page; }
@@ -73,7 +75,10 @@ svg[data-marpit-svg] { display: block; width: 100%; height: auto; }
   :host([data-scroll]) div.marpit > svg { scroll-margin-top: 76px; }
   :host([data-scroll]) div.marpit > svg + svg { margin-top: 12px; }
   :host([data-cover]) { cursor: pointer; }
-  :host([data-cover]) div.marpit > svg ~ svg { display: none; }
+  /* 가려 둔 장도 자리를 두어야 코드 블록이 크기를 재서, 인쇄할 때 내용이 빠지지 않는다 */
+  div.marpit { position: relative; overflow: hidden; }
+  :host([data-cover]) div.marpit > svg ~ svg,
+  div.marpit > svg[data-marpit-svg][hidden] { display: block !important; position: absolute; top: 0; left: 0; visibility: hidden; }
 }
 ${printCss('div.marpit > svg', 'div.marpit > svg > foreignObject > section', 'block')}
 div.marpit > svg[data-marpit-svg] { @media print { width: 100%; height: auto; } }` };
