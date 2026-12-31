@@ -40,3 +40,32 @@
 .navbar-brand-modern {
     gap: 4px;
 }
+
+/* 첫 화면의 Markdown과 결과 비교 */
+.compare {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+    text-align: left;
+}
+
+.compare pre {
+    overflow-x: auto;
+}
+
+.compare-result {
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+}
+
+@media (max-width: 700px) {
+    .compare {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* 메뉴 다섯 개가 넘치지 않게 항목을 글자 폭에 맞춘다 */
+.navbar-nav .nav-link-modern {
+    min-width: 0;
+}
