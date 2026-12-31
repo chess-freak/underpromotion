@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // 한 번에 바꿔야 요약에 적힌 {title} 같은 글자가 다시 바뀌지 않는다.
             resultsContainer.innerHTML = data.map(item => template
                 .replace(/{(url|summary|thumbnail|title)}/g, (_, key) => item[key] || '')
-                .replace(/<img src="" [^>]*>/, '')).join('');
+                .replace(/<img src="" [^>]*>/, () => `<span class="thumb-title" aria-hidden="true">${item.title}</span>`)).join('');
 
             resultsContainer.querySelectorAll('.portfolio-item').forEach((element, index) => {
                 if (!data[index].snippet) return;
