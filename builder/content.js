@@ -91,8 +91,8 @@ function readItems(section, where) {
 function readSection(section, where) {
   // 문서 없이 이름과 한 줄 소개를 크게 보여주는 구역. 적은 것만 보인다.
   if (section?.type === 'intro') {
-    const unknown = Object.keys(section).find((key) => !['type', 'title', 'description'].includes(key));
-    if (unknown) throw new Error(`${where}: intro에는 title과 description만 적습니다: "${unknown}"`);
+    const unknown = Object.keys(section).find((key) => !['type', 'title', 'description', 'menu'].includes(key));
+    if (unknown) throw new Error(`${where}: intro에는 title, description, menu만 적습니다: "${unknown}"`);
     return { ...section };
   }
   if (section?.list !== undefined) {

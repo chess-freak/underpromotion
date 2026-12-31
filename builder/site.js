@@ -62,7 +62,9 @@ export function siteInfo(config, { root, url, base, pages, icon }) {
 export function homeNavigation(pages, { email }) {
   const home = pages.find((page) => page.url === '/');
   return [
-    ...home.sections.filter((s) => s.nav !== false && s.title && s.type !== 'intro').map((s) => ({ name: escape(s.title), link: `#${s.id}` })),
+    // intro의 title은 크게 보이는 이름이라서, menu를 적었을 때만 그 이름으로 메뉴에 넣는다.
+    ...home.sections.map((s) => ({ s, name: s.type === 'intro' ? s.menu : s.nav !== false && s.title }))
+      .filter(({ name }) => name).map(({ s, name }) => ({ name: escape(String(name)), link: `#${s.id}` })),
     ...menuItems(pages).filter((item) => !home.sections.some((s) => s.more === item.link)),
     ...(home.contact && email ? [{ name: '연락', link: '#contact' }] : []),
   ];

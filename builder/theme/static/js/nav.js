@@ -35,7 +35,9 @@
     const { scrollTop, scrollHeight, clientHeight } = document.scrollingElement;
     const current = scrollTop > 0 && scrollTop + clientHeight >= scrollHeight - 1
       ? sections.at(-1)
-      : sections.findLast(({ target }) => target.getBoundingClientRect().top <= 10);
+      : sections.findLast(({ target }) => target.getBoundingClientRect().top <= 10)
+        // intro는 메뉴 아래에서 시작하므로 맨 위에서도 보고 있는 구역으로 본다.
+        ?? sections.find(({ target }) => target.classList.contains('home-intro'));
     for (const section of sections) section.item.classList.toggle('active', section === current);
     if (current !== shown) {
       shown = current;

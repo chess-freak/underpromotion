@@ -386,7 +386,7 @@ test('type: intro는 적은 순서에 적은 것만 보여주고 메뉴에 들�
   assert.doesNotMatch((await site(t, page('      - {type: intro, description: 한 줄}\n      - {source: a.md}\n'))).read('index.html'), /<h1>|<h2 class="section-title">\s*<\/h2>/);
   assert.doesNotMatch((await site(t, page('      - {source: a.md}\n'))).read('index.html'), /home-intro/);
   assert.match((await site(t, { 'a.md': '# A', 'configure.yaml': 'title: 사이트' })).read('index.html'), /<h1>사이트<\/h1>/);
-  await assert.rejects(site(t, page('      - {type: intro, source: a.md}\n')), /title과 description만/);
+  await assert.rejects(site(t, page('      - {type: intro, source: a.md}\n')), /title, description, menu만/);
 });
 
 test('첫 화면을 적으면 연락 구역을 자동으로 붙이지 않는다', async (t) => {
@@ -437,4 +437,11 @@ test('zoom: false를 적은 Marp 문서만 확대를 막고, 세로용 장도 �
 test('portrait는 있는 Marp 문서에만 적는다', async (t) => {
   await assert.rejects(site(t, { '소개.md': '---\nmarp: true\n---\n\n장', '소개.yaml': 'portrait: 없음.md' }), /없음\.md 문서가 없거나/);
   await assert.rejects(site(t, { '소개.md': '글', '소개.yaml': 'portrait: 세로.md', '세로.md': '장' }), /portrait는 Marp 문서/);
+});
+
+test('intro에 menu를 적으면 그 이름으로 첫 화면의 메뉴에 넣는다', async (t) => {
+  const page = (menu) => `pages:\n  - link: /\n    sections:\n      - { type: intro, title: 이름${menu} }\n      - { title: 본문, source: a.md, type: text }`;
+  const menu = async (value) => (await site(t, { 'a.md': '글', 'page.yaml': page(value) })).read('index.html');
+  assert.match(await menu(', menu: 소개'), /href="#intro"[^>]*>\s*소개/);
+  assert.doesNotMatch(await menu(''), /href="#intro"/);
 });

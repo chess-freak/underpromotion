@@ -48,10 +48,10 @@ marp: true
 
 ## 이름과 한 줄 소개: intro
 
-문서 없이 큰 제목과 한 줄 소개를 놓습니다. 원하는 순서에 적고, `title`과 `description`은 적은 것만 보입니다. 메뉴에는 들지 않습니다.
+문서 없이 큰 제목과 한 줄 소개를 놓습니다. 원하는 순서에 적고, `title`과 `description`은 적은 것만 보입니다. 메뉴에는 들지 않지만, `menu`를 적으면 그 이름으로 첫 화면의 메뉴에 넣습니다.
 
 ```yaml
-- { type: intro, title: 내 이름, description: 한 줄 소개 }
+- { type: intro, menu: 소개, title: 내 이름, description: 한 줄 소개 }
 ```
 
 `page.yaml`에 첫 화면(`/`)을 적지 않은 사이트는 `configure.yaml`의 `title`과 `description`으로 맨 위에 자동으로 놓습니다. 다른 구역도 `title`을 적지 않으면 제목 없이 내용만 나오고 메뉴에 들지 않습니다.
