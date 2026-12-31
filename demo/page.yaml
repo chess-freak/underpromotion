@@ -28,6 +28,9 @@ pages:
         type: timeline
         items:
           - period: 2026.12
+            title: v1.1.0 공개
+            description: "Marp 글을 표지와 문서로 열기, 코드 복사 버튼, 설명서 추가"
+          - period: 2026.12
             title: v1 공개
             description: "다크 모드, 검색, 타임라인, 새 목록 모양 추가"
           - period: 2026.12
