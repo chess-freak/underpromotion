@@ -83,7 +83,7 @@ portrait: 프로젝트-세로.md
 | 적지 않음 | `프로젝트.md` | `프로젝트.md` |
 | 적음 | `프로젝트.md` | `프로젝트-세로.md` |
 
-예시는 [데모](../demo/docs/projects/notation.yaml)에 있습니다.
+예시는 [데모](https://github.com/chess-freak/underpromotion/blob/main/demo/docs/projects/notation.yaml)에 있습니다.
 
 세로용 문서에는 `size: a4`를 적습니다. [등록한 Marp 테마](configure.md#marp-테마)는 글 맨 위의 `theme`과 `size`로 고릅니다. 따로 열리지 않고 원래 글의 자리에서 보이며, 내용은 두 파일에 각각 적습니다. 인쇄에는 원래 글을 씁니다.
 

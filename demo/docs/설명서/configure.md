@@ -25,7 +25,7 @@ lang: en                        # 문서의 언어. 없으면 ko. 스크린 리�
 css: style.css
 ```
 
-기본 CSS 다음에 불러오므로 바꿀 것만 적으면 됩니다. 쓸 수 있는 변수는 [variables.css](../builder/theme/includes/css/variables.css)에 있습니다.
+기본 CSS 다음에 불러오므로 바꿀 것만 적으면 됩니다. 쓸 수 있는 변수는 [variables.css](https://github.com/chess-freak/underpromotion/blob/main/builder/theme/includes/css/variables.css)에 있습니다.
 
 ```css
 :root {
@@ -71,7 +71,7 @@ section {
 }
 ```
 
-`url()`로 가리킨 그림과 글꼴은 사이트에 복사합니다. `@import`는 `'default'` 같은 테마 이름과 웹 주소만 되고 다른 CSS 파일은 불러오지 않습니다. 웹 글꼴은 `@import` 대신 테마 파일의 `@font-face`로 적습니다. 예시는 [데모의 테마](../demo/themes/doc.css)입니다. `css`에 적은 파일은 여전히 슬라이드 안쪽에 적용되지 않습니다.
+`url()`로 가리킨 그림과 글꼴은 사이트에 복사합니다. `@import`는 `'default'` 같은 테마 이름과 웹 주소만 되고 다른 CSS 파일은 불러오지 않습니다. 웹 글꼴은 `@import` 대신 테마 파일의 `@font-face`로 적습니다. 예시는 [데모의 테마](https://github.com/chess-freak/underpromotion/blob/main/demo/themes/doc.css)입니다. `css`에 적은 파일은 여전히 슬라이드 안쪽에 적용되지 않습니다.
 
 ## PDF로 저장
 
