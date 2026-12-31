@@ -234,10 +234,10 @@ test('timeline은 기간과 설명을 이스케이프해 보여주고, 잘못 �
 test('다크 모드는 dark: false로 끈다', async (t) => {
   const on = await site(t, { 'a.md': '# A' });
   assert.match(on.read('style/style.css'), /:root:where\(\[data-theme="dark"\]\)/);
-  assert.match(on.read('index.html'), /prefers-color-scheme: dark[\s\S]*class="theme-toggle"/);
+  assert.match(on.read('index.html'), /prefers-color-scheme: dark[\s\S]*id="theme-toggle"/);
   const off = await site(t, { 'a.md': '# A', 'configure.yaml': 'dark: false' });
   assert.doesNotMatch(off.read('style/style.css'), /data-theme="dark"\]\)/);
-  assert.doesNotMatch(off.read('index.html'), /data-theme|class="theme-toggle"|prefers-color-scheme/);
+  assert.doesNotMatch(off.read('index.html'), /data-theme|id="theme-toggle"|prefers-color-scheme/);
 });
 
 test('제목에는 GitHub 규칙의 id를 붙이고, 언어를 적은 코드는 색을 입힌다', async (t) => {
@@ -523,4 +523,25 @@ test('주석 뒤의 # 제목도 글 제목이 되고, Marp 문서의 본문은 �
   const b = s.read('blog/b.html').replace(/<template[\s\S]*?<\/template>/g, ''); // 슬라이드는 그대로 둔다
   assert.equal(b.match(/<h1[^>]*>발표<\/h1>/g).length, 1);
   assert.match(b, /<h1[^>]*>다음<\/h1>/);
+});
+
+test('문서로 여는 Marp 글은 첫 장의 배경을 제목 뒤에 놓는다', async (t) => {
+  const deck = (first) => `---\nmarp: true\n---\n\n${first}\n\n---\n\n본문`;
+  const s = await site(t, {
+    'a.md': deck('<!-- _backgroundColor: "#dbe2ee" -->\n\n![bg contain](a.png)'), 'a.png': 'a',
+    'b.md': deck('<!-- _backgroundColor: black -->\n\n# 표지'),
+    'c.md': deck('# 표지') + '\n\n![bg](a.png)',
+    'd.md': deck('![bg](a.png)'), 'd.yaml': 'start: slide',
+    'e.md': deck('![bg](a.png)'), 'e.yaml': 'view: marp',
+  }, { base: '/repo' });
+  const banner = (name) => /<div class="deck-cover deck-cover--([a-z]+)" style="([^"]*)">/.exec(s.read(`${name}.html`))?.slice(1).join(' ');
+  assert.match(s.read('a.html'), /<header class="article-header article-header--banner" data-banner="">/);
+  assert.equal(banner('a'), 'image --banner-color:#dbe2ee;--banner-image:url(&quot;/repo/a.png&quot;)');
+  assert.equal(banner('b'), 'color --banner-color:black');
+  // 첫 장에 배경이 없어도 배너로 연다.
+  assert.equal(banner('c'), 'plain ');
+  for (const name of ['d', 'e']) {
+    assert.equal(banner(name), undefined);
+    assert.equal(s.read(`${name}.html`).match(/<header class="article-header"/g).length, 1);
+  }
 });

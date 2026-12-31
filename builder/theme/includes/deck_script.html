@@ -55,7 +55,7 @@
     deck.addEventListener('click', restart);
     deck.addEventListener('keydown', restart);
 
-    // 문서로 여는 글은 펼쳐 보기 자리에 첫 장만 표지로 놓는다.
+    // 문서로 여는 글은 펼쳐 보지 않는다. 글로 볼 때는 배너가 대신하고 장은 숨는다.
     const cover = box.hasAttribute('data-cover');
     /** 펼쳐 보면 모든 장이 차례로 놓이고(문서로 여는 글은 표지만), 아니면 index번째 장만 보인다. */
     const setView = (scroll, index = 0) => {
@@ -89,10 +89,16 @@
   }).filter(Boolean);
 
   const reading = document.querySelector('.deck-reading');
+  // 첫 장의 배경을 뒤에 둔 제목 줄. 슬라이드로 볼 때는 보통 제목 줄이 되고 첫 장이 표지가 된다.
+  const banner = document.querySelector('.article-header[data-banner]');
   let scrolling = ['scroll', 'read'].includes(toggle?.dataset.start);
   // 「맨 위로」는 펼쳐 보다가 아래로 내려왔을 때만 나온다.
   // 버튼은 이 스크립트보다 뒤(footer)에 있어 쓸 때 찾는다.
-  const showTop = () => document.querySelector('.scroll-top')?.classList.toggle('visible', scrolling && scrollY > 300);
+  const showTop = () => {
+    document.querySelector('#scroll-top')?.classList.toggle('visible', scrolling && scrollY > 300);
+    // 읽으며 내려가면 가리는 것이 적게 아이콘만 남긴다.
+    toggle?.classList.toggle('view-toggle--compact', scrollY > 80);
+  };
   addEventListener('scroll', showTop, { passive: true });
   decks.forEach(({ setView }) => setView(scrolling));
   if (toggle && decks.length) {
@@ -101,9 +107,11 @@
     const label = () => {
       const [icon, text] = !scrolling ? ['list', reading ? '글로 보기' : '펼쳐 보기']
         : ['display', reading ? `슬라이드로 보기 · ${shown().slides.length}장` : '슬라이드로 보기'];
-      toggle.innerHTML = `<i class="fa-solid fa-${icon}" aria-hidden="true"></i> ${text}`;
+      toggle.innerHTML = `<i class="fa-solid fa-${icon}" aria-hidden="true"></i><span>${text}</span>`;
+      // 아이콘만 남았을 때의 이름
+      toggle.title = text;
+      toggle.setAttribute('aria-label', text);
       // 앱이나 영상이 있는 표지는 가리지 않는다.
-      if (reading) toggle.classList.toggle('view-toggle--over', scrolling && !shown().slides[0].querySelector('iframe, video, audio'));
     };
     // 화면을 돌리면 보이는 쪽의 장 수가 다를 수 있다.
     matchMedia('(orientation: portrait)').addEventListener('change', label);
@@ -116,20 +124,22 @@
       scrolling = !scrolling;
       decks.forEach(({ setView }) => setView(scrolling, index));
       if (reading) reading.hidden = !scrolling;
+      banner?.classList.toggle('article-header--banner', scrolling);
       label();
       showTop();
       if (!scrolling) {
         before = { y, index };
-        shown().deck.scrollIntoView({ block: 'center', behavior: 'instant' });
+        // 문서로 여는 글은 제목이 보이게 맨 위에서 연다.
+        if (reading) scrollTo({ top: 0, behavior: 'instant' });
+        else shown().deck.scrollIntoView({ block: 'center', behavior: 'instant' });
       } else if (reading) scrollTo({ top: before?.y ?? 0, behavior: 'instant' });
       else if (before?.index === index) scrollTo({ top: before.y, behavior: 'instant' });
       else shown().slides[index]?.scrollIntoView({ block: 'start', behavior: 'instant' });
     });
-    // 표지를 눌러도 슬라이드가 열린다. 표지 안의 링크와 영상은 원래대로 동작한다.
-    if (reading) decks.forEach(({ deck }) => deck.querySelector('.deck-slides').addEventListener('click', (event) => {
-      const used = event.composedPath().some((node) => node.matches?.('a, button, input, video, audio, summary'));
-      if (scrolling && !used) toggle.click();
-    }));
+    // 배너를 눌러도 슬라이드가 열린다. 배너 안의 링크는 원래대로 동작한다.
+    banner?.addEventListener('click', (event) => {
+      if (scrolling && !event.target.closest('a')) toggle.click();
+    });
     label();
     showTop();
     toggle.hidden = false;

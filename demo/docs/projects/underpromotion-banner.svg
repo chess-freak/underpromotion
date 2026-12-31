@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<rect width="1600" height="900" fill="#1c1c1f"/>
+<g transform="translate(350 195) scale(.6)">
+<g transform="rotate(-5 920 420)">
+<rect x="780" y="230" width="300" height="370" rx="18" fill="#2b2d33" stroke="#55585f" stroke-width="3"/>
+<text x="815" y="295" font-family="Menlo, Consolas, monospace" font-size="34" fill="#8b9099">marp: true</text>
+<text x="815" y="355" font-family="Menlo, Consolas, monospace" font-size="34" font-weight="700" fill="#ff9d8a"># 제목</text>
+<text x="815" y="415" font-family="Menlo, Consolas, monospace" font-size="34" fill="#e8e8e8">본문</text>
+<text x="815" y="475" font-family="Menlo, Consolas, monospace" font-size="34" fill="#e8e8e8">---</text>
+<text x="815" y="535" font-family="Menlo, Consolas, monospace" font-size="34" font-weight="700" fill="#ff9d8a">## 다음 장</text>
+</g>
+<g transform="rotate(5 1190 470)"><rect x="1030" y="350" width="360" height="240" rx="18" fill="#8d8f95"/></g>
+<rect x="1000" y="380" width="360" height="240" rx="18" fill="#f4f4f5"/>
+<text x="1035" y="450" font-family="-apple-system, sans-serif" font-size="42" font-weight="700" fill="#171717">제목</text>
+<rect x="1035" y="490" width="290" height="14" rx="7" fill="#c9cace"/>
+<rect x="1035" y="528" width="290" height="14" rx="7" fill="#c9cace"/>
+<rect x="1035" y="566" width="180" height="14" rx="7" fill="#c9cace"/>
+</g>
+</svg>

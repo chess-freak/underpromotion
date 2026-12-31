@@ -7,18 +7,30 @@ tags: [도구, 정적 사이트]
 paginate: true
 ---
 
-<!-- _class: app -->
 <!-- _paginate: false -->
+<!-- _backgroundColor: "#10231f" -->
+<!-- _color: "#ffffff" -->
 
-<iframe src="https://chess-freak.github.io/outpost/" title="outpost 실행 화면" loading="lazy"></iframe>
+![bg](outpost-banner.svg)
+
+# outpost
+
+근거와 변경 이력이<br>남는 문서
 
 ---
 
-# outpost
+## 소개
 
 Markdown으로 문서를 쓰고, 독자가 근거 자료와 판마다 달라진 내용을 확인할 수 있는 정적 사이트를 만드는 도구입니다.
 
 연구 기록, 보고서, 정책과 규격 문서처럼 「무엇을 근거로, 언제 바뀌었는가」가 중요한 글에 씁니다.
+
+---
+
+<!-- _class: app -->
+<!-- _paginate: false -->
+
+<iframe src="https://chess-freak.github.io/outpost/" title="outpost 실행 화면" loading="lazy"></iframe>
 
 ---
 

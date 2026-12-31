@@ -7,19 +7,15 @@ tags: [도구, 정적 사이트]
 paginate: true
 ---
 
-<!-- _class: cover -->
 <!-- _paginate: false -->
+<!-- _backgroundColor: "#1c1c1f" -->
+<!-- _color: "#ffffff" -->
 
-<div class="cover-text">
-<p class="cover-eyebrow">♘ 포트폴리오 · 블로그 빌더</p>
-<p class="cover-name">underpromotion</p>
-<p class="cover-tagline">한 번 쓰면 글로 읽히고,<br>누르면 슬라이드가 됩니다</p>
-</div>
-<div class="cover-art" aria-hidden="true">
-<div class="cover-source"><span>marp: true</span><br><b># 제목</b><br>본문<br>---<br><b>## 다음 장</b></div>
-<div class="cover-slide"></div>
-<div class="cover-slide cover-slide--front"><strong>제목</strong><i></i><i></i><i></i></div>
-</div>
+![bg](underpromotion-banner.svg)
+
+# underpromotion
+
+한 번 쓰면 글로 읽히고,<br>누르면 슬라이드가 됩니다
 
 ---
 
@@ -40,8 +36,8 @@ Markdown 문서만 있는 저장소를 포트폴리오와 블로그 사이트로
 
 | 여는 방법 | 보이는 모양 |
 | --- | --- |
-| 글을 열면 | 첫 장이 표지, 나머지는 이어지는 글 |
-| 표지를 누르면 | 한 장씩 넘기는 슬라이드 |
+| 글을 열면 | 제목 배너 아래로 이어지는 글 |
+| 배너를 누르면 | 한 장씩 넘기는 슬라이드 |
 
 지금 보고 있는 이 글이 그렇게 만든 것입니다.
 

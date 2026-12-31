@@ -61,6 +61,20 @@
     cursor: pointer;
 }
 
+.view-toggle span {
+    margin-left: 0.35rem;
+}
+
+.view-toggle--compact {
+    width: 44px;
+    padding: 0;
+    border-radius: 50%;
+}
+
+.view-toggle--compact span {
+    display: none;
+}
+
 .view-toggle--alone {
     right: 20px;
 }
@@ -90,35 +104,104 @@
     border-radius: 0;
 }
 
-/* 문서로 여는 글의 버튼은 표지 바로 아래에 둔다. 누를 것이 없는 표지에서는 오른쪽 아래에 얹는다. */
-.deck-cover {
-    position: relative;
+/* 블로그 글(.blog-post)과 같은 위 여백 */
+section.portfolio-section {
+    padding-top: 80px;
 }
 
-.view-toggle.view-toggle--cover {
-    position: static;
-    display: block;
-    margin: -1rem 0 2rem auto;
-}
+/* 문서로 여는 글은 첫 장의 배경을 제목 뒤에 둔다. 글자색은 배경의 종류를 따른다.
+   그림: 흰 글자와 아래쪽의 어두운 막. 색: 그 색의 밝기에 따라 검거나 흰 글자. 없음: 사이트의 색.
+   배너는 본문보다 조금 넓게 상단 메뉴(60px) 바로 아래에 붙이고, 제목 줄은 아래에 둔다. */
+@media screen {
+    .article-header.article-header--banner {
+        box-sizing: border-box;
+        /* 본문보다 양옆으로 조금 넓게. 좁은 화면에서는 남는 여백만큼만 나간다. */
+        width: auto;
+        margin-inline: calc(-1 * clamp(0px, (100vw - 100%) / 2 - 8px, 32px));
+        align-content: flex-end;
+        /* 그림이 커도 이 높이에서 자른다 */
+        min-height: 200px;
+        position: relative;
+        isolation: isolate;
+        margin-bottom: 2rem;
+        padding: 3.5rem 1.5rem calc(1.2rem + var(--banner-blur));
+        border: 0;
+        background: color-mix(in srgb, var(--text-main) 6%, var(--primary-bg));
+        cursor: pointer;
+    }
 
-.view-toggle.view-toggle--cover[hidden] {
-    display: none;
-}
+    .deck-cover {
+        --banner-text: var(--text-main);
+    }
 
-.view-toggle.view-toggle--over {
-    position: absolute;
-    right: 12px;
-    bottom: calc(2rem + 12px); /* .deck의 아래 여백 위 */
-    margin: 0;
-}
+    .deck-cover--color {
+        /* 밝은 색 위에서는 검정, 어두운 색 위에서는 흰색. var()나 light-dark()로 적어 모드마다 바뀌는 색도 따른다. */
+        --banner-text: oklch(from var(--banner-color) clamp(0, (0.65 - l) * 1000, 1) 0 0);
+    }
 
-@media print {
-    .view-toggle.view-toggle--cover {
+    .deck-cover--color .article-header.article-header--banner {
+        background: var(--banner-color);
+    }
+
+    .deck-cover--image {
+        --banner-text: #fff;
+    }
+
+    .deck-cover--image .article-header.article-header--banner {
+        background: linear-gradient(transparent 40%, rgba(0, 0, 0, 0.45) 65%, rgba(0, 0, 0, 0.75)),
+            var(--banner-image) center / cover no-repeat,
+            var(--banner-color, #333);
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    }
+
+    /* --banner-blur를 정하면 위아래 끝의 그 폭만큼 그림이 흐려지고(::before) 바탕색으로 녹아든다(::after). */
+    .article-header.article-header--banner::before,
+    .article-header.article-header--banner::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+    }
+
+    .article-header.article-header--banner::before {
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        -webkit-mask-image: linear-gradient(#000, transparent var(--banner-blur), transparent calc(100% - var(--banner-blur)), #000);
+        mask-image: linear-gradient(#000, transparent var(--banner-blur), transparent calc(100% - var(--banner-blur)), #000);
+    }
+
+    .article-header.article-header--banner::after {
+        background: linear-gradient(var(--primary-bg), transparent var(--banner-blur), transparent calc(100% - var(--banner-blur)), var(--primary-bg));
+    }
+
+    .article-header.article-header--banner :is(h1, .article-meta, .article-tag, .btn-social) {
+        color: var(--banner-text);
+    }
+
+    .article-header.article-header--banner .btn-social {
+        border-color: color-mix(in srgb, var(--banner-text) 45%, transparent);
+        background: transparent;
+    }
+
+    .article-header.article-header--banner .btn-social:hover {
+        background: color-mix(in srgb, var(--banner-text) 15%, transparent);
+    }
+
+    .article-header.article-header--banner ~ .deck {
         display: none;
     }
+
+    body:has(.article-header--banner) {
+        margin-top: 0;
+    }
+
+    section.portfolio-section:has(.article-header--banner) {
+        padding-top: 60px;
+    }
+
 }
 
-/* 표지 아래의 본문. 슬라이드로 볼 때는 숨긴다. 인쇄에는 슬라이드만 쓴다. */
+/* 배너 아래의 본문. 슬라이드로 볼 때는 숨긴다. 인쇄에는 슬라이드만 쓴다. */
 /* 프로젝트 본문의 안쪽 여백은 제목 줄 바로 아래에서처럼 없앤다 */
 .deck-reading.portfolio-body {
     padding-top: 0;

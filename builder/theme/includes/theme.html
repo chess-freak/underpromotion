@@ -13,7 +13,7 @@
     apply();
     system.addEventListener('change', apply);
     document.addEventListener('click', (event) => {
-      if (!event.target.closest('.theme-toggle')) return;
+      if (!event.target.closest('#theme-toggle')) return;
       const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
       // 시스템과 같은 모드를 고르면 다시 시스템을 따른다.
       chosen = next === systemTheme() ? null : next;

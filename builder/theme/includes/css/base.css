@@ -185,38 +185,64 @@ footer .container {
     color: var(--accent-color);
 }
 
-/* 맨 위로 */
-.scroll-top {
-    position: fixed;
-    right: 17px;
-    bottom: 76px;
-    z-index: 1000;
-    width: 50px;
-    height: 50px;
-    opacity: 0;
-    pointer-events: none;
-    transition: var(--transition);
+/* 본문의 iframe 가운데에 놓는 「시연해보기」. 마우스를 올리거나(손가락은 한 번 누르면) 흐려지며 나온다. */
+@media screen {
+    .embed-idle {
+        pointer-events: none;
+        transition: filter 0.2s;
+    }
+
+    .embed-hint--open + .embed-idle {
+        filter: blur(4px);
+    }
 }
 
-.scroll-top.visible {
-    opacity: 1;
-    pointer-events: auto;
+/* 보이지 않는 버튼은 눌리지 않는다. 손가락은 누르는 순간 :hover가 되어, 누른 적이 있는지로 가린다. */
+@media screen and (hover: none) {
+    .embed-hint:not(.embed-hint--open) button:not(:focus-visible) {
+        opacity: 0;
+        pointer-events: none;
+    }
 }
 
-.scroll-top .btn {
+@media screen and (hover: hover) {
+    .embed-hint > div:not(:hover) > button:not(:focus-visible) {
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .embed-hint:has(:hover, :focus-visible) + .embed-idle {
+        filter: blur(4px);
+    }
+}
+
+.embed-hint {
+    position: relative;
+    z-index: 1;
+    height: 0;
+}
+
+.embed-hint > div {
+    position: absolute;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 50px;
-    height: 50px;
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius);
-    background-color: var(--glass-bg);
-    backdrop-filter: blur(10px);
+}
+
+.embed-hint > div[hidden] {
+    display: none;
+}
+
+.embed-hint button {
+    padding: 10px 22px;
+    border: 0;
+    border-radius: 22px;
+    background: rgba(0, 0, 0, 0.75);
     box-shadow: var(--shadow-lg);
-    font-size: 22px;
-    line-height: 28px;
-    color: var(--accent-color);
+    color: #fff;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
 }
 
 /* 검색 */

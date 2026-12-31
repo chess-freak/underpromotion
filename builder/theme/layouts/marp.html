@@ -3,20 +3,20 @@ layout: default
 ---
 <section class="portfolio-section">
   <div class="container">
-    {% include article_header.html %}
     {% if page.reading %}
-    <div class="deck-cover">
+    <div class="deck-cover deck-cover--{{ page.bannerKind }}" style="{{ page.banner }}">
+      {% include article_header.html banner=true %}
       {% include deck.html deck=page.deck cover=true %}
-      <button type="button" class="view-toggle view-toggle--cover" data-start="read" hidden></button>
     </div>
     <div class="deck-reading {{ page.bodyClass }}">{{ page.content }}</div>
     {% else %}
+    {% include article_header.html %}
     {% include deck.html deck=page.deck %}
     {% endif %}
   </div>
   <div class="container">{% include post_nav.html %}</div>
 </section>
 
-{% unless page.reading %}<button type="button" class="view-toggle{% unless site.dark %} view-toggle--alone{% endunless %}" data-start="{{ page.start }}" hidden></button>{% endunless %}
+<button type="button" class="view-toggle{% unless site.dark %} view-toggle--alone{% endunless %}" data-start="{{ page.start }}" hidden></button>
 
 {% include deck_script.html %}

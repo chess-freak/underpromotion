@@ -122,12 +122,15 @@
     width: 35px;
 }
 
-/* 다크 모드 버튼. 지금 모드에서 바꿀 쪽의 그림을 보여준다 */
-.theme-toggle {
+/* 오른쪽 아래에 떠 있는 둥근 버튼: 다크 모드, 맨 위로. 하나만 고칠 때는 id를 쓴다 */
+.float-button {
     position: fixed;
     right: 20px;
     bottom: 20px;
     z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 44px;
     height: 44px;
     border: 1px solid var(--line-color);
@@ -137,20 +140,34 @@
     box-shadow: var(--shadow-lg);
     color: var(--text-main);
     cursor: pointer;
+    transition: var(--transition);
 }
 
-.theme-toggle:hover {
+.float-button:hover {
     border-color: var(--accent-color);
     color: var(--accent-color);
 }
 
-.theme-toggle .fa-sun,
-[data-theme="dark"] .theme-toggle .fa-moon {
+/* 다크 모드 버튼. 지금 모드에서 바꿀 쪽의 그림을 보여준다 */
+#theme-toggle .fa-sun,
+[data-theme="dark"] #theme-toggle .fa-moon {
     display: none;
 }
 
-[data-theme="dark"] .theme-toggle .fa-sun {
+[data-theme="dark"] #theme-toggle .fa-sun {
     display: inline-block;
+}
+
+/* 맨 위로. 다크 모드 버튼 위에 놓는다 */
+#scroll-top {
+    bottom: 72px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+#scroll-top.visible {
+    opacity: 1;
+    pointer-events: auto;
 }
 
 /* 좁은 화면에서는 사이트 이름을 빼고 메뉴에 폭을 준다 */

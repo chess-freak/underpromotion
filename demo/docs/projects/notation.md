@@ -8,13 +8,18 @@ paginate: true
 ---
 
 <!-- _paginate: false -->
-<!-- _backgroundColor: "#dbe2ee" -->
+<!-- _backgroundColor: "#141b2b" -->
+<!-- _color: "#ffffff" -->
 
-![bg contain](notation-screen.png)
+![bg](notation-banner.svg)
+
+# notation
+
+코드를 읽어 그리는<br>클래스 다이어그램
 
 ---
 
-# notation
+## 소개
 
 소스코드를 읽어 클래스 다이어그램을 그려주는 프로그램입니다. Gemini CLI를 이용하여 개발하였습니다. 체스 기보처럼 코드 구조를 읽고 기록한다는 뜻으로 이름을 정했습니다.
 
@@ -25,6 +30,12 @@ paginate: true
 - **입력:** 코드 직접 입력, ZIP 파일, 로컬 Git 폴더, 원격 Git 저장소
 - **언어:** JavaScript, JSX, TypeScript, TSX, Java, Python, C++, C#
 - **관계:** 클래스, 인터페이스, 멤버, 상속, 구현, 연관
+
+---
+
+## 화면
+
+![w:860](notation-screen.png)
 
 ---
 
