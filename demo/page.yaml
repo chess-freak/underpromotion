@@ -48,6 +48,18 @@ pages:
     type: portfolio
     nav: false
 
+  - link: /docs/
+    title: 설명서
+    sections:
+      - { source: docs/설명서.md, type: text }
+
+  # 설명서 각 글의 상세 페이지를 만든다. 차례는 위의 설명서.md에 적으므로 메뉴에는 넣지 않는다.
+  - link: /docs/all/
+    title: 설명서 전체
+    source: docs/설명서
+    type: post
+    nav: false
+
   - link: /blog/
     title: 가이드
     description: 이 사이트를 만든 underpromotion으로 글과 슬라이드를 어떻게 쓰는지 보여줍니다.

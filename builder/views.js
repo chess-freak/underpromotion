@@ -28,9 +28,13 @@ export function createViews({ root, byId, themes, links: { resolveLink, resolveH
   const articlePage = async (doc) => {
     const page = { ...doc, social: doc.beside.social, content: doc.html, layout: doc.listType === 'portfolio' ? 'portfolio' : 'blog' };
     if (doc.view !== 'marp') return page;
+    const deck = await makeDeck(doc);
+    // view나 start를 적지 않은 글은 표지와 문서로 연다. 한 장뿐이면 넘길 것이 없다.
+    const reading = doc.beside.view === undefined && doc.beside.start === undefined && deck.html.split('<svg data-marpit-svg').length > 2;
     // 스스로 넘어가는 글은 start를 적지 않으면 한 장씩 보며 시작한다.
-    const start = doc.beside.start ?? (doc.beside.autoplay ? 'slide' : 'scroll');
-    return { ...page, start, deck: await makeDeck(doc), layout: 'marp' };
+    const start = reading ? 'read' : doc.beside.start ?? (doc.beside.autoplay ? 'slide' : 'scroll');
+    // 본문의 모양은 같은 목록의 Markdown 글과 같게 한다. page.layout이 그 모양이다.
+    return { ...page, start, reading, deck, bodyClass: page.layout === 'portfolio' ? 'portfolio-body' : 'blog-post-content', layout: 'marp' };
   };
 
   return { articlePage, makeDeck };

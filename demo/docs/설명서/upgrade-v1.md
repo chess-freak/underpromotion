@@ -15,7 +15,7 @@ uses: chess-freak/underpromotion/.github/workflows/build.yml@v1
 | `v0` | `v1` |
 | --- | --- |
 | `view: split` | `view`를 지우고, 나란히 놓을 내용은 Marp의 `![bg left](그림.png)`를 쓴다 |
-| `view: marp-reactive` | `view`를 지우거나 `marp`를 적는다. 세로 화면용 문서는 [portrait](writing.md#세로-화면용-슬라이드-portrait)에 적는다 |
+| `view: marp-reactive` | `view: marp`를 적는다. 세로 화면용 문서는 [portrait](writing.md#세로-화면용-슬라이드-portrait)에 적는다 |
 
 ## 달라지는 모양
 

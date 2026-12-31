@@ -10,12 +10,17 @@ author: 이름
 copyright: 이름                   # 맨 아래 저작권 표시. 없으면 author
 email: me@example.com            # 적으면 첫 화면에 연락 구역이 생긴다
 icon: icon.png
+image: share.png                  # 그림이 없는 페이지를 공유할 때 보여줄 그림
 color: { accent-color: "#6799fa" }
 css: style.css                  # 기본 모양에 덧씌울 CSS. 아래 참고
 dark: false                     # 시스템의 다크 모드를 따르지 않는다
 marp_themes: themes/doc.css     # Marp 테마. 여러 개면 [a.css, b.css]
 lang: en                        # 문서의 언어. 없으면 ko. 스크린 리더와 번역기가 본다
 ```
+
+## 공유용 그림: image
+
+`configure.yaml`에 `image`를 적으면, 그림이 없는 페이지(첫 화면, 목록, 그림 없는 글)를 공유할 때 이 그림을 보여줍니다(`og:image`). 문서 폴더 안의 파일이나 `https://` 주소를 적습니다. 글에 `thumbnail`이나 본문 그림이 있으면 그 그림이 앞섭니다. 문서 폴더의 파일은 `--url`로 사이트 주소를 알 때만 태그에 넣으며, GitHub Actions에서는 자동으로 압니다.
 
 ## CSS 바꾸기
 
@@ -25,7 +30,7 @@ lang: en                        # 문서의 언어. 없으면 ko. 스크린 리�
 css: style.css
 ```
 
-기본 CSS 다음에 불러오므로 바꿀 것만 적으면 됩니다. 쓸 수 있는 변수는 [variables.css](../builder/theme/includes/css/variables.css)에 있습니다.
+기본 CSS 다음에 불러오므로 바꿀 것만 적으면 됩니다. 쓸 수 있는 변수는 [variables.css](https://github.com/chess-freak/underpromotion/blob/main/builder/theme/includes/css/variables.css)에 있습니다.
 
 ```css
 :root {
@@ -71,7 +76,7 @@ section {
 }
 ```
 
-`url()`로 가리킨 그림과 글꼴은 사이트에 복사합니다. `@import`는 `'default'` 같은 테마 이름과 웹 주소만 되고 다른 CSS 파일은 불러오지 않습니다. 웹 글꼴은 `@import` 대신 테마 파일의 `@font-face`로 적습니다. 예시는 [데모의 테마](../demo/themes/doc.css)입니다. `css`에 적은 파일은 여전히 슬라이드 안쪽에 적용되지 않습니다.
+`url()`로 가리킨 그림과 글꼴은 사이트에 복사합니다. `@import`는 `'default'` 같은 테마 이름과 웹 주소만 되고 다른 CSS 파일은 불러오지 않습니다. 웹 글꼴은 `@import` 대신 테마 파일의 `@font-face`로 적습니다. 예시는 [데모의 테마](https://github.com/chess-freak/underpromotion/blob/main/demo/themes/doc.css)입니다. `css`에 적은 파일은 여전히 슬라이드 안쪽에 적용되지 않습니다.
 
 ## PDF로 저장
 

@@ -59,12 +59,12 @@ pages:
 
 ## 더 알아보기
 
-- [글 쓰기](docs/writing.md): 글 맨 위의 설정, 글 옆의 yaml(썸네일, 버튼, Marp), 링크와 그림
-- [페이지 구성](docs/page.md): `page.yaml`의 목록, 글의 주소
-- [사이트 정보와 모양](docs/configure.md): `configure.yaml`, CSS 바꾸기
-- [원칙](docs/principles.md): 설정과 기능을 정하는 기준
+- [글 쓰기](demo/docs/설명서/writing.md): 글 맨 위의 설정, 글 옆의 yaml(썸네일, 버튼, Marp), 링크와 그림
+- [페이지 구성](demo/docs/설명서/page.md): `page.yaml`의 목록, 글의 주소
+- [사이트 정보와 모양](demo/docs/설명서/configure.md): `configure.yaml`, CSS 바꾸기
+- [원칙](demo/docs/설명서/principles.md): 설정과 기능을 정하는 기준
 - [버전 관리](docs/versioning.md): `v1`과 `v1.0.0` 태그, 배포하는 방법, 베타 기능
-- [v0에서 v1로 올리기](docs/upgrade-v1.md)
+- [v0에서 v1로 올리기](demo/docs/설명서/upgrade-v1.md)
 - [빌더 개발](docs/development.md): 테스트, 폴더 구조, 배포
 
 [데모 사이트](https://chess-freak.github.io/underpromotion/)

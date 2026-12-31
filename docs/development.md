@@ -14,7 +14,7 @@ builder/                     npm 패키지에 들어가는 빌더
   ├ pages/                   첫 화면, 글 목록, 검색, 404
   └ static/                  사이트에 그대로 복사하는 js, 글꼴, 아이콘
 demo/                        데모 사이트의 문서. 다른 문서 저장소와 같은 모양이다
-docs/                        사용법과 원칙
+docs/                        빌더를 고치는 사람을 위한 문서. 사용법과 원칙은 demo/docs/설명서/
 tests/                       빌더 테스트
 .github/workflows/
 ├ build.yml                  문서 저장소가 부르는 워크플로

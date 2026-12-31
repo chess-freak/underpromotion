@@ -1,6 +1,6 @@
 /* type: intro. 이름과 한 줄 소개. 맨 위에 놓으면 메뉴 아래를 넉넉히 띄운다 */
 #wrapper > .home-intro:first-child {
-    padding-top: 128px;
+    padding-top: 98px;
 }
 
 .home-intro h1 {

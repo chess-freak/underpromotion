@@ -63,6 +63,8 @@ svg[data-marpit-svg] { display: block; width: 100%; height: auto; }
 @media screen {
   :host([data-scroll]) div.marpit > svg { scroll-margin-top: 76px; }
   :host([data-scroll]) div.marpit > svg + svg { margin-top: 12px; }
+  :host([data-cover]) { cursor: pointer; }
+  :host([data-cover]) div.marpit > svg ~ svg { display: none; }
 }
 ${printCss('div.marpit > svg', 'div.marpit > svg > foreignObject > section', 'block')}
 div.marpit > svg[data-marpit-svg] { @media print { width: 100%; height: auto; } }` };

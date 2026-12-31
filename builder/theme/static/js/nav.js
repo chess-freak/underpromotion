@@ -30,12 +30,20 @@
   menu.addEventListener('touchmove', (event) => stop(event.touches[0].clientX - start.clientX, event.touches[0].clientY - start.clientY), { passive: true });
   menu.addEventListener('click', (event) => { if (event.target.closest('a')) following = true; });
 
+  // 구역의 제목이 화면 위쪽 10% 안에 들어오면 그 구역으로 본다. 앞 구역이 짧으면 둘 사이의 절반까지만 당겨서,
+  // 메뉴로 짧은 구역에 갔을 때 다음 구역이 표시되지 않게 한다.
+  const reached = ({ target }, i) => {
+    const top = target.getBoundingClientRect().top;
+    const gap = i ? top - sections[i - 1].target.getBoundingClientRect().top : Infinity;
+    return top <= Math.max(10, Math.min(innerHeight * 0.1, gap / 2));
+  };
+
   const update = () => {
     // 맨 아래에서는 짧은 마지막 구역이 화면 위까지 올라오지 못해도 그 구역으로 본다.
     const { scrollTop, scrollHeight, clientHeight } = document.scrollingElement;
     const current = scrollTop > 0 && scrollTop + clientHeight >= scrollHeight - 1
       ? sections.at(-1)
-      : sections.findLast(({ target }) => target.getBoundingClientRect().top <= 10)
+      : sections.findLast(reached)
         // intro는 메뉴 아래에서 시작하므로 맨 위에서도 보고 있는 구역으로 본다.
         ?? sections.find(({ target }) => target.classList.contains('home-intro'));
     for (const section of sections) section.item.classList.toggle('active', section === current);

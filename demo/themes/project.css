@@ -1,5 +1,4 @@
 /* @theme project */
-/* @size a4 794px 1123px */
 /* 프로젝트 상세 슬라이드. 첫 화면의 슬라이드와 같은 글꼴과 색을 쓰고 사이트의 밝고 어두운 색을 따른다. */
 @import 'default';
 
@@ -32,21 +31,5 @@ section.app iframe {
   width: 100%;
   height: 100%;
   border: 0;
-  background: #fff;
-}
-
-/* 세로용 장은 휴대폰에서도 읽히도록 글자를 키운다 */
-section[data-size="a4"] {
-  width: 794px;
-  height: 1123px;
-  font-size: 38px;
-}
-
-section[data-size="a4"] iframe {
-  flex: none;
-  width: 100%;
-  height: 390px;
-  border: 0;
-  border-radius: 12px;
   background: #fff;
 }
