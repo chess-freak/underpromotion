@@ -511,3 +511,16 @@ test('Marp 글의 상세 화면은 펼쳐 시작하고, start나 autoplay로 슬
   await assert.rejects(site(t, { 'a.md': deck, 'a.yaml': 'start: list' }), /모르는 start/);
   await assert.rejects(site(t, { 'a.md': '# A', 'a.yaml': 'start: slide' }), /Marp 문서/);
 });
+
+test('주석 뒤의 # 제목도 글 제목이 되고, Marp 문서의 본문은 글 제목을 되풀이하지 않는다', async (t) => {
+  const s = await site(t, {
+    'blog/a.md': '<!-- 메모 -->\n# 진짜 제목\n\n본문',
+    'blog/b.md': '---\nmarp: true\ntitle: 발표\n---\n\n# 표지\n\n---\n\n<!-- 발표 노트 -->\n# 발표\n\n내용\n\n---\n\n# 다음',
+  });
+  const a = s.read('blog/a.html');
+  assert.match(a, /<title>진짜 제목/);
+  assert.equal(a.match(/<h1[^>]*>진짜 제목<\/h1>/g).length, 1);
+  const b = s.read('blog/b.html').replace(/<template[\s\S]*?<\/template>/g, ''); // 슬라이드는 그대로 둔다
+  assert.equal(b.match(/<h1[^>]*>발표<\/h1>/g).length, 1);
+  assert.match(b, /<h1[^>]*>다음<\/h1>/);
+});

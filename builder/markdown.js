@@ -37,6 +37,14 @@ export function createMarkdown(warnings) {
   return { parse: (body) => markdown.parse(body, {}), toHtml };
 }
 
+/** 주석뿐인 블록(메모, Marp 지시어)은 화면에 보이지 않는다. */
+const isComment = (token) => token.type === 'html_block' && !token.content.replace(/<!--[\s\S]*?-->/g, '').trim();
+/** 주석을 빼고 맨 앞에 있는 # 제목의 자리. 없으면 -1 */
+function leadingTitle(tokens) {
+  const i = tokens.findIndex((token) => !isComment(token));
+  return tokens[i]?.type === 'heading_open' && tokens[i].tag === 'h1' ? i : -1;
+}
+
 /** 둘째 장이 시작하는 토큰. 장은 ---나, headingDivider를 적었으면 그 단계의 제목에서 나뉜다. */
 function secondSlide(tokens, divider) {
   const levels = Array.isArray(divider) ? divider : [1, 2, 3, 4, 5, 6].filter((level) => level <= divider);
@@ -107,19 +115,23 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     // 제목 줄을 떼어내기 전에 둘째 장의 자리를 찾아 둔다.
     const second = doc.view === 'marp' ? secondSlide(tokens, doc.data.headingDivider) : undefined;
     let heading;
-    if (tokens[0]?.type === 'heading_open' && tokens[0].tag === 'h1') {
-      heading = plain(tokens.splice(0, 3)[1]);
-    }
+    const first = leadingTitle(tokens);
+    if (first >= 0) heading = plain(tokens.splice(first, 3)[1]);
     const paragraph = tokens.findIndex((t, i) => t.type === 'paragraph_open' && plain(tokens[i + 1]));
     const image = tokens.flatMap((t) => t.children ?? []).find((t) => t.type === 'image');
-    doc.title = escape(doc.data.title ?? (heading || doc.name));
+    const title = String(doc.data.title ?? (heading || doc.name));
+    doc.title = escape(title);
     doc.excerpt = paragraph < 0 ? '' : plain(tokens[paragraph + 1]);
     doc.summary = escape(doc.beside.summary ?? doc.excerpt.slice(0, 120));
     const thumbnail = doc.beside.thumbnail && String(doc.beside.thumbnail);
     doc.thumbnail = escape(thumbnail ? resolveLink(thumbnail, { id: doc.id, file: doc.beside.file }) : image?.attrGet('src') ?? '');
-    // Marp 문서의 html은 문서로 읽을 때의 본문이다. Marp처럼 줄바꿈을 지킨다.
+    // Marp 문서의 html은 문서로 읽을 때의 본문이다. 둘째 장이 글 제목으로 시작하면 위의 제목과 겹치므로 뺀다.
+    const reading = doc.view === 'marp' ? toReading(tokens, second) : null;
+    const repeated = reading ? leadingTitle(reading) : -1;
+    if (repeated >= 0 && plain(reading[repeated + 1]) === title) tokens.splice(tokens.indexOf(reading.splice(repeated, 3)[0]), 3);
     doc.toc = tableOfContents(tokens);
-    doc.html = doc.view === 'marp' ? toHtml(toReading(tokens, second), doc.file, { breaks: true }) : toHtml(tokens, doc.file);
+    // Marp처럼 줄바꿈을 지킨다.
+    doc.html = reading ? toHtml(reading, doc.file, { breaks: true }) : toHtml(tokens, doc.file);
     Object.assign(doc, { tokens });
   }
 }
