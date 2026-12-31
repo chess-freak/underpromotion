@@ -12,7 +12,9 @@
     let current = 0;
     let scrolling = false;
     const still = matchMedia('(prefers-reduced-motion: reduce)');
-    const show = (index) => {
+    const count = deck.querySelector('.deck-count');
+    /** auto는 스스로 넘긴 것이다. 그때는 스크린 리더가 장 번호를 읽지 않는다. */
+    const show = (index, auto = false) => {
       const previous = current;
       // 마지막 장에서 다음은 첫 장, 첫 장에서 이전은 마지막 장이다.
       current = (index + slides.length) % slides.length;
@@ -21,7 +23,8 @@
       if (current !== previous) slides[previous].querySelectorAll('video, audio').forEach((media) => { if (!media.muted) media.pause(); });
       // 넘길 때 새 장이 서서히 나타난다. 처음 열 때와 움직임을 줄인 화면에서는 바로 보인다.
       if (current !== previous && !still.matches) slides[current].animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease-out' });
-      deck.querySelector('.deck-count').textContent = `${current + 1} / ${slides.length}`;
+      count.setAttribute('aria-live', auto ? 'off' : 'polite');
+      count.textContent = `${current + 1} / ${slides.length}`;
     };
     deck.querySelectorAll('[data-step]').forEach((button) => button.addEventListener('click', () => show(current + Number(button.dataset.step))));
     deck.addEventListener('keydown', (event) => {
@@ -40,15 +43,31 @@
     // autoplay를 적은 문서는 스스로 넘어간다. 움직임을 줄이도록 설정한 방문자에게는 넘기지 않는다.
     const seconds = Number(deck.dataset.autoplay);
     let timer;
+    // 멈춤 버튼. 마우스를 올릴 수 없는 화면에서도 자동 넘김을 멈출 수 있어야 한다.
+    const play = deck.querySelector('.deck-play');
+    let paused = false;
+    const labelPlay = () => {
+      const text = paused ? '자동으로 넘기기' : '자동 넘김 멈추기';
+      play.innerHTML = `<i class="fa-solid fa-${paused ? 'play' : 'pause'}" aria-hidden="true"></i>`;
+      play.title = text;
+      play.setAttribute('aria-label', text);
+    };
+    if (play && seconds && !still.matches) {
+      play.hidden = false;
+      play.addEventListener('click', () => { paused = !paused; labelPlay(); });
+      labelPlay();
+    }
     const restart = () => {
       clearInterval(timer);
-      if (scrolling || !seconds || still.matches) return;
+      if (scrolling || paused || !seconds || still.matches) return;
       timer = setInterval(() => {
         // 마우스를 올려 읽거나 키보드로 고르는 동안에는 멈춘다. 전체 화면은 발표처럼 계속 넘긴다.
         const reading = matchMedia('(hover: hover)').matches && deck.matches(':hover') && !document.fullscreenElement;
         // 소리를 켠 영상을 보는 중에도 넘기지 않는다.
         const playing = [...slides[current].querySelectorAll('video, audio')].some((media) => !media.paused && !media.muted);
-        if (!reading && !playing && !deck.matches(':focus-visible') && !deck.querySelector(':focus-visible')) show(current + 1);
+        // 멈춤 버튼으로 다시 넘기기 시작하면 초점이 그 버튼에 남아 있어도 넘긴다.
+        const focused = deck.matches(':focus-visible') || [...deck.querySelectorAll(':focus-visible')].some((element) => element !== play);
+        if (!reading && !playing && !focused) show(current + 1, true);
       }, seconds * 1000);
     };
     // 손으로 넘기면 간격을 처음부터 다시 잰다.
@@ -66,6 +85,9 @@
         box.toggleAttribute('data-scroll', scroll);
       }
       deck.querySelector('.deck-controls').hidden = scroll;
+      // 펼쳐 놓은 장은 캐러셀이 아니다.
+      if (scroll || slides.length < 2) deck.removeAttribute('aria-roledescription');
+      else deck.setAttribute('aria-roledescription', '캐러셀');
       if (scroll) {
         slides.forEach((slide) => slide.removeAttribute('hidden'));
         if (cover) slides.slice(1).forEach((slide) => slide.querySelectorAll('video, audio').forEach((media) => { if (!media.muted) media.pause(); }));
