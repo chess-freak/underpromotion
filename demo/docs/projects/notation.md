@@ -7,10 +7,10 @@ tags: [uml, 바이브 코딩]
 paginate: true
 ---
 
-<!-- _class: app -->
 <!-- _paginate: false -->
+<!-- _backgroundColor: "#dbe2ee" -->
 
-<iframe src="https://chess-freak.github.io/notation/?repo=https://github.com/chess-freak/notation.git" title="notation 실행 화면" loading="lazy"></iframe>
+![bg contain](notation-screen.png)
 
 ---
 
