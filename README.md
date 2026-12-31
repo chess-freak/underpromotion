@@ -14,7 +14,7 @@ Markdown 문서만 있는 저장소를 포트폴리오와 블로그 사이트로
    permissions: { contents: read, pages: write, id-token: write }
    jobs:
      site:
-       uses: chess-freak/underpromotion/.github/workflows/build.yml@v0
+       uses: chess-freak/underpromotion/.github/workflows/build.yml@v1
    ```
 
 2. 저장소 Settings → Pages에서 Source를 **GitHub Actions**로 바꿉니다.
@@ -27,8 +27,8 @@ Markdown 문서만 있는 저장소를 포트폴리오와 블로그 사이트로
 Node.js 22 이상이 필요합니다. 문서 폴더에서 실행하면 저장할 때마다 새로고침됩니다.
 
 ```bash
-npx github:chess-freak/underpromotion#v0 preview
-npx github:chess-freak/underpromotion#v0 build --out _site
+npx github:chess-freak/underpromotion#v1 preview
+npx github:chess-freak/underpromotion#v1 build --out _site
 ```
 
 ## 구조
@@ -52,7 +52,7 @@ docs/                 소스. 폴더 이름과 구조는 자유
 pages:
   - link: /
     sections:
-      - { title: 소개, source: docs/소개.md, type: about }
+      - { title: 소개, source: docs/소개.md, type: profile }
       - { title: 프로젝트, source: docs/projects, type: portfolio }
   - { link: /blog/, title: 블로그, source: docs/blog, type: post }
 ```
@@ -63,7 +63,8 @@ pages:
 - [페이지 구성](docs/page.md): `page.yaml`의 목록, 글의 주소
 - [사이트 정보와 모양](docs/configure.md): `configure.yaml`, CSS 바꾸기
 - [원칙](docs/principles.md): 설정과 기능을 정하는 기준
-- [베타 기능](docs/beta/README.md): `v0`에 아직 없는 기능과 쓰는 법
+- [버전 관리](docs/versioning.md): `v1`과 `v1.0.0` 태그, 배포하는 방법, 베타 기능
+- [v0에서 v1로 올리기](docs/upgrade-v1.md)
 - [빌더 개발](docs/development.md): 테스트, 폴더 구조, 배포
 
 [데모 사이트](https://chess-freak.github.io/underpromotion/)
