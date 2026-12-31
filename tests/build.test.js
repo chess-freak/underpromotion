@@ -81,6 +81,19 @@ test('iframe 뒤에는 인쇄에만 보일 그림이나 주소를 붙인다', as
   assert.ok(s.has('blog/s.png'));
 });
 
+test('list: full은 iframe을 실행하지 않고 그림이나 주소를 보여준다', async (t) => {
+  const frame = '<iframe src="https://example.com/a" title="앱" data-poster="s.png"></iframe>';
+  const s = await site(t, {
+    'page.yaml': 'pages:\n  - {link: /all/, source: blog, list: full}',
+    'blog/a.md': `# A\n\n${frame}`, 'blog/b.md': `---\nmarp: true\n---\n\n${frame}\n\n---\n\n${frame}`, 'blog/s.png': 'x',
+  });
+  const all = s.read('all/index.html');
+  assert.doesNotMatch(all, /<iframe/);
+  // 문서 하나, b의 장 둘과 b의 본문 둘
+  assert.equal(all.match(/class="iframe-still" href="https:\/\/example\.com\/a"><img src="\/blog\/s\.png"/g).length, 5);
+  assert.match(s.read('blog/a.html'), /<iframe/);
+});
+
 test('PDF를 만들 Chrome이 없으면 알려주고, PDF 버튼은 인쇄 창을 연다', async (t) => {
   const before = process.env.CHROME_PATH;
   process.env.CHROME_PATH = '';

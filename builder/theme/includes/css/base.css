@@ -162,6 +162,16 @@ footer .container {
     display: none;
 }
 
+/* 펼쳐 보는 화면에서 iframe 자리에 보이는 것 */
+.iframe-still {
+    display: block;
+    text-align: center;
+}
+
+.iframe-still img {
+    max-width: 100%;
+}
+
 /* 글 아래의 링크 버튼 */
 .btn-social {
     display: inline-flex;

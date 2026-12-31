@@ -47,14 +47,20 @@ export function createViews({ root, byId, themes, links: { resolveLink, resolveH
     return html.replace(/(<h[1-6][^>]*?\sid="|\shref="#)([^"]*)/g, (match, start, id) => (ids.has(decode(id)) ? `${start}${prefix}-${id}` : match));
   };
 
+  /** 펼쳐 보는 화면은 PDF와 같게 한다. iframe은 불러오지 않고, 인쇄에 대신 보이는 그림이나 주소를 화면에도 놓는다. */
+  const withoutFrames = (html) => html.replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>(<(?:a|span) class="iframe-)print"/gi, '$1still"')
+    .replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, '');
+
   /** list: full에 펼쳐 놓는 글. 제목 배너 아래에 상세 화면의 본문을, 슬라이드로 여는 글은 모든 장을 놓는다. */
   const fullEntry = async (doc, anchor) => {
     const entry = { ...doc, anchor, social: doc.beside.social, bodyClass: bodyClass(doc) };
-    if (doc.view !== 'marp') return { ...entry, content: prefixAnchors(doc.html, anchor) };
+    const content = () => prefixAnchors(withoutFrames(doc.html), anchor);
+    if (doc.view !== 'marp') return { ...entry, content: content() };
     const deck = await makeDeck(doc);
+    for (const shown of [deck, deck.portrait].filter(Boolean)) shown.html = withoutFrames(shown.html);
     // 문서로 펼치는 글도 장을 함께 담아, 읽는 사람이 슬라이드로 바꿔 볼 수 있게 한다.
     const reading = readsAsDocument(doc, deck);
-    return { ...entry, deck, reading, ...(reading && { content: prefixAnchors(doc.html, anchor) }) };
+    return { ...entry, deck, reading, ...(reading && { content: content() }) };
   };
 
   return { articlePage, makeDeck, fullEntry };

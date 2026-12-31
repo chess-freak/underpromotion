@@ -71,6 +71,8 @@ ${followSite('div.marpit > svg > foreignObject > section', themed)}
 svg[data-marpit-svg] { display: block; width: 100%; height: auto; }
 [hidden] { display: none !important; }
 .iframe-print { display: none; }
+.iframe-still { display: block; text-align: center; }
+.iframe-still img { max-width: 100%; max-height: 560px; object-fit: contain; }
 @media screen {
   :host([data-scroll]) div.marpit > svg { scroll-margin-top: 76px; }
   :host([data-scroll]) div.marpit > svg + svg { margin-top: 12px; }
