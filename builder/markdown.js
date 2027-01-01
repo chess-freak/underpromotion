@@ -45,16 +45,23 @@ function leadingTitle(tokens) {
   return tokens[i]?.type === 'heading_open' && tokens[i].tag === 'h1' ? i : -1;
 }
 
+/** 글 맨 위나 <!-- headingDivider: 2 --> 주석에 적은 값. 주석이 앞선다. */
+const headingDivider = ({ data, body }) => {
+  const written = /<!--\s*headingDivider:\s*(\d|\[[\d,\s]*\])\s*-->/.exec(body)?.[1];
+  return written ? JSON.parse(written) : data.headingDivider;
+};
+
 /** 토큰마다 몇 번째 장(0부터)인지 slide에 적는다. 장은 ---나, headingDivider를 적었으면 그 단계의 제목에서 나뉜다. */
 function numberSlides(tokens, divider) {
   const levels = Array.isArray(divider) ? divider : [1, 2, 3, 4, 5, 6].filter((level) => level <= divider);
   let slide = 0;
-  // 맨 앞의 주석(Marp 설정)과 <style>은 장의 내용이 아니다.
+  // Marp처럼, 내용이나 ---가 한 번 나온 뒤에는 그 단계의 제목마다 나눈다. ---바로 뒤의 제목에서도 빈 장을 두고 나눈다.
+  // 맨 앞의 주석(Marp 설정)과 <style>은 내용이 아니다.
   let started = false;
   for (const token of tokens) {
     if (token.level === 0 && token.type === 'hr') {
       slide += 1;
-      started = false;
+      started = true;
     } else {
       if (started && token.level === 0 && token.type === 'heading_open' && levels.includes(Number(token.tag[1]))) slide += 1;
       started ||= token.type !== 'html_block' || !!token.content.replace(/<!--[\s\S]*?-->|<(style|script)\b[\s\S]*?<\/\1>/gi, '').trim();
@@ -130,7 +137,7 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     tokens.flatMap((token) => token.children ?? []).filter((token) => token.type === 'image').forEach((token) => token.attrSet('loading', 'lazy'));
     addAnchors(tokens, doc);
     // 제목 줄을 떼어내기 전에 둘째 장의 자리를 찾아 둔다.
-    if (doc.view === 'marp') numberSlides(tokens, doc.data.headingDivider);
+    if (doc.view === 'marp') numberSlides(tokens, headingDivider(doc));
     const second = doc.view === 'marp' ? tokens.find((token) => token.slide === 1) : undefined;
     let heading;
     const first = leadingTitle(tokens);
