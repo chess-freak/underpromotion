@@ -27,6 +27,12 @@ pages:
       - title: 버전 이력
         type: timeline
         items:
+          - period: 2027.01
+            title: v1.3.0 공개
+            description: "글을 모아 보는 목록과 PDF, 배너 설정 추가"
+          - period: 2026.12
+            title: v1.2.0 공개
+            description: "Marp 첫 장의 배경을 제목 배너로 놓기"
           - period: 2026.12
             title: v1.1.0 공개
             description: "Marp 글을 표지와 문서로 열기, 코드 복사 버튼, 설명서 추가"
