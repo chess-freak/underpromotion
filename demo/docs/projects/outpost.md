@@ -30,7 +30,7 @@ Markdown으로 문서를 쓰고, 독자가 근거 자료와 판마다 달라진 
 <!-- _class: app -->
 <!-- _paginate: false -->
 
-<iframe src="https://chess-freak.github.io/outpost/" title="outpost 실행 화면" loading="lazy"></iframe>
+<iframe src="https://chess-freak.github.io/outpost/" title="outpost 실행 화면" data-poster="outpost-screen.png" loading="lazy"></iframe>
 
 ---
 

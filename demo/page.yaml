@@ -51,6 +51,14 @@ pages:
     type: portfolio
     nav: false
 
+  # 프로젝트를 하나씩 누르지 않고 이어서 읽는 페이지. 인쇄해서 건넬 때도 씁니다.
+  - link: /projects/all/
+    title: 전체 보기
+    nav: false
+    sections:
+      - { type: intro, title: underpromotion, description: "한 번 쓰면 글로 읽히고, 누르면 슬라이드가 됩니다" }
+      - { sources: [docs/projects/outpost.md, docs/projects], type: portfolio, list: collection, exclude: [app] }
+
   - link: /docs/
     title: 설명서
     sections:

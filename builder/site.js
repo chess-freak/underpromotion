@@ -7,8 +7,9 @@ import { encodePath, escape } from './text.js';
 export function assignUrls(documents, pages) {
   const home = pages.find((page) => page.url === '/');
   for (const doc of documents) {
-    const lists = (page) => page.sections.find((s) => s.type !== 'about' && s.matched?.includes(doc));
-    doc.list_url = (pages.find((page) => page !== home && lists(page)) ?? home).url;
+    const lists = (page, full) => page.sections.some((s) => s.type !== 'about' && (s.list === 'collection') === full && s.matched?.includes(doc));
+    const others = pages.filter((page) => page !== home);
+    doc.list_url = (others.find((page) => lists(page, false)) ?? others.find((page) => lists(page, true)) ?? home).url;
     if (doc.beside.link) {
       const slug = doc.beside.link.replace(/^\/+|\/+$/g, '');
       doc.output = `${slug}/index.html`;

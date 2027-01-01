@@ -3,7 +3,7 @@ layout: default
 ---
 <section>
     <div class="container">
-      {% include article_header.html %}
+      <div class="deck-cover deck-cover--{{ page.bannerKind }} deck-cover--still" style="{{ page.banner }}">{% include article_header.html banner=true %}</div>
       <div class="portfolio-body">
         {{ page.content }}
       </div>

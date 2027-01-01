@@ -7,9 +7,10 @@ import { writeFeeds, writeSearchIndex } from './feeds.js';
 import { createLinks } from './links.js';
 import { createMarkdown, renderDocuments } from './markdown.js';
 import { createOutput } from './output.js';
+import { findChrome, writePdfs } from './pdf.js';
 import { createRenderer, THEME } from './render.js';
 import { assignUrls, homeNavigation, linkNeighbors, siteInfo } from './site.js';
-import { escape, isExternal } from './text.js';
+import { escape, isExternal, paginate } from './text.js';
 import { createViews } from './views.js';
 
 const KATEX = path.dirname(createRequire(import.meta.url).resolve('katex'));
@@ -54,13 +55,36 @@ function createPageWriter(output, base) {
 }
 
 /** page.yaml의 페이지와 검색, 404 */
-async function writeListPages({ pages, site, makeDeck, render, writePage, write }) {
+async function writeListPages({ pages, site, makeDeck, fullEntry, render, writePage, write, pdfJobs, warnings }) {
   const navigation = homeNavigation(pages, site);
   const escapeItem = (item) => Object.fromEntries(Object.entries(item).map(([key, value]) => [key, escape(value)]));
   // 소개에 놓은 Marp 문서는 슬라이드로 보여준다. marp.js를 한 번만 쓰도록 차례로 만든다.
   const withDecks = async (documents) => {
     const result = [];
     for (const doc of documents) result.push(doc.view.startsWith('marp') ? { ...doc, deck: await makeDeck(doc) } : doc);
+    return result;
+  };
+  /** 펼쳐 놓은 글의 장은 하나의 슬라이드처럼 넘기므로 쪽 번호도 이어 매긴다. 세로용 장은 그것끼리 센다. */
+  const numberThrough = (entries) => {
+    const decks = entries.map((entry) => entry.deck).filter(Boolean);
+    for (const list of [decks, decks.map((deck) => deck.portrait ?? deck)]) {
+      const sizes = list.map((deck) => deck.count - deck.skipped.size);
+      const total = sizes.reduce((sum, size) => sum + size, 0);
+      let offset = 0;
+      list.forEach((deck, i) => {
+        // 세로용이 따로 없는 글의 장은 가로 순서의 번호를 그대로 둔다.
+        if (list === decks || deck !== decks[i]) deck.html = paginate(deck.html, offset, total);
+        offset += sizes[i];
+      });
+    }
+  };
+  const expand = async (section) => {
+    const result = [];
+    const used = new Set();
+    for (const [i, doc] of section.documents.entries()) result.push(await fullEntry(doc, `${section.id}-${i + 1}`, { exclude: section.exclude, notes: section.notes, used }));
+    const unused = (section.exclude ?? []).filter((name) => !used.has(name));
+    if (unused.length) warnings.push(`page.yaml: exclude의 ${unused.join(', ')}은(는) 어느 장의 _class에도 없습니다`);
+    numberThrough(result);
     return result;
   };
   for (const page of pages) {
@@ -70,11 +94,23 @@ async function writeListPages({ pages, site, makeDeck, render, writePage, write 
       sections.push({ ...section, title: escape(section.title),
         ...(section.type === 'intro' && (section.fromSite ? { title: site.title, description: site.description } : { description: escape(section.description) })),
         ...(section.type === 'about' && { documents: await withDecks(section.documents) }),
+        ...(section.list === 'collection' && { documents: await expand(section) }),
         ...(section.type === 'timeline' && { items: section.items.map(escapeItem) }) });
     }
-    const hasDeck = sections.some((section) => section.type === 'about' && section.documents.some((doc) => doc.deck));
+    const hasDeck = sections.some((section) => section.documents?.some((doc) => doc.deck));
+    // 펼쳐 보는 페이지는 PDF도 만든다. 슬라이드로 바꿔 볼 것이 있으면 슬라이드 PDF를 하나 더 만든다.
+    const collections = sections.filter((section) => section.list === 'collection');
+    let pdf = null;
+    if (pdfJobs && collections.length) {
+      const job = (query) => {
+        const file = `${path.posix.dirname(page.output)}/${query}.pdf`.replace(/^\.\//, '');
+        pdfJobs.push({ url: page.url, query, file });
+        return `${page.url}${query}.pdf`;
+      };
+      pdf = { document: job('document'), slides: collections.some((section) => section.documents.some((doc) => doc.deck)) ? job('slides') : null };
+    }
     writePage(page.output, await render('pages/page.html', { url: page.url, title: escape(page.title ?? page.name),
-      description: escape(page.description), summary: escape(page.description), sections, has_deck: hasDeck, is_home: isHome, contact: page.contact, navigation: isHome ? navigation : null }), `${decodeURI(page.url)} 페이지`);
+      description: escape(page.description), summary: escape(page.description), sections, has_deck: hasDeck, pdf, is_home: isHome, contact: page.contact, navigation: isHome ? navigation : null }), `${decodeURI(page.url)} 페이지`);
   }
   write('search/index.html', await render('pages/search.html', { url: '/search/', title: '검색' }));
   write('404.html', await render('pages/404.html', { url: '/404.html', title: '404' }));
@@ -107,6 +143,7 @@ function copyFiles(output, { root, assets, icon }) {
 }
 
 /** 빌드가 멈춰도 그때까지의 경고에 원인이 있을 수 있어, 오류에 함께 담는다. */
+/** pdf를 켜면 펼쳐 보는 페이지의 PDF를 함께 만든다. */
 export async function build(options) {
   const warnings = [];
   try {
@@ -117,7 +154,7 @@ export async function build(options) {
   }
 }
 
-async function buildSite({ root = '.', out = '_site', url = '', base = '' } = {}, warnings) {
+async function buildSite({ root = '.', out = '_site', url = '', base = '', pdf = false } = {}, warnings) {
   ({ root, out, url, base } = readOptions({ root, out, url, base }));
   const config = readConfig(root, warnings);
   if (config.dark !== undefined && typeof config.dark !== 'boolean') throw new Error('configure.yaml: dark는 true나 false로 적어야 합니다');
@@ -144,14 +181,23 @@ async function buildSite({ root = '.', out = '_site', url = '', base = '' } = {}
   const site = siteInfo(config, { root, url, base, pages, icon, image });
   const render = createRenderer(site);
   const { writePage, writeMathFiles } = createPageWriter(output, base);
-  const { articlePage, makeDeck } = createViews({ root, byId, themes, links, output, warnings });
+  const { articlePage, makeDeck, fullEntry } = createViews({ root, byId, themes, links, output, warnings });
 
-  await writeListPages({ pages, site, makeDeck, render, writePage, write: output.write });
+  const wantsPdf = pdf && pages.some((page) => page.sections.some((section) => section.list === 'collection'));
+  const chrome = wantsPdf ? findChrome() : null;
+  if (wantsPdf && !chrome) warnings.push('Chrome을 찾지 못해 PDF를 만들지 않았습니다. PDF 버튼은 인쇄 창을 엽니다. 설치한 곳이 다르면 CHROME_PATH에 적으세요');
+  const pdfJobs = chrome ? [] : null;
+  await writeListPages({ pages, site, makeDeck, fullEntry, render, writePage, write: output.write, pdfJobs, warnings });
   await writeArticles({ articles, articlePage, render, writePage });
   writeMathFiles();
   await writeStyle(config, render, output);
   writeSearchIndex(output, { articles, base });
   if (url) writeFeeds(output, { pages, articles, posts, site });
   copyFiles(output, { root, assets: links.assets, icon });
+  if (pdfJobs?.length) {
+    const taken = pdfJobs.find((job) => existsSync(path.join(out, job.file)));
+    if (taken) throw new Error(`${taken.file}은 사이트가 만드는 PDF의 이름입니다. 파일 이름을 바꾸세요`);
+    await writePdfs(chrome, { out, base, jobs: pdfJobs });
+  }
   return { pages: output.pageCount(), warnings: [...new Set(warnings)] };
 }

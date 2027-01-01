@@ -45,26 +45,50 @@ function leadingTitle(tokens) {
   return tokens[i]?.type === 'heading_open' && tokens[i].tag === 'h1' ? i : -1;
 }
 
-/** 둘째 장이 시작하는 토큰. 장은 ---나, headingDivider를 적었으면 그 단계의 제목에서 나뉜다. */
-function secondSlide(tokens, divider) {
+/** 글 맨 위나 <!-- headingDivider: 2 --> 주석에 적은 값. 주석이 앞선다. */
+const headingDivider = ({ data, body }) => {
+  const written = /<!--\s*headingDivider:\s*(\d|\[[\d,\s]*\])\s*-->/.exec(body)?.[1];
+  return written ? JSON.parse(written) : data.headingDivider;
+};
+
+/** 토큰마다 몇 번째 장(0부터)인지 slide에 적는다. 장은 ---나, headingDivider를 적었으면 그 단계의 제목에서 나뉜다. */
+function numberSlides(tokens, divider) {
   const levels = Array.isArray(divider) ? divider : [1, 2, 3, 4, 5, 6].filter((level) => level <= divider);
-  // 맨 앞의 주석(Marp 설정)과 <style>은 장의 내용이 아니다.
+  let slide = 0;
+  // Marp처럼, 내용이나 ---가 한 번 나온 뒤에는 그 단계의 제목마다 나눈다. ---바로 뒤의 제목에서도 빈 장을 두고 나눈다.
+  // 맨 앞의 주석(Marp 설정)과 <style>은 내용이 아니다.
   let started = false;
-  return tokens.find((token) => {
-    if (token.level === 0 && (token.type === 'hr' || (started && token.type === 'heading_open' && levels.includes(Number(token.tag[1]))))) return true;
-    started ||= token.type !== 'html_block' || !!token.content.replace(/<!--[\s\S]*?-->|<(style|script)\b[\s\S]*?<\/\1>/gi, '').trim();
-    return false;
-  });
+  for (const token of tokens) {
+    if (token.level === 0 && token.type === 'hr') {
+      slide += 1;
+      started = true;
+    } else {
+      if (started && token.level === 0 && token.type === 'heading_open' && levels.includes(Number(token.tag[1]))) slide += 1;
+      started ||= token.type !== 'html_block' || !!token.content.replace(/<!--[\s\S]*?-->|<(style|script)\b[\s\S]*?<\/\1>/gi, '').trim();
+    }
+    token.slide = slide;
+  }
 }
 
-/** 표지로 보여주는 첫 장과 장 구분선을 빼고, 슬라이드에만 뜻이 있는 것을 정리한다.
-    <style>은 사이트 전체에 번지고, ![bg]의 설명은 배치를 정하는 말이다. */
+const isBackground = (token) => token.type === 'image' && /^bg\b/.test(token.content);
+
+/** 장 구분선을 빼고, 슬라이드에만 뜻이 있는 것을 정리한다. <style>은 사이트 전체에 번지고, ![bg]의 설명은 배치를 정하는 말이다.
+    첫 장의 ![bg]는 표지의 배경이라 뺀다. 장이 하나뿐이면 second가 없다. */
 function toReading(tokens, second) {
-  const body = second ? tokens.slice(tokens.indexOf(second)).filter((token) => !(token.type === 'hr' && token.level === 0)) : [];
+  const cover = new Set(second ? tokens.slice(0, tokens.indexOf(second)) : tokens);
+  const emptied = new Set();
+  tokens.forEach((token, i) => {
+    if (!cover.has(token) || !token.children?.some(isBackground)) return;
+    token.children = token.children.filter((child) => !isBackground(child));
+    if (token.children.every((child) => /break$/.test(child.type) || (child.type === 'text' && !child.content.trim()))) {
+      [tokens[i - 1], token, tokens[i + 1]].forEach((part) => emptied.add(part));
+    }
+  });
+  const body = tokens.filter((token) => !(token.type === 'hr' && token.level === 0) && !emptied.has(token));
   for (const token of body) {
     if (token.type === 'html_block') token.content = token.content.replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, '');
     for (const child of token.children ?? []) {
-      if (child.type === 'image' && /^bg\b/.test(child.content)) Object.assign(child, { content: '', children: [] });
+      if (isBackground(child)) Object.assign(child, { content: '', children: [] });
     }
   }
   return body;
@@ -113,7 +137,8 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     tokens.flatMap((token) => token.children ?? []).filter((token) => token.type === 'image').forEach((token) => token.attrSet('loading', 'lazy'));
     addAnchors(tokens, doc);
     // 제목 줄을 떼어내기 전에 둘째 장의 자리를 찾아 둔다.
-    const second = doc.view === 'marp' ? secondSlide(tokens, doc.data.headingDivider) : undefined;
+    if (doc.view === 'marp') numberSlides(tokens, headingDivider(doc));
+    const second = doc.view === 'marp' ? tokens.find((token) => token.slide === 1) : undefined;
     let heading;
     const first = leadingTitle(tokens);
     if (first >= 0) heading = plain(tokens.splice(first, 3)[1]);
@@ -125,13 +150,32 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     doc.summary = escape(doc.beside.summary ?? doc.excerpt.slice(0, 120));
     const thumbnail = doc.beside.thumbnail && String(doc.beside.thumbnail);
     doc.thumbnail = escape(thumbnail ? resolveLink(thumbnail, { id: doc.id, file: doc.beside.file }) : image?.attrGet('src') ?? '');
-    // Marp 문서의 html은 문서로 읽을 때의 본문이다. 둘째 장이 글 제목으로 시작하면 위의 제목과 겹치므로 뺀다.
+    const banner = doc.beside.banner && String(doc.beside.banner);
+    doc.banner = banner ? `--banner-image:url(&quot;${escape(resolveLink(banner, { id: doc.id, file: doc.beside.file }))}&quot;)` : '';
+    doc.bannerKind = banner ? 'image' : 'plain';
+    // Marp 문서의 html은 문서로 읽을 때의 본문이다. 글 제목으로 시작하면 위의 제목과 겹치므로 뺀다.
     const reading = doc.view === 'marp' ? toReading(tokens, second) : null;
     const repeated = reading ? leadingTitle(reading) : -1;
     if (repeated >= 0 && plain(reading[repeated + 1]) === title) tokens.splice(tokens.indexOf(reading.splice(repeated, 3)[0]), 3);
     doc.toc = tableOfContents(tokens);
     // Marp처럼 줄바꿈을 지킨다.
     doc.html = reading ? toHtml(reading, doc.file, { breaks: true }) : toHtml(tokens, doc.file);
+    // 모아 펼치는 화면의 본문. 뺄 장은 빼고, comments(장마다의 발표자 노트)를 주면 그 장의 끝에 펼친다.
+    if (reading) {
+      doc.htmlWithout = (skipped, comments = []) => {
+        const note = (text) => {
+          const parsed = parse(text);
+          visit(parsed);
+          return toHtml(parsed, doc.file, { breaks: true });
+        };
+        const count = Math.max(comments.length, ...reading.map((token) => token.slide + 1));
+        return Array.from({ length: count }, (_, slide) => {
+          if (skipped.has(slide)) return '';
+          const body = toHtml(reading.filter((token) => token.slide === slide), doc.file, { breaks: true });
+          return comments[slide]?.length ? `${body}<div class="note">\n${comments[slide].map(note).join('')}</div>\n` : body;
+        }).join('');
+      };
+    }
     Object.assign(doc, { tokens });
   }
 }

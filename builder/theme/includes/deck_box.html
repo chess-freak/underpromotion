@@ -1,13 +1,14 @@
 {% if include.deck.fonts != "" %}<style>{{ include.deck.fonts }}</style>
-{% endif %}<div class="deck{% if include.kind %} deck--{{ include.kind }}{% endif %}"{% if include.deck.autoplay %} data-autoplay="{{ include.deck.autoplay }}"{% endif %}{% if include.deck.locked %} data-zoom="false"{% endif %} tabindex="0" aria-label="슬라이드" style="--ratio: {{ include.deck.ratio }}">
-  <div class="deck-slides"{% if include.cover %} data-cover{% endif %}>
+{% endif %}<div class="deck{% if include.kind %} deck--{{ include.kind }}{% endif %}"{% if include.deck.autoplay %} data-autoplay="{{ include.deck.autoplay }}"{% endif %}{% if include.deck.locked %} data-zoom="false"{% endif %} tabindex="0" role="group" aria-label="슬라이드" style="--ratio: {{ include.deck.ratio }}">
+  <div class="deck-slides"{% if include.cover %} data-cover{% endif %}{% if include.paged %} data-page{% endif %}>
     <template shadowrootmode="open">
       <style>{{ include.deck.css }}</style>
       {{ include.deck.html }}
     </template>
   </div>
   <div class="deck-controls" hidden>
-    <button type="button" data-step="-1" aria-label="이전 장"><i class="fa-solid fa-chevron-left"></i></button>
+    {% if include.deck.autoplay %}<button type="button" class="deck-play" hidden></button>
+    {% endif %}<button type="button" data-step="-1" aria-label="이전 장"><i class="fa-solid fa-chevron-left"></i></button>
     <span class="deck-count" aria-live="polite"></span>
     <button type="button" data-step="1" aria-label="다음 장"><i class="fa-solid fa-chevron-right"></i></button>
     <button type="button" class="deck-full" aria-label="전체 화면"><i class="fa-solid fa-expand"></i></button>
