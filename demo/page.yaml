@@ -5,8 +5,8 @@ pages:
       - type: intro
         menu: 소개
         title: underpromotion
-        description: 한 번 쓰면 글로 읽히고, 누르면 슬라이드가 됩니다
-      - title: Markdown → 결과
+        description: Marp 슬라이드 하나로 블로그 글, 발표 자료, PDF까지
+      - title: Marp → 결과
         source: docs/비교.md
         type: text
         nav: false
@@ -56,7 +56,7 @@ pages:
     title: 전체 보기
     nav: false
     sections:
-      - { type: intro, title: underpromotion, description: "한 번 쓰면 글로 읽히고, 누르면 슬라이드가 됩니다" }
+      - { type: intro, title: underpromotion, description: "Marp 슬라이드 하나로 블로그 글, 발표 자료, PDF까지" }
       - { sources: [docs/projects/outpost.md, docs/projects], type: portfolio, list: collection, exclude: [app] }
 
   - link: /docs/

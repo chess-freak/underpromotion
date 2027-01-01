@@ -15,7 +15,7 @@ paginate: true
 
 # underpromotion
 
-한 번 쓰면 글로 읽히고,<br>누르면 슬라이드가 됩니다
+Marp 슬라이드 하나로<br>블로그 글, 발표 자료, PDF까지
 
 ---
 
