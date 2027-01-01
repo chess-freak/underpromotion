@@ -116,7 +116,7 @@
   }).filter(Boolean);
 
   const reading = document.querySelector('.deck-reading');
-  // 첫 장의 배경을 뒤에 둔 제목 줄. 슬라이드로 볼 때는 보통 제목 줄이 되고 첫 장이 표지가 된다.
+  // 제목 배너. 문서로 여는 글은 배너를 누르면 그 아래에 슬라이드가 열린다.
   const banner = document.querySelector('.article-header[data-banner]');
   // list: collection에서 슬라이드로 열리는 글의 장은 펼쳐 놓는다.
   const expanded = (deck) => Boolean(deck.closest('[data-expanded]'));
@@ -230,7 +230,8 @@
       scrolling = !scrolling;
       decks.forEach(({ setView }) => setView(scrolling, index));
       if (reading) reading.hidden = !scrolling;
-      banner?.classList.toggle('article-header--banner', scrolling);
+      // 슬라이드로 볼 때도 배너는 남고, 그 아래의 장만 나온다.
+      if (reading) banner.parentElement.classList.toggle('deck-cover--open', !scrolling);
       label();
       showTop();
       if (!scrolling) {
@@ -244,7 +245,7 @@
     });
     // 배너를 눌러도 슬라이드가 열린다. 배너 안의 링크는 원래대로 동작한다.
     banner?.addEventListener('click', (event) => {
-      if (scrolling && !event.target.closest('a')) toggle.click();
+      if (reading && scrolling && !event.target.closest('a')) toggle.click();
     });
     label();
     showTop();
