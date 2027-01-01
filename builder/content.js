@@ -18,7 +18,7 @@ const VIEWS = ['md', 'marp'];
 const STARTS = ['scroll', 'slide'];
 const CONFIG_KEYS = ['title', 'description', 'keywords', 'author', 'copyright', 'email', 'icon', 'image', 'color', 'css', 'dark', 'marp_themes', 'lang'];
 const PAGE_KEYS = ['link', 'title', 'description', 'nav', 'sections'];
-const SECTION_KEYS = ['title', 'source', 'sources', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'list', 'exclude', 'nav'];
+const SECTION_KEYS = ['title', 'source', 'sources', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'list', 'exclude', 'notes', 'nav'];
 const ITEMS_KEYS = ['title', 'type', 'items', 'nav'];
 // 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
 const BESIDE_KEYS = ['view', 'portrait', 'autoplay', 'zoom', 'start', 'link', 'thumbnail', 'banner', 'image_position', 'summary', 'social'];
@@ -125,6 +125,10 @@ function readSection(section, where, warnings) {
     if (!(Array.isArray(section.exclude) && section.exclude.every((name) => typeof name === 'string' && name.trim()))) {
       throw new Error(`${where}: exclude에는 뺄 장의 _class를 [app]처럼 목록으로 적으세요`);
     }
+  }
+  if (section?.notes !== undefined) {
+    if (section.list !== 'collection') throw new Error(`${where}: notes는 list: collection에만 적습니다`);
+    if (typeof section.notes !== 'boolean') throw new Error(`${where}: notes는 true나 false로 적어야 합니다`);
   }
   if (Array.isArray(section?.items)) {
     warnUnknown(section, ITEMS_KEYS, where, warnings);

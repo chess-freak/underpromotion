@@ -123,6 +123,31 @@ test('list: collection은 쪽 번호를 글마다 이어 매기고, 한 장짜�
   assert.match(s.read('blog/b.html'), /<div class="deck-reading [a-z-]+">\s*<p>한 장짜리 글/);
 });
 
+test('list: collection의 notes는 발표자 노트를 문서에만 그 장의 끝에 펼친다', async (t) => {
+  const deck = '---\nmarp: true\n---\n\n<!-- 표지 노트 -->\n\n## 첫 장\n\n---\n\n<!-- _class: app -->\n\n<!-- 뺄 노트 -->\n\n앱\n\n---\n\n<!--\n설명 **굵게**\n\n[링크](b.md)\n-->\n\n## <!-- fit --> 셋째\n\n본문 끝';
+  const files = { 'blog/a.md': deck, 'blog/b.md': '# B' };
+  const page = (extra) => `pages:\n  - {link: /all/, source: blog, list: collection, exclude: [app]${extra}}`;
+  const reading = (s) => /<div class="deck-reading [a-z-]+">([\s\S]*?)<\/article>/.exec(s.read('all/index.html'))[1];
+  const s = await site(t, { ...files, 'page.yaml': page(', notes: true') });
+  assert.match(reading(s), /첫 장<\/h2>\s*(<!--[\s\S]*?-->\s*)*<div class="note">\s*<p>표지 노트<\/p>[\s\S]*본문 끝<\/p>\s*<div class="note">\s*<p>설명 <strong>굵게<\/strong><\/p>\s*<p><a href="\/blog\/b\.html">링크/);
+  assert.equal(reading(s).match(/class="note"/g).length, 2);
+  assert.doesNotMatch(reading(s).replace(/<!--[\s\S]*?-->/g, ''), /뺄 노트|_class|fit/);
+  // 슬라이드와 상세 화면은 그대로다.
+  const plain = await site(t, { ...files, 'page.yaml': page('') });
+  const slides = (html) => html.match(/<template[\s\S]*?<\/template>/g);
+  assert.deepEqual(slides(s.read('all/index.html')), slides(plain.read('all/index.html')));
+  assert.equal(s.read('blog/a.html'), plain.read('blog/a.html'));
+  assert.doesNotMatch(plain.read('all/index.html'), /class="note"/);
+  await assert.rejects(site(t, { ...files, 'page.yaml': page(', notes: 네') }), /notes는 true나 false/);
+  await assert.rejects(site(t, { ...files, 'page.yaml': 'pages:\n  - {link: /all/, source: blog, notes: true}' }), /list: collection에만/);
+});
+
+test('발표자 노트는 headingDivider로 나눈 장에도 제자리에 붙는다', async (t) => {
+  const deck = '---\nmarp: true\n---\n\n<!-- headingDivider: 2 -->\n\n# 표지\n\n## 둘\n\n---\n\n## 셋\n\n<!-- 셋 노트 -->\n\n---\n\n<!-- 사이 노트 -->\n\n## 넷';
+  const s = await site(t, { 'page.yaml': 'pages:\n  - {link: /all/, source: a.md, type: post, list: collection, notes: true}', 'a.md': deck });
+  assert.match(s.read('all/index.html').replace(/<template[\s\S]*?<\/template>/g, ''), /셋<\/h2>[\s\S]*셋 노트[\s\S]*사이 노트[\s\S]*넷<\/h2>/);
+});
+
 test('PDF를 만들 Chrome이 없으면 알려주고, PDF 버튼은 인쇄 창을 연다', async (t) => {
   const before = process.env.CHROME_PATH;
   process.env.CHROME_PATH = '';

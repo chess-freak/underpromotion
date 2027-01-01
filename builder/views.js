@@ -26,8 +26,8 @@ export function createViews({ root, byId, themes, links: { resolveLink, resolveH
     return deck;
   };
   /** view나 start를 적지 않은 글은 제목 배너와 문서로 연다. 한 장뿐인데 글자가 없으면(배경 그림만 둔 장) 문서로 보일 것이 없다. */
-  const readsAsDocument = (doc, deck) => doc.beside.view === undefined && doc.beside.start === undefined
-    && (deck.count > 1 || doc.html.replace(/<!--[\s\S]*?-->/g, '').trim() !== '');
+  const readsAsDocument = (doc, deck, notes) => doc.beside.view === undefined && doc.beside.start === undefined
+    && (deck.count > 1 || doc.html.replace(/<!--[\s\S]*?-->/g, '').trim() !== '' || Boolean(notes && deck.comments[0]?.length));
   const bodyClass = (doc) => (doc.listType === 'portfolio' ? 'portfolio-body' : 'blog-post-content');
 
   const articlePage = async (doc) => {
@@ -53,8 +53,8 @@ export function createViews({ root, byId, themes, links: { resolveLink, resolveH
     .replace(/<iframe\b[^>]*>[\s\S]*?<\/iframe>/gi, '');
 
   /** list: collection에 펼쳐 놓는 글. 제목 배너 아래에 상세 화면의 본문을, 슬라이드로 여는 글은 모든 장을 놓는다.
-      exclude의 _class를 가진 장은 빼고, 실제로 쓰인 이름은 used에 모은다. */
-  const fullEntry = async (doc, anchor, { exclude = [], used = new Set() } = {}) => {
+      exclude의 _class를 가진 장은 빼고, 실제로 쓰인 이름은 used에 모은다. notes면 문서에 발표자 노트를 펼친다. */
+  const fullEntry = async (doc, anchor, { exclude = [], notes = false, used = new Set() } = {}) => {
     const entry = { ...doc, anchor, social: doc.beside.social, bodyClass: bodyClass(doc) };
     const content = (html) => prefixAnchors(withoutFrames(html), anchor);
     if (doc.view !== 'marp') return { ...entry, content: content(doc.html) };
@@ -65,8 +65,9 @@ export function createViews({ root, byId, themes, links: { resolveLink, resolveH
     if (deck.portrait?.skipped.size === deck.portrait?.count) delete deck.portrait;
     for (const shown of [deck, deck.portrait].filter(Boolean)) shown.html = withoutFrames(shown.html);
     // 문서로 펼치는 글도 장을 함께 담아, 읽는 사람이 슬라이드로 바꿔 볼 수 있게 한다.
-    const reading = readsAsDocument(doc, deck);
-    return { ...entry, deck, reading, ...(reading && { content: content(deck.skipped.size ? doc.htmlWithout(deck.skipped) : doc.html) }) };
+    const reading = readsAsDocument(doc, deck, notes);
+    const body = () => (deck.skipped.size || notes ? doc.htmlWithout(deck.skipped, notes ? deck.comments : []) : doc.html);
+    return { ...entry, deck, reading, ...(reading && { content: content(body()) }) };
   };
 
   return { articlePage, makeDeck, fullEntry };

@@ -81,7 +81,7 @@ async function writeListPages({ pages, site, makeDeck, fullEntry, render, writeP
   const expand = async (section) => {
     const result = [];
     const used = new Set();
-    for (const [i, doc] of section.documents.entries()) result.push(await fullEntry(doc, `${section.id}-${i + 1}`, { exclude: section.exclude, used }));
+    for (const [i, doc] of section.documents.entries()) result.push(await fullEntry(doc, `${section.id}-${i + 1}`, { exclude: section.exclude, notes: section.notes, used }));
     const unused = (section.exclude ?? []).filter((name) => !used.has(name));
     if (unused.length) warnings.push(`page.yaml: exclude의 ${unused.join(', ')}은(는) 어느 장의 _class에도 없습니다`);
     numberThrough(result);

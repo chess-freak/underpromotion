@@ -160,8 +160,22 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     doc.toc = tableOfContents(tokens);
     // Marp처럼 줄바꿈을 지킨다.
     doc.html = reading ? toHtml(reading, doc.file, { breaks: true }) : toHtml(tokens, doc.file);
-    // 모아 펼치는 화면에서 몇 장을 뺀 본문
-    if (reading) doc.htmlWithout = (skipped) => toHtml(reading.filter((token) => !skipped.has(token.slide)), doc.file, { breaks: true });
+    // 모아 펼치는 화면의 본문. 뺄 장은 빼고, comments(장마다의 발표자 노트)를 주면 그 장의 끝에 펼친다.
+    if (reading) {
+      doc.htmlWithout = (skipped, comments = []) => {
+        const note = (text) => {
+          const parsed = parse(text);
+          visit(parsed);
+          return toHtml(parsed, doc.file, { breaks: true });
+        };
+        const count = Math.max(comments.length, ...reading.map((token) => token.slide + 1));
+        return Array.from({ length: count }, (_, slide) => {
+          if (skipped.has(slide)) return '';
+          const body = toHtml(reading.filter((token) => token.slide === slide), doc.file, { breaks: true });
+          return comments[slide]?.length ? `${body}<div class="note">\n${comments[slide].map(note).join('')}</div>\n` : body;
+        }).join('');
+      };
+    }
     Object.assign(doc, { tokens });
   }
 }

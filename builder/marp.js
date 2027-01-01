@@ -81,8 +81,8 @@ const followSite = (section, themed) => (themed ? '' : `${section}:not(.invert) 
 
 /** marp: 장을 통째로 확대, 축소한다. */
 export function renderMarp(source, settings = {}) {
-  const { html, css, fonts, width, height, ratio, themed, count, skipped, excluded } = render(source, settings);
-  return { html, count, skipped, excluded, fonts, width, height, ratio, css: `${css}
+  const { html, css, fonts, width, height, ratio, themed, count, skipped, excluded, comments } = render(source, settings);
+  return { html, count, skipped, excluded, comments, fonts, width, height, ratio, css: `${css}
 ${followSite('div.marpit > svg > foreignObject > section', themed)}
 svg[data-marpit-svg] { display: block; width: 100%; height: auto; }
 [hidden] { display: none !important; }
