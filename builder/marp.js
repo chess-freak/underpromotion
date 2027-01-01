@@ -99,7 +99,7 @@ svg[data-marpit-svg] { display: block; width: 100%; height: auto; }
   /* 가려 둔 장도 자리를 두어야 코드 블록이 크기를 재서, 인쇄할 때 내용이 빠지지 않는다 */
   div.marpit { position: relative; overflow: hidden; }
   :host([data-cover]) div.marpit > svg ~ svg,
-  div.marpit > svg[data-marpit-svg][hidden] { display: block !important; position: absolute; top: 0; left: 0; visibility: hidden; }
+  div.marpit > svg[data-marpit-svg][hidden] { display: block !important; position: absolute; top: 0; left: 0; visibility: hidden; opacity: 0; /* WebKit은 배경 장에 visibility를 물려주지 않는다 */ }
 }
 ${printCss('div.marpit > svg', 'div.marpit > svg > foreignObject > section', 'block')}
 div.marpit > svg[data-marpit-svg] { @media print { width: 100%; height: auto; } }` };
