@@ -198,7 +198,7 @@ section.portfolio-section {
     }
 
     /* display: none이면 장의 코드 블록이 크기를 재지 못해 인쇄에서 빈 상자가 된다 */
-    .article-header.article-header--banner ~ .deck {
+    .deck-cover:not(.deck-cover--open) > .article-header.article-header--banner ~ .deck {
         position: absolute;
         width: 100%;
         height: 0;
@@ -207,9 +207,21 @@ section.portfolio-section {
         visibility: hidden;
     }
 
-    /* 슬라이드가 없는 글의 배너는 눌러서 열 것이 없다 */
-    .deck-cover--still .article-header.article-header--banner {
+    /* 슬라이드가 없거나 이미 열린 글의 배너는 눌러서 열 것이 없다 */
+    :is(.deck-cover--still, .deck-cover--open) .article-header.article-header--banner {
         cursor: auto;
+    }
+
+    /* 슬라이드를 보는 동안에는 장과 넘김 버튼이 한 화면에 들어오게 얇은 띠로 줄인다 */
+    :is(.deck-cover--slides, .deck-cover--open) .article-header.article-header--banner {
+        min-height: 56px;
+        align-content: center;
+        margin-bottom: 1rem;
+        padding-block: calc(0.6rem + var(--banner-blur));
+    }
+
+    :is(.deck-cover--slides, .deck-cover--open) .article-header.article-header--banner h1 {
+        font-size: 1rem;
     }
 
     .blog-post:has(.deck-cover--still) {

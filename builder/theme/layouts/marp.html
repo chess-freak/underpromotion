@@ -10,7 +10,9 @@ layout: default
     </div>
     <div class="deck-reading {{ page.bodyClass }}">{{ page.content }}</div>
     {% else %}
-    {% include article_header.html %}
+    <div class="deck-cover deck-cover--{{ page.bannerKind }} deck-cover--still deck-cover--slides" style="{{ page.banner }}">
+      {% include article_header.html banner=true %}
+    </div>
     {% include deck.html deck=page.deck paged=true %}
     {% endif %}
   </div>
