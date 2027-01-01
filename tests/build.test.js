@@ -148,6 +148,19 @@ test('발표자 노트는 headingDivider로 나눈 장에도 제자리에 붙는
   assert.match(s.read('all/index.html').replace(/<template[\s\S]*?<\/template>/g, ''), /셋<\/h2>[\s\S]*셋 노트[\s\S]*사이 노트[\s\S]*넷<\/h2>/);
 });
 
+test('list: collection의 목차는 페이지 제목과 같은 글을 빼고, 글이 하나면 만들지 않는다', async (t) => {
+  const s = await site(t, {
+    'page.yaml': 'pages:\n  - {link: /all/, title: 나, source: blog, list: collection}\n  - {link: /one/, source: blog/a.md, type: post, list: collection}',
+    'blog/a.md': '# A', 'blog/b.md': '# B', 'blog/me.md': '# 나',
+  });
+  const toc = /<div class="full-toc-list">([\s\S]*?)<\/div>/.exec(s.read('all/index.html'))[1];
+  assert.match(toc, />A<\/a>[\s\S]*>B<\/a>|>B<\/a>[\s\S]*>A<\/a>/);
+  assert.doesNotMatch(toc, />나<\/a>/);
+  assert.doesNotMatch(s.read('all/index.html'), /full-entry full-single/);
+  assert.doesNotMatch(s.read('one/index.html'), /class="full-toc"/);
+  assert.match(s.read('one/index.html'), /class="full-entry full-single"/);
+});
+
 test('PDF를 만들 Chrome이 없으면 알려주고, PDF 버튼은 인쇄 창을 연다', async (t) => {
   const before = process.env.CHROME_PATH;
   process.env.CHROME_PATH = '';

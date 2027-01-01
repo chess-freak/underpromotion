@@ -9,12 +9,13 @@
 {% endif %}
 {% if include.docs.size > 1 %}
 <nav class="full-toc" aria-label="글 목차">
-  {% for doc in include.docs %}<a href="#{{ doc.anchor }}">{{ doc.title }}</a>{% endfor %}
+  {% comment %} 페이지 제목과 같은 글은 표지이므로, 바로 위의 제목을 되풀이하지 않는다. {% endcomment %}
+  <div class="full-toc-list">{% for doc in include.docs %}{% unless doc.title == include.name %}<a href="#{{ doc.anchor }}">{{ doc.title }}</a>{% endunless %}{% endfor %}</div>
 </nav>
 {% endif %}
 {% for doc in include.docs %}
 {% assign doc_url = doc.url | relative_url %}
-<article id="{{ doc.anchor }}" class="full-entry"{% if doc.deck %} data-marp{% endif %}>
+<article id="{{ doc.anchor }}" class="full-entry{% if include.docs.size == 1 %} full-single{% endif %}"{% if doc.deck %} data-marp{% endif %}>
   <div class="deck-cover deck-cover--{{ doc.bannerKind }}" style="{{ doc.banner }}">
     {% if include.type == 'post' %}
     {% include article_header.html entry=doc link=doc_url banner=true date=doc.date %}
@@ -45,14 +46,48 @@
       const loaded = waiting.map((img) => { img.loading = 'eager'; return img.decode().catch(() => {}); });
       Promise.race([Promise.all(loaded), new Promise((resolve) => setTimeout(resolve, 3000))]).then(() => print());
     });
-    // 배너는 올라가다가 아래쪽 띠만 상단 메뉴 밑에 남는다. --p는 띠만 남기까지 온 만큼(0~1)이고, 제목의 크기가 따라 준다.
-    const covers = [...section.querySelectorAll('.full-entry > .deck-cover')];
-    const follow = () => covers.forEach((cover) => {
-      const travel = parseFloat(cover.style.getPropertyValue('--travel'));
-      const passed = 60 - cover.parentElement.getBoundingClientRect().top;
-      if (travel > 0) cover.style.setProperty('--p', Math.min(Math.max(passed / travel, 0), 1).toFixed(3));
-    });
+    // 목차는 상단 메뉴 밑에 붙고, 목차에 닿은 배너의 글을 강조하며 그 배너를 배경으로 쓴다.
+    const toc = section.querySelector('.full-toc');
+    const entries = [...section.querySelectorAll('.full-entry')];
+    let current = null;
+    /** 사이트의 CSS가 배너마다 정한 값도 따르도록, 배너에 실제로 적용된 값을 옮긴다. */
+    const paint = () => {
+      const header = current?.querySelector('.article-header');
+      if (!header) return;
+      const style = getComputedStyle(header);
+      const values = { text: style.getPropertyValue('--banner-text'), veil: style.getPropertyValue('--veil') || 'transparent',
+        image: style.getPropertyValue('--banner-image') || 'none', color: style.backgroundColor, shadow: style.textShadow };
+      Object.entries(values).forEach(([name, value]) => toc.style.setProperty(`--toc-${name}`, value));
+    };
+    const mark = () => {
+      const box = toc.getBoundingClientRect();
+      const next = (box.top <= 61 && entries.findLast((entry) => entry.getBoundingClientRect().top <= box.bottom + 2)) || null;
+      if (next === current) return;
+      current = next;
+      toc.classList.toggle('full-toc--banner', Boolean(current));
+      paint();
+      if (current && !matchMedia('(prefers-reduced-motion: reduce)').matches) toc.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, pseudoElement: '::before' });
+      toc.querySelectorAll('a').forEach((link) => {
+        if (!current || link.hash !== `#${encodeURIComponent(current.id)}`) return link.removeAttribute('aria-current');
+        link.setAttribute('aria-current', 'true');
+        // scrollIntoView는 페이지까지 움직일 수 있어 목차 안에서만 옮긴다.
+        const list = link.parentElement;
+        list.scrollLeft += link.getBoundingClientRect().left - list.getBoundingClientRect().left - (list.clientWidth - link.offsetWidth) / 2;
+      });
+    };
+    // 글이 하나뿐이면 목차가 없다. 배너가 올라가다가 아래쪽 띠만 남고, --p(띠만 남기까지 온 만큼 0~1)를 따라 제목이 작아진다.
+    const covers = [...section.querySelectorAll('.full-single > .deck-cover')];
+    const follow = () => {
+      if (toc) mark();
+      covers.forEach((cover) => {
+        const travel = parseFloat(cover.style.getPropertyValue('--travel'));
+        const passed = 60 - cover.parentElement.getBoundingClientRect().top;
+        if (travel > 0) cover.style.setProperty('--p', Math.min(Math.max(passed / travel, 0), 1).toFixed(3));
+      });
+    };
     const measure = () => {
+      // 목차를 눌러 간 자리가 목차에 가리지 않게 그 높이를 알려 둔다.
+      if (toc) section.style.setProperty('--toc', `${toc.offsetHeight}px`);
       covers.forEach((cover) => {
         const header = cover.querySelector('.article-header');
         cover.style.removeProperty('--height');
@@ -70,6 +105,8 @@
     addEventListener('resize', measure);
     view?.addEventListener('click', () => requestAnimationFrame(measure));
     addEventListener('load', measure);
+    // 다크 모드를 바꾸면 배너의 색도 달라진다.
+    if (toc) addEventListener('themechange', paint);
     measure();
     // 빌드할 때 PDF를 만들려고 연 것이다. ?pdf=slides는 슬라이드로 바꿔 인쇄한다.
     const mode = new URLSearchParams(location.search).get('pdf');
