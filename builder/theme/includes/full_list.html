@@ -115,6 +115,18 @@
       addEventListener('DOMContentLoaded', () => {
         images().forEach((img) => { img.loading = 'eager'; });
         if (mode === 'slides') section.querySelector('.full-view')?.click();
+        // PDF에는 사이트 안의 링크가 지금 띄운 임시 주소로 적힌다. 실제 사이트 주소로 바꾸고, 주소를 모르면 글자만 남긴다.
+        const site = {{ site.url | json }};
+        const roots = [document, ...[...document.querySelectorAll('.deck-slides')].map((box) => box.shadowRoot).filter(Boolean)];
+        roots.flatMap((root) => [...root.querySelectorAll('a[href], area[href]')]).forEach((link) => {
+          const href = link.getAttribute('href');
+          if (href.startsWith('#')) return;
+          const to = new URL(href, document.baseURI);
+          if (to.origin !== location.origin) return;
+          if (to.pathname === location.pathname && to.hash) link.setAttribute('href', to.hash);
+          else if (site) link.setAttribute('href', site + to.pathname + to.search + to.hash);
+          else link.removeAttribute('href');
+        });
       });
     }
     section.querySelectorAll('.full-view, .full-print').forEach((element) => { element.hidden = false; });

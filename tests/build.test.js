@@ -6,6 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { build } from '../builder/build.js';
+import { findChrome } from '../builder/pdf.js';
 
 async function site(t, files, options = {}) {
   const temp = mkdtempSync(path.join(tmpdir(), 'underpromotion-test-'));
@@ -159,6 +160,26 @@ test('list: collection의 목차는 페이지 제목과 같은 글을 빼고, �
   assert.doesNotMatch(s.read('all/index.html'), /full-entry full-single/);
   assert.doesNotMatch(s.read('one/index.html'), /class="full-toc"/);
   assert.match(s.read('one/index.html'), /class="full-entry full-single"/);
+});
+
+test('PDF의 사이트 안 링크는 실제 주소를 가리키고, 주소를 모르면 링크를 없앤다', { skip: !findChrome() && 'Chrome이 없습니다' }, async (t) => {
+  const files = {
+    'page.yaml': 'pages:\n  - {link: /all/, source: blog, list: collection}',
+    'blog/a.md': '---\nmarp: true\n---\n\n# A\n\n[다른 글](b.md) [아래](#끝) [밖](https://example.com/x) [메일](mailto:a@example.com)\n\n---\n\n## 끝',
+    'blog/b.md': '# B\n\n[첫 화면](/)',
+  };
+  const links = (s, name) => [...readFileSync(path.join(s.out, `all/${name}.pdf`), 'latin1').matchAll(/\/URI \(([^)]*)\)/g)].map(([, uri]) => uri);
+  const online = await site(t, files, { pdf: true, url: 'https://me.example', base: '/repo' });
+  const offline = await site(t, files, { pdf: true });
+  for (const name of ['document', 'slides']) {
+    assert.ok(links(online, name).includes('https://me.example/repo/blog/b.html'), name);
+    assert.ok(links(online, name).includes('https://example.com/x'), name);
+    assert.ok(links(online, name).includes('mailto:a@example.com'), name);
+    assert.doesNotMatch([...links(online, name), ...links(offline, name)].join(' '), /127\.0\.0\.1/, name);
+    assert.ok(links(offline, name).includes('https://example.com/x'), name);
+  }
+  // 같은 페이지의 위치는 PDF 안의 이동으로 남는다. 슬라이드 PDF는 Chrome이 shadow DOM 안의 위치를 이동 대상으로 만들지 않는다.
+  assert.match(readFileSync(path.join(online.out, 'all/document.pdf'), 'latin1'), /\/Dest \//);
 });
 
 test('PDF를 만들 Chrome이 없으면 알려주고, PDF 버튼은 인쇄 창을 연다', async (t) => {
