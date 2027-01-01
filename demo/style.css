@@ -41,7 +41,7 @@
     gap: 4px;
 }
 
-/* 첫 화면의 Markdown과 결과 비교 */
+/* 첫 화면의 Marp와 결과 비교 */
 .compare {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -75,6 +75,49 @@
     padding: 1rem 1.25rem;
     border: 1px solid var(--border-color);
     border-radius: var(--radius);
+}
+
+.compare-side {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 0;
+}
+
+.compare-views,
+.compare-pager {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.compare-views[hidden],
+.compare-slides[hidden],
+.compare-result[hidden] {
+    display: none;
+}
+
+.compare-views button,
+.compare-pager button {
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.compare-views button[aria-pressed="true"] {
+    border-color: var(--accent-color);
+    background: var(--accent-soft);
+    font-weight: 600;
+}
+
+.compare-deck {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--border-color);
 }
 
 @media (max-width: 700px) {

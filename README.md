@@ -1,6 +1,11 @@
 # underpromotion
 
-Markdown 문서만 있는 저장소를 포트폴리오와 블로그 사이트로 만드는 GitHub Actions 재사용 워크플로입니다. 사용하는 저장소에는 문서와 짧은 워크플로 하나만 둡니다.
+**Marp 슬라이드 하나로 블로그 글, 발표 자료, 제출용 PDF까지** 만드는 포트폴리오 빌더입니다. 일반 Markdown 글도 함께 씁니다. GitHub Actions 재사용 워크플로라 문서 저장소에는 문서와 짧은 워크플로 하나만 둡니다.
+
+- **원본:** 맨 위에 `marp: true`를 적은 Markdown 하나
+- **글:** 장을 이어 문서로 읽습니다
+- **슬라이드:** 그 자리에서 한 장씩 넘깁니다
+- **PDF:** 여러 글을 [한 페이지에 모아](demo/docs/설명서/page.md#글-전체를-펼치기-list-collection) 문서나 슬라이드 모양으로 내려받습니다
 
 ## 사이트 붙이기
 
@@ -66,7 +71,7 @@ pages:
 - [사이트 정보와 모양](demo/docs/설명서/configure.md): `configure.yaml`, CSS 바꾸기
 - [원칙](demo/docs/설명서/principles.md): 설정과 기능을 정하는 기준
 - [버전 관리](docs/versioning.md): `v1`과 `v1.0.0` 태그, 배포하는 방법, 베타 기능
-- [v0에서 v1로 올리기](demo/docs/설명서/upgrade-v1.md)
+- [업그레이드 안내](demo/docs/설명서/upgrade-v1.md): v0에서 v1로, 다음 판의 배너 변화
 - [빌더 개발](docs/development.md): 테스트, 폴더 구조, 배포
 
 [데모 사이트](https://chess-freak.github.io/underpromotion/)
