@@ -110,6 +110,19 @@ test('list: collection은 exclude에 적은 _class의 장을 뺀다', async (t) 
   await assert.rejects(site(t, { 'page.yaml': 'pages:\n  - {link: /all/, source: blog, exclude: [app]}', 'blog/a.md': deck }), /list: collection에만/);
 });
 
+test('list: collection은 쪽 번호를 글마다 이어 매기고, 한 장짜리 글도 문서로 펼친다', async (t) => {
+  const s = await site(t, {
+    'page.yaml': 'pages:\n  - {link: /all/, source: blog, list: collection, sort: title}',
+    'blog/a.md': '---\nmarp: true\npaginate: true\ntitle: 가\n---\n\n<!-- _paginate: false -->\n\n표지\n\n---\n\n둘째',
+    'blog/b.md': '---\nmarp: true\npaginate: true\ntitle: 나\n---\n\n한 장짜리 글',
+  });
+  const all = s.read('all/index.html');
+  const numbers = [...all.matchAll(/data-marpit-pagination="(\d+)"[^>]*data-marpit-pagination-total="(\d+)"/g)].map(([, n, total]) => `${n}/${total}`);
+  assert.deepEqual(numbers, ['2/3', '3/3']);
+  assert.match(all, /<div class="deck-reading [a-z-]+">\s*<p>한 장짜리 글/);
+  assert.match(s.read('blog/b.html'), /<div class="deck-reading [a-z-]+">\s*<p>한 장짜리 글/);
+});
+
 test('PDF를 만들 Chrome이 없으면 알려주고, PDF 버튼은 인쇄 창을 연다', async (t) => {
   const before = process.env.CHROME_PATH;
   process.env.CHROME_PATH = '';

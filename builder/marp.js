@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { Marp } from '@marp-team/marp-core';
+import { paginate } from './text.js';
 
 /** <!-- fit --> 제목과 긴 코드의 크기를 맞추는 Marp의 스크립트. 기본으로 끼워 넣는 것은 shadow DOM 안에서 제 위치를 찾지 못해 따로 부른다. */
 export function browserScript() {
@@ -71,12 +72,8 @@ function without(slides, exclude) {
     if (found.length) skipped.add(i);
     return !found.length;
   });
-  let page = 0;
-  const total = kept.filter((slide) => slide.includes(' data-marpit-pagination="')).length;
-  const numbered = skipped.size ? kept.map((slide) => slide
-    .replace(/ data-marpit-pagination="\d+"/, () => ` data-marpit-pagination="${page += 1}"`)
-    .replace(/ data-marpit-pagination-total="\d+"/, ` data-marpit-pagination-total="${total}"`)) : kept;
-  return { html: `<div class="marpit">${numbered.join('')}</div>`, count: slides.length, skipped, excluded };
+  const html = `<div class="marpit">${kept.join('')}</div>`;
+  return { html: skipped.size ? paginate(html, 0, kept.length) : html, count: slides.length, skipped, excluded };
 }
 
 /** theme을 고르지 않은 장은 사이트의 밝고 어두운 색을 따른다. 고른 테마와 class: invert는 그대로 둔다. */

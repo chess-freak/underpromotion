@@ -11,3 +11,8 @@ export const isExternal = (url) => /^(?:[a-z][a-z\d+.-]*:|\/\/|#|\?)/i.test(url)
 export const escapeXml = (html) => html.replace(/[&<>"']/g, (c) => ENTITIES[c]);
 /** BOM을 뺀 파일의 글자. */
 export const readText = (file) => readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+
+/** 슬라이드의 쪽 번호를 offset 다음부터 다시 매긴다. Marp처럼 번호를 숨긴 장도 센다. */
+export const paginate = (html, offset, total) => html.split(/(?=<svg data-marpit-svg)/).map((part, i) => (i === 0 ? part : part
+  .replace(/ data-marpit-pagination="\d+"/, ` data-marpit-pagination="${offset + i}"`)
+  .replace(/ data-marpit-pagination-total="\d+"/, ` data-marpit-pagination-total="${total}"`))).join('');

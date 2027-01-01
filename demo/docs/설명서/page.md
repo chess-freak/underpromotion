@@ -104,6 +104,7 @@ pages:
   list: collection
 ```
 
+- 장의 쪽 번호(`paginate`)는 글이 바뀌어도 이어서 매깁니다.
 - 모을 때 뺄 장은 `exclude`에 그 장의 `_class`를 적습니다. 예를 들어 `exclude: [app]`은 `<!-- _class: app -->`을 적은 장을 문서, 슬라이드, PDF에서 모두 뺍니다. 상세 페이지에는 그대로 있습니다.
 
 ```yaml

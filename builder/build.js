@@ -10,7 +10,7 @@ import { createOutput } from './output.js';
 import { findChrome, writePdfs } from './pdf.js';
 import { createRenderer, THEME } from './render.js';
 import { assignUrls, homeNavigation, linkNeighbors, siteInfo } from './site.js';
-import { escape, isExternal } from './text.js';
+import { escape, isExternal, paginate } from './text.js';
 import { createViews } from './views.js';
 
 const KATEX = path.dirname(createRequire(import.meta.url).resolve('katex'));
@@ -64,12 +64,27 @@ async function writeListPages({ pages, site, makeDeck, fullEntry, render, writeP
     for (const doc of documents) result.push(doc.view.startsWith('marp') ? { ...doc, deck: await makeDeck(doc) } : doc);
     return result;
   };
+  /** 펼쳐 놓은 글의 장은 하나의 슬라이드처럼 넘기므로 쪽 번호도 이어 매긴다. 세로용 장은 그것끼리 센다. */
+  const numberThrough = (entries) => {
+    const decks = entries.map((entry) => entry.deck).filter(Boolean);
+    for (const list of [decks, decks.map((deck) => deck.portrait ?? deck)]) {
+      const sizes = list.map((deck) => deck.count - deck.skipped.size);
+      const total = sizes.reduce((sum, size) => sum + size, 0);
+      let offset = 0;
+      list.forEach((deck, i) => {
+        // 세로용이 따로 없는 글의 장은 가로 순서의 번호를 그대로 둔다.
+        if (list === decks || deck !== decks[i]) deck.html = paginate(deck.html, offset, total);
+        offset += sizes[i];
+      });
+    }
+  };
   const expand = async (section) => {
     const result = [];
     const used = new Set();
     for (const [i, doc] of section.documents.entries()) result.push(await fullEntry(doc, `${section.id}-${i + 1}`, { exclude: section.exclude, used }));
     const unused = (section.exclude ?? []).filter((name) => !used.has(name));
     if (unused.length) warnings.push(`page.yaml: exclude의 ${unused.join(', ')}은(는) 어느 장의 _class에도 없습니다`);
+    numberThrough(result);
     return result;
   };
   for (const page of pages) {
