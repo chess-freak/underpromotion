@@ -66,10 +66,9 @@ function numberSlides(tokens, divider) {
 const isBackground = (token) => token.type === 'image' && /^bg\b/.test(token.content);
 
 /** 장 구분선을 빼고, 슬라이드에만 뜻이 있는 것을 정리한다. <style>은 사이트 전체에 번지고, ![bg]의 설명은 배치를 정하는 말이다.
-    첫 장의 ![bg]는 표지의 배경이라 뺀다. 장이 하나뿐이면 슬라이드로 여는 글이라 본문이 없다. */
+    첫 장의 ![bg]는 표지의 배경이라 뺀다. 장이 하나뿐이면 second가 없다. */
 function toReading(tokens, second) {
-  if (!second) return [];
-  const cover = new Set(tokens.slice(0, tokens.indexOf(second)));
+  const cover = new Set(second ? tokens.slice(0, tokens.indexOf(second)) : tokens);
   const emptied = new Set();
   tokens.forEach((token, i) => {
     if (!cover.has(token) || !token.children?.some(isBackground)) return;

@@ -25,8 +25,9 @@ export function createViews({ root, byId, themes, links: { resolveLink, resolveH
     if (doc.beside.portrait) deck.portrait = { ...await makeDeck(byId.get(doc.beside.portrait), exclude), autoplay: deck.autoplay, locked: deck.locked };
     return deck;
   };
-  /** view나 start를 적지 않은 글은 제목 배너와 문서로 연다. 한 장뿐이면 넘길 것이 없다. */
-  const readsAsDocument = (doc, deck) => doc.beside.view === undefined && doc.beside.start === undefined && deck.count > 1;
+  /** view나 start를 적지 않은 글은 제목 배너와 문서로 연다. 한 장뿐인데 글자가 없으면(배경 그림만 둔 장) 문서로 보일 것이 없다. */
+  const readsAsDocument = (doc, deck) => doc.beside.view === undefined && doc.beside.start === undefined
+    && (deck.count > 1 || doc.html.replace(/<!--[\s\S]*?-->/g, '').trim() !== '');
   const bodyClass = (doc) => (doc.listType === 'portfolio' ? 'portfolio-body' : 'blog-post-content');
 
   const articlePage = async (doc) => {
