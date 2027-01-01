@@ -707,7 +707,8 @@ test('제목 뒤의 배너는 yaml의 banner에 적는다', async (t) => {
   // Markdown 글에도 적는다.
   assert.equal(banner('c'), 'image --banner-image:url(&quot;/repo/c.png&quot;)');
   assert.ok(s.has('c.png'));
-  assert.equal(banner('d'), undefined);
+  // 처음부터 슬라이드로 여는 글에도 배너를 둔다.
+  assert.equal(banner('d'), 'plain ');
   // 적지 않은 Markdown 글도 같은 자리를 바탕색으로 둔다.
   assert.equal(banner('e'), 'plain ');
 });
