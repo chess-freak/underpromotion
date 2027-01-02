@@ -748,3 +748,109 @@ test('HTML 주석은 배포하는 페이지와 검색 색인에 남기지 않는
   assert.match(html, /<div title="<!-- 속성">상자<\/div>/);
   assert.match(s.warnings.join('\n'), /blog\/a\.md: 닫지 않은 주석/);
 });
+
+test('글 옆 yaml의 notes는 상세 페이지의 문서에만 노트를 펼친다', async (t) => {
+  const files = {
+    'page.yaml': 'pages:\n  - {link: /all/, source: blog, type: post, list: collection}',
+    'blog/a.md': '---\nmarp: true\n---\n\n<!-- 표지 노트 -->\n\n## 첫 장\n\n---\n\n<!-- _class: x -->\n\n<!-- 둘째 **노트** -->\n\n## <!-- fit --> 둘째',
+  };
+  const body = (html) => html.split('class="deck-reading')[1]?.split('<script')[0] ?? '';
+  const off = await site(t, files);
+  assert.doesNotMatch(off.read('blog/a.html'), /표지 노트|class="note"/);
+  const on = await site(t, { ...files, 'blog/a.yaml': 'notes: true' });
+  assert.match(body(on.read('blog/a.html')), /첫 장<\/h2>\s*<div class="note">\s*<p>표지 노트<\/p>[\s\S]*둘째 <strong>노트<\/strong>/);
+  assert.doesNotMatch(body(on.read('blog/a.html')), /_class|fit/);
+  assert.equal(on.read('blog/a.html').match(/표지 노트/g).length, 1);
+  // 모아보기는 구역의 notes를 따른다.
+  assert.doesNotMatch(on.read('all/index.html'), /표지 노트/);
+  const collection = await site(t, { ...files, 'page.yaml': 'pages:\n  - {link: /all/, source: blog, type: post, list: collection, notes: true}' });
+  assert.doesNotMatch(collection.read('blog/a.html'), /표지 노트/);
+});
+
+test('문서로 열리지 않는 글의 notes는 빌드를 멈춘다', async (t) => {
+  const deck = '---\nmarp: true\n---\n\n# A';
+  for (const [md, beside] of [['# A', 'notes: true'], [deck, 'notes: true\nview: marp'], [deck, 'notes: true\nstart: scroll']]) {
+    await assert.rejects(site(t, { 'blog/a.md': md, 'blog/a.yaml': beside }), /notes는 문서로 여는 Marp 글에만/);
+  }
+  await assert.rejects(site(t, { 'about.md': deck, 'about.yaml': 'notes: true' }), /상세 페이지가 없어/);
+  await assert.rejects(site(t, { 'blog/a.md': deck, 'blog/a.yaml': 'notes: 네' }), /notes는 true나 false/);
+});
+
+test('Marp 글의 그림 설명에서 크기와 필터 지시어를 뺀다', async (t) => {
+  const s = await site(t, { 'blog/a.md': '---\nmarp: true\n---\n\n![w:860](a.png)\n\n![분석 화면 w:860](a.png)\n\n![blur:3px h:200](a.png)\n\n---\n\n![bg](a.png)\n\n끝', 'blog/a.png': 'x' });
+  const reading = s.read('blog/a.html').split('class="deck-reading')[1].split('<script')[0];
+  assert.deepEqual([...reading.matchAll(/<img [^>]*alt="([^"]*)"/g)].map(([, alt]) => alt), ['', '분석 화면', '', '']);
+  const [entry] = JSON.parse(s.read('search/search.json'));
+  assert.equal(entry.summary, '분석 화면');
+  assert.doesNotMatch(entry.body, /w:|h:|blur|bg/);
+});
+
+test('buttons는 제목 줄에 놓고, 아이콘은 이름이나 그림 파일로 적는다', async (t) => {
+  const s = await site(t, {
+    'projects/a.md': '# A', 'projects/b.md': '# B', 'projects/my.svg': '<svg/>',
+    'projects/a.yaml': `buttons:
+  - { label: 'Co"de', icon: github, url: https://example.com/a }
+  - { label: 웹, icon: globe, url: b.md }
+  - { label: 그림, icon: my.svg, url: https://example.com/b }
+  - { label: 없음, url: https://example.com/c }
+  - { label: 모름, icon: nope, url: https://example.com/d }
+  - { label: 빠진, icon: no.png, url: https://example.com/e }`,
+  });
+  const html = s.read('projects/a.html');
+  assert.match(html, /title="Co&quot;de"[\s\S]*?fa-brands fa-github/);
+  assert.match(html, /href="\/projects\/b\.html"[^>]*>\s*<i class="fa-solid fa-globe/);
+  assert.match(html, /<img class="btn-icon" src="\/projects\/my\.svg" alt="">/);
+  assert.equal(html.match(/fa-up-right-from-square/g).length, 3);
+  assert.ok(s.has('projects/my.svg'));
+  assert.match(s.warnings.join('\n'), /"nope" 아이콘이 없어/);
+  assert.match(s.warnings.join('\n'), /no\.png 파일을 찾을 수 없습니다/);
+  assert.equal(s.warnings.filter((w) => w.includes('아이콘이 없어')).length, 1);
+});
+
+test('buttons에 label이나 url이 없거나 social과 함께 적으면 빌드가 멈춘다', async (t) => {
+  const build = (yaml) => site(t, { 'projects/a.md': '# A', 'projects/a.yaml': yaml });
+  await assert.rejects(build('buttons: [{url: "https://example.com"}]'), /label을 적어야/);
+  await assert.rejects(build('buttons: [{label: A}]'), /url을 적어야/);
+  await assert.rejects(build('buttons: [{label: A, url: x}]\nsocial: []'), /하나만/);
+});
+
+test('배포하는 아이콘 글꼴에는 ttf가 없다', async (t) => {
+  const s = await site(t, { 'a.md': '# A' });
+  assert.doesNotMatch(s.read('style/font-awesome/css/all.min.css'), /\.ttf/);
+  assert.ok(s.has('style/font-awesome/webfonts/fa-brands-400.woff2'));
+  assert.equal(s.has('style/font-awesome/webfonts/fa-brands-400.ttf'), false);
+});
+
+/** Chrome 대신 실행할 스크립트를 CHROME_PATH에 놓는다. */
+function fakeChrome(t, script) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'underpromotion-chrome-'));
+  const file = path.join(dir, 'chrome');
+  writeFileSync(file, `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+  const before = process.env.CHROME_PATH;
+  process.env.CHROME_PATH = file;
+  t.after(() => {
+    rmSync(dir, { recursive: true, force: true });
+    if (before === undefined) delete process.env.CHROME_PATH; else process.env.CHROME_PATH = before;
+  });
+}
+const pdfFiles = { 'page.yaml': 'pages:\n  - {link: /all/, source: a.md, type: post, list: collection}', 'a.md': '---\nmarp: true\n---\n\n# A\n\n---\n\nB' };
+const printTo = 'for arg; do case "$arg" in --print-to-pdf=*) target="${arg#*=}";; esac; url="$arg"; done';
+
+test('Chrome이 실패해도 빌드는 성공하고 PDF 버튼은 인쇄 창을 연다', { skip: process.platform === 'win32' }, async (t) => {
+  // 문서 PDF만 실패한다.
+  fakeChrome(t, `${printTo}\necho partial > "$target"\ncase "$url" in *pdf=document) exit 1;; esac`);
+  const s = await site(t, pdfFiles, { pdf: true });
+  assert.match(s.warnings.join('\n'), /문서 PDF를 만들지 못했습니다/);
+  assert.equal(s.failures.length, 1);
+  assert.equal(s.has('all/document.pdf'), false);
+  assert.doesNotMatch(s.read('all/index.html'), /href="[^"]*\.pdf"|data-slides-pdf="/);
+  assert.match(s.read('all/index.html'), /<button type="button" class="float-button full-print"/);
+});
+
+test('PDF는 한 번 더 만들어 본다', { skip: process.platform === 'win32' }, async (t) => {
+  fakeChrome(t, `${printTo}\nif [ ! -e "$target.tried" ]; then touch "$target.tried"; exit 1; fi\nrm "$target.tried"; echo pdf > "$target"`);
+  const s = await site(t, pdfFiles, { pdf: true });
+  assert.deepEqual(s.failures, []);
+  assert.ok(s.has('all/document.pdf') && s.has('all/slides.pdf'));
+  assert.match(s.read('all/index.html'), /href="\/all\/document\.pdf"/);
+});

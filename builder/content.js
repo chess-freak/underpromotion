@@ -21,7 +21,8 @@ const PAGE_KEYS = ['link', 'title', 'description', 'nav', 'sections'];
 const SECTION_KEYS = ['title', 'source', 'sources', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'list', 'exclude', 'notes', 'nav'];
 const ITEMS_KEYS = ['title', 'type', 'items', 'nav'];
 // 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
-const BESIDE_KEYS = ['view', 'portrait', 'autoplay', 'zoom', 'start', 'link', 'thumbnail', 'banner', 'image_position', 'summary', 'social'];
+const BESIDE_KEYS = ['view', 'portrait', 'autoplay', 'zoom', 'start', 'link', 'thumbnail', 'banner', 'image_position', 'summary', 'notes', 'buttons', 'social'];
+const BUTTON_KEYS = ['label', 'icon', 'url'];
 const FOLDERS = {
   about: 'about', 소개: 'about',
   portfolio: 'portfolio', projects: 'portfolio', 포트폴리오: 'portfolio', 프로젝트: 'portfolio',
@@ -225,6 +226,17 @@ function gitDates(root) {
 
 const isDocument = (source) => /\.md$/i.test(source) && !/^(?:[a-z][a-z\d+.-]*:|\/\/|<)/i.test(source);
 
+function checkButtons(buttons, file, warnings) {
+  if (!Array.isArray(buttons)) throw new Error(`${file}: buttons는 목록으로 적어야 합니다`);
+  for (const [i, button] of buttons.entries()) {
+    const where = `${file}: buttons의 ${i + 1}번째 버튼`;
+    for (const key of ['label', 'url']) {
+      if (typeof button?.[key] !== 'string' || !button[key].trim()) throw new Error(`${where}: ${key}을 적어야 합니다`);
+    }
+    warnUnknown(button, BUTTON_KEYS, where, warnings);
+  }
+}
+
 /** 글 옆에 같은 이름으로 둔 yaml. 글의 id마다 그 글을 보여주는 방법을 담는다. */
 function readBeside(root, skip, documents, warnings) {
   const beside = new Map();
@@ -269,6 +281,11 @@ function readBeside(root, skip, documents, warnings) {
     // 슬라이드 위에서 손가락이나 트랙패드로 확대할 수 있는지. 적지 않으면 된다.
     if (data.zoom !== undefined && typeof data.zoom !== 'boolean') throw new Error(`${file}: zoom은 true나 false로 적어야 합니다`);
     if (data.start !== undefined) checkType(data.start, STARTS, file, 'start');
+    if (data.notes !== undefined && typeof data.notes !== 'boolean') throw new Error(`${file}: notes는 true나 false로 적어야 합니다`);
+    if (data.buttons !== undefined) {
+      if (data.social !== undefined) throw new Error(`${file}: social과 buttons 중 하나만 적으세요. social은 buttons의 옛 이름입니다`);
+      checkButtons(data.buttons, file, warnings);
+    }
     beside.set(id, { ...data, file, link, portrait });
   }
   return beside;
@@ -313,6 +330,10 @@ function readDocuments(root, files, pages, beside, warnings) {
     if (view !== 'marp' && beside.get(id)?.autoplay) throw new Error(`${beside.get(id).file}: autoplay는 Marp 문서(marp: true)에만 적습니다`);
     if (view !== 'marp' && beside.get(id)?.zoom !== undefined) throw new Error(`${beside.get(id).file}: zoom은 Marp 문서(marp: true)에만 적습니다`);
     if (view !== 'marp' && beside.get(id)?.start !== undefined) throw new Error(`${beside.get(id).file}: start는 Marp 문서(marp: true)에만 적습니다`);
+    // 노트는 문서로 여는 글에만 펼친다.
+    if (beside.get(id)?.notes !== undefined && (view !== 'marp' || beside.get(id).view !== undefined || beside.get(id).start !== undefined)) {
+      throw new Error(`${beside.get(id).file}: notes는 문서로 여는 Marp 글에만 적습니다. view나 start를 적은 글과 일반 Markdown 글에서는 notes를 지우세요`);
+    }
     documents.push({ file, id, partOf: partOf.get(id), beside: beside.get(id) ?? {}, view, listType, data, body, date, name: named?.[2] ?? baseName(id), tags: [data.tags ?? []].flat().map(String) });
   }
   const byId = new Map(documents.map((doc) => [doc.id, doc]));

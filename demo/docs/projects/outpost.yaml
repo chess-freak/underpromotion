@@ -1,10 +1,6 @@
 banner: outpost-banner.svg
 thumbnail: outpost.png
 summary: 근거와 변경 이력을 확인할 수 있는 Markdown 문서 사이트
-social:
-  - title: github
-    info: Code
-    url: https://github.com/chess-freak/outpost
-  - title: edge
-    info: App
-    url: https://chess-freak.github.io/outpost/
+buttons:
+  - { label: Code, icon: github, url: https://github.com/chess-freak/outpost }
+  - { label: App, url: https://chess-freak.github.io/outpost/ }

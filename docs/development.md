@@ -25,6 +25,10 @@ tests/                       빌더 테스트
 
 [데모 사이트](https://chess-freak.github.io/underpromotion/)도 다른 문서 저장소와 똑같이 `build.yml`로 만듭니다. `main`에 push하면 데모 사이트가 배포됩니다.
 
+## 아이콘
+
+Font Awesome Free는 [theme/static/style/font-awesome/](../builder/theme/static/style/font-awesome/)에 `.woff2`만 둡니다. 올릴 때는 `all.min.css`에서 `.ttf`를 가리키는 부분을 빼고, [icons.json](../builder/icons.json)(브랜드와 solid의 이름, 별칭 포함)을 패키지의 `metadata/icons.yml`에서 다시 만듭니다.
+
 ## 버전
 
 문서 저장소는 `build.yml@v1`을 부르고, 빌더도 그 태그의 커밋을 씁니다. 번호를 올리고 배포하는 방법은 [버전 관리](versioning.md)에 있습니다.

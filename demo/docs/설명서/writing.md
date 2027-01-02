@@ -41,8 +41,9 @@ link: /notation                  # 글의 주소. 없으면 파일 경로로 정
 thumbnail: notation.png          # 없으면 본문의 첫 그림
 banner: notation-banner.png      # 제목 뒤의 배너 그림
 summary: 한 줄 소개               # 없으면 본문의 첫 문단
-social:                          # 글 아래의 버튼
-  - { title: github, info: Code, url: https://github.com/owner/project }
+notes: true                      # 발표자 노트를 문서에 펼치기
+buttons:                         # 제목 줄의 버튼
+  - { label: Code, icon: github, url: https://github.com/owner/project }
 ```
 
 소개(`profile`)에 쓰는 글은 `thumbnail`을 적을 때만 사진이 나오고, `image_position: right`를 적으면 사진이 오른쪽에 놓입니다.
@@ -53,6 +54,37 @@ social:                          # 글 아래의 버튼
 | `marp` | [Marp](https://marp.app/) 슬라이드. `theme`, `size`, `paginate`, `![bg]` 등을 그대로 쓴다. 화면 폭에 맞춰 통째로 커지고 작아지며, 한 장을 넘친 내용은 잘린다 |
 
 `view`를 적지 않으면 `marp: true`인 글은 [배너와 문서](#marp-글의-상세-화면)로 열고, 나머지는 `md`입니다. 그림과 글을 나란히 놓으려면 Marp의 `![bg left](그림.png)`를 씁니다.
+
+## 제목 줄의 버튼
+
+```yaml
+buttons:
+  - { label: Code, icon: github, url: https://github.com/owner/project }
+  - { label: 웹사이트, icon: globe, url: https://example.com }
+  - { label: App, icon: my-app.svg, url: https://example.com/app }
+```
+
+| 키 | 뜻 |
+| --- | --- |
+| `label` | 버튼의 글자. 꼭 적습니다 |
+| `url` | 여는 주소. 꼭 적습니다. 다른 글(`.md`)이나 파일의 경로는 본문의 링크처럼 사이트의 주소로 바꿉니다 |
+| `icon` | 아이콘의 이름이나 그림 파일. 적지 않으면 바깥 링크 아이콘을 씁니다 |
+
+- 이름은 [Font Awesome Free](https://fontawesome.com/search?ic=free)에서 찾습니다. 브랜드 아이콘(`github`)을 먼저 보고, 없으면 일반 아이콘(`globe`, `download`)을 씁니다.
+- 확장자가 있는 값은 그림 파일입니다. yaml이 있는 폴더를 기준으로 경로를 적습니다. 글자 높이에 맞추고 색은 바꾸지 않으므로, 어두운 배너 위에서도 보이는 그림을 씁니다.
+- 좁은 화면에서는 아이콘만 남습니다.
+- 예전 이름인 `social`(`title`, `info`, `url`)은 `v1` 동안 그대로 동작하고 `v2`에서 없어집니다. 한 글에 둘을 함께 적을 수 없습니다.
+
+## 발표자 노트 (notes)
+
+`notes: true`를 적으면 상세 페이지의 문서에서 각 장의 아래에 그 장의 발표자 노트(HTML 주석)를 펼칩니다. 슬라이드에는 나오지 않습니다.
+
+- 노트 안의 Markdown은 본문처럼 보이고, `<div class="note">`로 감쌉니다.
+- `_class` 같은 Marp 지시어와 `<!-- fit -->`은 노트가 아닙니다.
+- 문서로 여는 Marp 글에만 적습니다. 일반 Markdown 글, `view`나 `start`를 적은 글, 소개 구역에 본문이 나오는 글에 적으면 빌드가 멈춥니다.
+- [모아보기](page.md#글-전체를-펼치기-list-collection)의 `notes`는 `page.yaml`에 따로 적습니다.
+- 펼친 노트는 검색 대상이 아닙니다.
+- 적지 않은 노트를 포함해 HTML 주석은 배포하는 페이지에서 지웁니다.
 
 ## Marp 글의 상세 화면
 
@@ -173,7 +205,7 @@ zoom: false
 <iframe src="https://example.com/app/" title="실행 화면" data-poster="screen.png"></iframe>
 ```
 
-`social` 버튼과 화면 맨 아래의 저작권 문구도 나오지 않습니다. PDF에 남길 주소는 본문이나 슬라이드에 적습니다.
+`buttons` 버튼과 화면 맨 아래의 저작권 문구도 나오지 않습니다. PDF에 남길 주소는 본문이나 슬라이드에 적습니다.
 
 ## 링크와 그림
 
@@ -187,7 +219,7 @@ Marp 슬라이드는 `---`로 나눕니다. `---` 위에는 빈 줄을 둡니다
 
 창 너비 748px 이상에서는 모든 페이지의 본문 폭이 창 높이를 따릅니다. 창이 높을수록 넓어지며 700px에서 1600px 사이입니다. [CSS](configure.md#css-바꾸기)의 `--page-width`로 바꿀 수 있습니다.
 
-모든 글은 제목 줄에 제목, 태그, `social` 버튼을 함께 놓습니다. 블로그 글은 날짜도 보입니다. 창 너비가 747px 이하면 날짜와 태그가 아랫줄로 내려가고 버튼은 아이콘만 남습니다. [글 옆의 yaml](writing.md#글-옆의-yaml)의 `social`은 글 아래가 아니라 제목 줄에 나오며, 보통 글에서도 나옵니다. 글 아래에는 이전 글과 다음 글만 한 줄로 놓입니다.
+모든 글은 제목 줄에 제목, 태그, `buttons` 버튼을 함께 놓습니다. 블로그 글은 날짜도 보입니다. 창 너비가 747px 이하면 날짜와 태그가 아랫줄로 내려가고 버튼은 아이콘만 남습니다. [글 옆의 yaml](writing.md#제목-줄의-버튼)의 `buttons`는 글 아래가 아니라 제목 줄에 나오며, 보통 글에서도 나옵니다. 글 아래에는 이전 글과 다음 글만 한 줄로 놓입니다.
 
 ## 검색
 

@@ -31,10 +31,12 @@ export function createViews({ root, byId, themes, links: { resolveLink, resolveH
   const bodyClass = (doc) => (doc.listType === 'portfolio' ? 'portfolio-body' : 'blog-post-content');
 
   const articlePage = async (doc) => {
-    const page = { ...doc, social: doc.beside.social, content: doc.html, layout: doc.listType === 'portfolio' ? 'portfolio' : 'blog' };
+    const page = { ...doc, content: doc.html, layout: doc.listType === 'portfolio' ? 'portfolio' : 'blog' };
     if (doc.view !== 'marp') return page;
     const deck = await makeDeck(doc);
-    const reading = readsAsDocument(doc, deck);
+    const { notes } = doc.beside;
+    const reading = readsAsDocument(doc, deck, notes);
+    if (notes) page.content = doc.htmlWithout(new Set(), deck.comments);
     // 스스로 넘어가는 글은 start를 적지 않으면 한 장씩 보며 시작한다.
     const start = reading ? 'read' : doc.beside.start ?? (doc.beside.autoplay ? 'slide' : 'scroll');
     // 본문의 모양은 같은 목록의 Markdown 글과 같게 한다. page.layout이 그 모양이다.
@@ -55,7 +57,7 @@ export function createViews({ root, byId, themes, links: { resolveLink, resolveH
   /** list: collection에 펼쳐 놓는 글. 제목 배너 아래에 상세 화면의 본문을, 슬라이드로 여는 글은 모든 장을 놓는다.
       exclude의 _class를 가진 장은 빼고, 실제로 쓰인 이름은 used에 모은다. notes면 문서에 발표자 노트를 펼친다. */
   const fullEntry = async (doc, anchor, { exclude = [], notes = false, used = new Set() } = {}) => {
-    const entry = { ...doc, anchor, social: doc.beside.social, bodyClass: bodyClass(doc) };
+    const entry = { ...doc, anchor, bodyClass: bodyClass(doc) };
     const content = (html) => prefixAnchors(withoutFrames(html), anchor);
     if (doc.view !== 'marp') return { ...entry, content: content(doc.html) };
     const deck = await makeDeck(doc, exclude);

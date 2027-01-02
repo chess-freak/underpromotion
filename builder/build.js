@@ -56,6 +56,8 @@ function createPageWriter(output, base) {
 
 /** page.yaml의 페이지와 검색, 404 */
 async function writeListPages({ pages, site, makeDeck, fullEntry, render, writePage, write, pdfJobs, warnings }) {
+  // 페이지마다 PDF 없이 다시 쓰는 함수. PDF를 만들지 못하면 부른다.
+  const withoutPdf = new Map();
   const navigation = homeNavigation(pages, site);
   const escapeItem = (item) => Object.fromEntries(Object.entries(item).map(([key, value]) => [key, escape(value)]));
   // 소개에 놓은 Marp 문서는 슬라이드로 보여준다. marp.js를 한 번만 쓰도록 차례로 만든다.
@@ -104,16 +106,19 @@ async function writeListPages({ pages, site, makeDeck, fullEntry, render, writeP
     if (pdfJobs && collections.length) {
       const job = (query) => {
         const file = `${path.posix.dirname(page.output)}/${query}.pdf`.replace(/^\.\//, '');
-        pdfJobs.push({ url: page.url, query, file });
+        pdfJobs.push({ url: page.url, query, file, page: page.output });
         return `${page.url}${query}.pdf`;
       };
       pdf = { document: job('document'), slides: collections.some((section) => section.documents.some((doc) => doc.deck)) ? job('slides') : null };
     }
-    writePage(page.output, await render('pages/page.html', { url: page.url, title: escape(page.title ?? page.name),
-      description: escape(page.description), summary: escape(page.description), sections, has_deck: hasDeck, pdf, is_home: isHome, contact: page.contact, navigation: isHome ? navigation : null }), `${decodeURI(page.url)} 페이지`);
+    const writeList = async (links) => writePage(page.output, await render('pages/page.html', { url: page.url, title: escape(page.title ?? page.name),
+      description: escape(page.description), summary: escape(page.description), sections, has_deck: hasDeck, pdf: links, is_home: isHome, contact: page.contact, navigation: isHome ? navigation : null }), `${decodeURI(page.url)} 페이지`);
+    await writeList(pdf);
+    if (pdf) withoutPdf.set(page.output, () => writeList(null));
   }
   write('search/index.html', await render('pages/search.html', { url: '/search/', title: '검색' }));
   write('404.html', await render('pages/404.html', { url: '/404.html', title: '404' }));
+  return withoutPdf;
 }
 
 async function writeArticles({ articles, articlePage, render, writePage }) {
@@ -168,7 +173,7 @@ async function buildSite({ root = '.', out = '_site', url = '', base = '', pdf =
   const links = createLinks({ root, base, documents, pages, byId, warnings });
   const themes = readStyles(config, links, output);
   const markdown = createMarkdown(warnings);
-  renderDocuments(documents, pages, markdown, links);
+  renderDocuments(documents, pages, markdown, links, warnings);
   linkNeighbors(posts);
 
   const icon = config.icon ? links.useAsset(String(config.icon), 'configure.yaml') : null;
@@ -187,7 +192,8 @@ async function buildSite({ root = '.', out = '_site', url = '', base = '', pdf =
   const chrome = wantsPdf ? findChrome() : null;
   if (wantsPdf && !chrome) warnings.push('Chrome을 찾지 못해 PDF를 만들지 않았습니다. PDF 버튼은 인쇄 창을 엽니다. 설치한 곳이 다르면 CHROME_PATH에 적으세요');
   const pdfJobs = chrome ? [] : null;
-  await writeListPages({ pages, site, makeDeck, fullEntry, render, writePage, write: output.write, pdfJobs, warnings });
+  const failures = [];
+  const withoutPdf = await writeListPages({ pages, site, makeDeck, fullEntry, render, writePage, write: output.write, pdfJobs, warnings });
   await writeArticles({ articles, articlePage, render, writePage });
   writeMathFiles();
   await writeStyle(config, render, output);
@@ -197,7 +203,17 @@ async function buildSite({ root = '.', out = '_site', url = '', base = '', pdf =
   if (pdfJobs?.length) {
     const taken = pdfJobs.find((job) => existsSync(path.join(out, job.file)));
     if (taken) throw new Error(`${taken.file}은 사이트가 만드는 PDF의 이름입니다. 파일 이름을 바꾸세요`);
-    await writePdfs(chrome, { out, base, jobs: pdfJobs });
+    for (const { page, url, query, error } of await writePdfs(chrome, { out, base, jobs: pdfJobs })) {
+      const reason = error.message.split('\n')[0];
+      failures.push(`${decodeURI(url)} 페이지의 ${query === 'slides' ? '슬라이드' : '문서'} PDF를 만들지 못했습니다. PDF 버튼은 인쇄 창을 엽니다: ${reason}`);
+      // 하나만 실패해도 두 버튼 모두 인쇄 창을 연다.
+      if (withoutPdf.has(page)) {
+        output.forget(page);
+        await withoutPdf.get(page)();
+        withoutPdf.delete(page);
+      }
+    }
+    warnings.push(...failures);
   }
-  return { pages: output.pageCount(), warnings: [...new Set(warnings)] };
+  return { pages: output.pageCount(), warnings: [...new Set(warnings)], failures };
 }

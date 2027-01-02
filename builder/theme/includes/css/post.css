@@ -209,6 +209,12 @@ section .article-header h1 {
     font-size: 0.8125rem;
 }
 
+/* 그림 아이콘은 글자 높이에 맞춘다 */
+.article-social .btn-icon {
+    width: auto;
+    height: 1.25em;
+}
+
 /* 프로젝트 본문은 제목 줄과 왼쪽을 맞추고, 위 여백이 겹치지 않게 한다 */
 .article-header + .portfolio-body {
     padding-top: 0;

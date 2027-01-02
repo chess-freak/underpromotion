@@ -69,5 +69,11 @@ export function createLinks({ root, base, documents, pages, byId, warnings }) {
     return { file, css };
   };
 
-  return { assets, useAsset, resolveLink, resolveHtml, readCss };
+  /** 사이트에 넣는 파일의 주소. 파일이 없으면 null */
+  const useFile = (reference, from) => {
+    const asset = useAsset(reference, from);
+    return asset && base + asset;
+  };
+
+  return { assets, useAsset, useFile, resolveLink, resolveHtml, readCss };
 }

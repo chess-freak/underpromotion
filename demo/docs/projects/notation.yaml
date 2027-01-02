@@ -2,10 +2,6 @@ link: /notation
 banner: notation-banner.svg
 thumbnail: notation.png
 summary: 소스코드로 클래스 다이어그램을 그리는 프로그램
-social:
-  - title: github
-    info: Code
-    url: https://github.com/chess-freak/notation
-  - title: edge
-    info: App
-    url: https://chess-freak.github.io/notation/
+buttons:
+  - { label: Code, icon: github, url: https://github.com/chess-freak/notation }
+  - { label: App, url: https://chess-freak.github.io/notation/ }

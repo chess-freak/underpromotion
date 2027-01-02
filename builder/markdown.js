@@ -1,9 +1,13 @@
 // Markdown을 HTML로 바꾸고, 글의 제목, 요약, 목차, 검색에 쓸 글자를 뽑는다.
+import { readFileSync } from 'node:fs';
 import texmath from '@vscode/markdown-it-katex';
 import hljs from 'highlight.js';
 import katex from 'katex';
 import MarkdownIt from 'markdown-it';
-import { escape, escapeXml } from './text.js';
+import { escape, escapeXml, isExternal } from './text.js';
+
+// Font Awesome Free의 아이콘 이름(별칭 포함). 글꼴을 올릴 때 metadata/icons.yml에서 다시 만든다.
+const ICONS = JSON.parse(readFileSync(new URL('./icons.json', import.meta.url), 'utf8'));
 
 // GitHub와 같은 규칙. GitHub에서 되던 #제목 링크가 사이트에서도 된다.
 const slugify = (text) => text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, '').replace(/ /g, '-');
@@ -87,7 +91,26 @@ function numberSlides(tokens, divider) {
   }
 }
 
-const isBackground = (token) => token.type === 'image' && /^bg\b/.test(token.content);
+const isBackground = (token) => Boolean(token.meta?.background);
+
+// Marp가 그림의 설명에서 읽어 가는 크기와 필터 지시어.
+const IMAGE_KEYWORD = /(^|\s)(?:(?:w|h|width|height):\S*|(?:blur|brightness|contrast|drop-shadow|grayscale|hue-rotate|invert|opacity|saturate|sepia)(?::\S*)?)(?=\s|$)/g;
+
+/** Marp 글의 그림 설명에는 사람이 적은 글만 남긴다. ![bg]는 설명이 아니라 배치를 정하는 말이라 비우고 표시해 둔다. */
+function cleanImageText(token) {
+  if (/^bg\b/.test(token.content)) {
+    Object.assign(token, { content: '', children: [], meta: { background: true } });
+    return;
+  }
+  const clean = (text) => text.replace(IMAGE_KEYWORD, '$1').replace(/\s+/g, ' ');
+  token.content = clean(token.content).trim();
+  for (const child of token.children) if (child.type === 'text') child.content = clean(child.content);
+  if (!token.content) token.children = [];
+  else {
+    token.children[0].content = token.children[0].content.trimStart();
+    token.children.at(-1).content = token.children.at(-1).content.trimEnd();
+  }
+}
 
 /** 장 구분선을 빼고, 슬라이드에만 뜻이 있는 것을 정리한다. <style>은 사이트 전체에 번지고, ![bg]의 설명은 배치를 정하는 말이다.
     첫 장의 ![bg]는 표지의 배경이라 뺀다. 장이 하나뿐이면 second가 없다. */
@@ -104,15 +127,12 @@ function toReading(tokens, second) {
   const body = tokens.filter((token) => !(token.type === 'hr' && token.level === 0) && !emptied.has(token));
   for (const token of body) {
     if (token.type === 'html_block') token.content = token.content.replace(/<(style|script)\b[\s\S]*?<\/\1>/gi, '');
-    for (const child of token.children ?? []) {
-      if (isBackground(child)) Object.assign(child, { content: '', children: [] });
-    }
   }
   return body;
 }
 
 /** 문서마다 링크를 바꾼 HTML과 목록에 쓸 정보를 더한다. */
-export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLink, resolveHtml }) {
+export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLink, resolveHtml, useFile }, warnings) {
   // 한 화면에 함께 놓이는 문서는 제목의 id가 겹치지 않게 번호를 나눠 쓴다.
   const anchors = new Map();
   const addAnchors = (tokens, doc) => {
@@ -140,6 +160,27 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     const items = headings.filter((heading) => heading.level <= top + 1).map((heading) => ({ ...heading, sub: heading.level > top }));
     return items.length > 1 ? items : null;
   };
+  /** 제목 줄의 버튼. social은 buttons의 옛 이름으로, 브랜드 아이콘만 쓰고 주소를 적은 그대로 둔다. */
+  const buttons = (doc) => {
+    const { buttons: list, social, file } = doc.beside;
+    if (!list) {
+      return [social ?? []].flat().map(({ title, info, url }) => ({ label: escape(info), url: escape(url), icon: escape(`fa-brands fa-${title}`) }));
+    }
+    return list.map(({ label, url, icon }) => ({ label: escape(label), url: escape(resolveLink(url, { id: doc.id, file })), ...buttonIcon(icon, file) }));
+  };
+  const buttonIcon = (icon, file) => {
+    const fallback = { icon: 'fa-solid fa-up-right-from-square' };
+    if (icon === undefined) return fallback;
+    const name = String(icon).trim();
+    if (/\.[a-z\d]+$/i.test(name)) {
+      const image = isExternal(name) ? name : useFile(name, file);
+      return image ? { image: escape(image) } : fallback;
+    }
+    const style = Object.keys(ICONS).find((key) => ICONS[key].includes(name));
+    if (style) return { icon: `fa-${style} fa-${name}` };
+    warnings.push(`${file}: "${name}" 아이콘이 없어 기본 아이콘을 썼습니다. Font Awesome Free의 이름이나 그림 파일을 적으세요`);
+    return fallback;
+  };
   for (const doc of documents) {
     const tokens = parse(doc.body);
     const visit = (list) => list.forEach((token) => {
@@ -148,6 +189,8 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
       }
       if (token.type === 'html_block' || token.type === 'html_inline') token.content = resolveHtml(token.content, doc);
       if (token.children) visit(token.children);
+      // 요약과 검색에도 지시어가 들어가지 않게 여기서 정리한다.
+      if (token.type === 'image' && doc.view === 'marp') cleanImageText(token);
     });
     visit(tokens);
     // 화면에 가까워질 때 그림을 불러온다.
@@ -170,6 +213,7 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     const banner = doc.beside.banner && String(doc.beside.banner);
     doc.banner = banner ? `--banner-image:url(&quot;${escape(resolveLink(banner, { id: doc.id, file: doc.beside.file }))}&quot;)` : '';
     doc.bannerKind = banner ? 'image' : 'plain';
+    doc.buttons = buttons(doc);
     // Marp 문서의 html은 문서로 읽을 때의 본문이다. 글 제목으로 시작하면 위의 제목과 겹치므로 뺀다.
     const reading = doc.view === 'marp' ? toReading(tokens, second) : null;
     const repeated = reading ? leadingTitle(reading) : -1;
@@ -200,7 +244,7 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
 /** 본문 검색에 쓰는, 태그와 서식을 뺀 글자. */
 export const searchText = (doc) => doc.tokens.map((token) => {
   // Marp의 ![bg]는 배경을 정하는 표시라서 뺀다.
-  if (token.type === 'inline') return plain({ children: token.children.filter((t) => !(doc.data.marp && t.type === 'image' && /^bg\b/.test(t.content))) });
+  if (token.type === 'inline') return plain(token);
   if (['fence', 'code_block', 'math_block'].includes(token.type)) return token.content;
   if (token.type === 'html_block') return stripComments(token.content).replace(/<(script|style)\b[\s\S]*?<\/\1>|<[^>]*>/gi, ' ');
   return '';
