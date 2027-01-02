@@ -115,6 +115,22 @@
     font-weight: 600;
 }
 
+.compare-views button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.compare-hint {
+    margin: 0;
+    text-align: center;
+    font-size: 0.875rem;
+    color: var(--text-muted);
+}
+
+.compare-hint[hidden] {
+    display: none;
+}
+
 .compare-deck {
     margin-bottom: 0.75rem;
     border: 1px solid var(--border-color);
