@@ -66,7 +66,7 @@ pages:
 
 ## 더 알아보기
 
-- [글 쓰기](demo/docs/설명서/writing.md): 글 맨 위의 설정, 글 옆의 yaml(썸네일, 버튼, Marp), 링크와 그림
+- [글 쓰기](demo/docs/설명서/writing.md): 글 맨 위의 설정, 글 옆의 yaml(썸네일, 버튼, 발표자 노트, Marp), 링크와 그림
 - [페이지 구성](demo/docs/설명서/page.md): `page.yaml`의 목록, 글의 주소
 - [사이트 정보와 모양](demo/docs/설명서/configure.md): `configure.yaml`, CSS 바꾸기
 - [원칙](demo/docs/설명서/principles.md): 설정과 기능을 정하는 기준

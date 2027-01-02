@@ -23,7 +23,8 @@ export function findChrome(env = process.env) {
   return candidates.find((file) => file && existsSync(file)) ?? null;
 }
 
-/** 만든 사이트를 잠깐 띄우고, jobs의 { url, query, file }마다 인쇄해 out에 저장한다. */
+/** 만든 사이트를 잠깐 띄우고, jobs의 { url, query, file }마다 인쇄해 out에 저장한다.
+    두 번 해도 만들지 못한 job은 error를 붙여 돌려준다. */
 export async function writePdfs(chrome, { out, base, jobs }) {
   const server = createServer((request, response) => {
     let name = '';
@@ -37,25 +38,33 @@ export async function writePdfs(chrome, { out, base, jobs }) {
   await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
   const profiles = mkdtempSync(path.join(tmpdir(), 'underpromotion-pdf-'));
   const queue = [...jobs];
-  // Chrome은 프로필 폴더를 함께 쓰지 못해 일꾼마다 따로 둔다.
-  const work = async (worker) => {
-    for (let job = queue.shift(); job; job = queue.shift()) {
-      const { url, query, file } = job;
-      const target = path.join(out, file);
-      await promisify(execFile)(chrome, ['--headless', '--disable-gpu', '--no-first-run', `--user-data-dir=${path.join(profiles, String(worker))}`,
+  const failed = [];
+  const print = async ({ url, query, file }, profile) => {
+    const target = path.join(out, file);
+    try {
+      await promisify(execFile)(chrome, ['--headless', '--disable-gpu', '--no-first-run', `--user-data-dir=${path.join(profiles, profile)}`,
         '--no-pdf-header-footer', '--virtual-time-budget=10000', `--print-to-pdf=${target}`,
         `http://127.0.0.1:${server.address().port}${base}${url}?pdf=${query}`], { timeout: 90000 });
-      if (!existsSync(target)) throw new Error(`PDF를 만들지 못했습니다: ${decodeURI(url)}`);
+      if (!existsSync(target)) throw new Error('Chrome이 파일을 만들지 않았습니다');
+    } catch (error) {
+      // 만들다 만 파일은 남기지 않는다.
+      rmSync(target, { force: true });
+      throw error;
+    }
+  };
+  // Chrome은 프로필 폴더를 함께 쓰지 못해 일꾼마다 따로 둔다. 다시 할 때도 새 폴더를 쓴다.
+  const work = async (worker) => {
+    for (let job = queue.shift(); job; job = queue.shift()) {
+      await print(job, `${worker}`).catch(() => print(job, `${worker}-retry`)).catch((error) => failed.push({ ...job, error }));
     }
   };
   try {
-    // 메모리를 생각해 한꺼번에 넷까지만 띄운다. 하나가 실패해도 나머지가 끝난 뒤에 치운다.
-    const results = await Promise.allSettled(Array.from({ length: Math.min(4, jobs.length) }, (_, worker) => work(worker)));
-    const failed = results.find((result) => result.status === 'rejected');
-    if (failed) throw failed.reason;
+    // 메모리를 생각해 한꺼번에 넷까지만 띄운다.
+    await Promise.all(Array.from({ length: Math.min(4, jobs.length) }, (_, worker) => work(worker)));
   } finally {
     server.closeAllConnections();
     server.close();
     rmSync(profiles, { recursive: true, force: true, maxRetries: 3 });
   }
+  return failed;
 }

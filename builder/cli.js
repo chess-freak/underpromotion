@@ -21,8 +21,10 @@ try {
   const [command, root = '.'] = positionals;
   if (values.help) console.log(usage);
   else if (command === 'build') {
-    const { pages, warnings } = await build({ root, ...values, pdf: true });
-    warnings.forEach((w) => console.warn(`주의: ${w}`));
+    const { pages, warnings, failures } = await build({ root, ...values, pdf: true });
+    // GitHub Actions에서는 실행 결과 화면에도 보이게 한다.
+    const annotate = (w) => process.env.GITHUB_ACTIONS && failures.includes(w);
+    warnings.forEach((w) => console.warn(annotate(w) ? `::warning::${w}` : `주의: ${w}`));
     console.log(`${pages}개 페이지를 ${values.out}에 만들었습니다`);
   } else if (command === 'preview') await preview({ root, port: Number(values.port) });
   else {

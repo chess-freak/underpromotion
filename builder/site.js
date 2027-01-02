@@ -19,6 +19,9 @@ export function assignUrls(documents, pages) {
       doc.url = `/${encodePath(doc.output)}`;
     }
     if (doc.listType === 'about' && !doc.beside.view && !doc.beside.link) inline(doc, pages);
+    if (doc.inline && doc.beside.notes !== undefined) {
+      throw new Error(`${doc.beside.file}: 소개 구역에 본문이 나오는 글은 상세 페이지가 없어 notes를 쓸 수 없습니다. notes를 지우거나 link를 적으세요`);
+    }
   }
   const byId = new Map(documents.map((doc) => [doc.id, doc]));
   for (const doc of documents) if (doc.partOf) doc.url = byId.get(doc.partOf).url;

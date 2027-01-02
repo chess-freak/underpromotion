@@ -16,6 +16,9 @@ pages:
       - title: 예시
         source: docs/프로젝트.md
         type: text
+      - source: docs/모아보기.md
+        type: text
+        nav: false
       - title: 가이드
         source: docs/blog
         type: post
@@ -27,6 +30,12 @@ pages:
       - title: 버전 이력
         type: timeline
         items:
+          - period: 2027.01
+            title: v1.4.0 공개
+            description: "상세 페이지의 발표자 노트, 제목 줄의 buttons 설정 추가"
+          - period: 2027.01
+            title: v1.3.1 공개
+            description: "HTML 주석을 배포하는 페이지에서 지우기"
           - period: 2027.01
             title: v1.3.0 공개
             description: "글을 모아 보는 목록과 PDF, 배너 설정 추가"
