@@ -60,6 +60,21 @@ pages:
 
 적지 않으면 `portfolio`, `projects`, `포트폴리오`, `프로젝트` 폴더는 `cards`, 그 밖의 폴더는 `rows`입니다. 썸네일이 없는 글은 `icons`와 `cards`의 그림 자리에 제목을 씁니다. 검색 결과의 모양은 바뀌지 않습니다.
 
+## 제목 줄의 버튼: buttons
+
+구역의 제목 오른쪽에 버튼을 놓습니다. 전체 목록이나 저장소로 이을 때 씁니다.
+
+```yaml
+      - title: 예시
+        source: docs/프로젝트.md
+        type: text
+        buttons:
+          - { label: 전체 보기, url: /projects/ }
+          - { label: GitHub, icon: github, url: https://github.com/chess-freak }
+```
+
+`label`, `icon`, `url`은 [글의 buttons](writing.md#글-옆의-yaml)와 같이 적습니다. `url`의 상대 경로와 `icon`의 그림 파일은 `page.yaml`이 있는 폴더를 기준으로 찾습니다. 바깥 주소는 새 탭에서 열립니다. 좁은 화면에서는 아이콘만 남습니다. `title`이 없는 구역과 `intro` 구역에는 놓을 수 없습니다.
+
 ## 본문 구역 (text, profile)
 
 문서의 본문을 그대로 보여주는 구역은 두 가지입니다.

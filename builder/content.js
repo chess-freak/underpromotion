@@ -17,8 +17,8 @@ const TIMELINE_KEYS = ['period', 'title', 'description'];
 const VIEWS = ['document', 'slide'];
 const CONFIG_KEYS = ['title', 'description', 'keywords', 'author', 'copyright', 'email', 'icon', 'image', 'color', 'css', 'dark', 'marp_themes', 'lang'];
 const PAGE_KEYS = ['link', 'title', 'description', 'nav', 'sections'];
-const SECTION_KEYS = ['title', 'source', 'sources', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'exclude', 'notes', 'per_screen', 'fill', 'index', 'nav'];
-const ITEMS_KEYS = ['title', 'type', 'items', 'nav'];
+const SECTION_KEYS = ['title', 'source', 'sources', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'exclude', 'notes', 'per_screen', 'fill', 'index', 'nav', 'buttons'];
+const ITEMS_KEYS = ['title', 'type', 'items', 'nav', 'buttons'];
 // 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
 const BESIDE_KEYS = ['view', 'portrait', 'autoplay', 'zoom', 'link', 'thumbnail', 'banner', 'image_position', 'summary', 'notes', 'dock', 'toc', 'buttons', 'social'];
 const BUTTON_KEYS = ['label', 'icon', 'url'];
@@ -116,6 +116,11 @@ function readSection(section, where, warnings) {
     if (unknown) throw new Error(`${where}: intro에는 title, description, menu만 적습니다: "${unknown}"`);
     return { ...section };
   }
+  // 버튼은 제목 줄에 놓으므로 제목이 있어야 한다.
+  if (section?.buttons !== undefined) {
+    if (!section.title) throw new Error(`${where}: buttons는 title이 있는 구역에만 적습니다`);
+    checkButtons(section.buttons, where, warnings);
+  }
   // v1의 설정은 무엇으로 바꿀지 알려준다.
   if (section?.list !== undefined) throw new Error(`${where}: list는 없어졌습니다. type: ${section.list}처럼 type에 적으세요`);
   if (section?.type === 'post' || section?.type === 'portfolio') {
@@ -196,7 +201,7 @@ function readPages(root, warnings) {
     if ((page.source || page.sources) && page.sections) throw new Error(`${where}에는 source(sources)와 sections 중 하나만 적어야 합니다`);
     if (page.sections) warnUnknown(page, PAGE_KEYS, where, warnings);
     const { title, description, nav, link: _, sections, ...single } = page;
-    return makePage({ link, title, description, nav, sections: (page.sections ? sections : [single])
+    return makePage({ link, file: name, title, description, nav, sections: (page.sections ? sections : [single])
       .map((section, n) => readSection(section, page.sections ? `${where}의 ${n + 1}번째 구역` : where, warnings)) });
   });
   pages.forEach((page, i) => {

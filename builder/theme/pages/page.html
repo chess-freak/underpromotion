@@ -21,7 +21,12 @@ layout: default
 {% endif %}
 <section id="{{ section.id }}" class="section{% if section.list == 'icons' %} portfolio-grid{% endif %}">
   <div class="container">
-    {% if section.title != "" %}<h2 class="section-title">{{ section.title }}</h2>{% endif %}
+    {% if section.buttons.size > 0 %}
+    <div class="section-head">
+      <h2 class="section-title">{{ section.title }}</h2>
+      {% include buttons.html buttons=section.buttons %}
+    </div>
+    {% elsif section.title != "" %}<h2 class="section-title">{{ section.title }}</h2>{% endif %}
     {% case section.type %}
     {% when 'about' %}
       {% for doc in section.documents %}

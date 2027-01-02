@@ -819,6 +819,30 @@ test('buttons에 label이나 url이 없거나 social과 함께 적으면 빌드�
   await assert.rejects(build('buttons: [{label: A, url: x}]\nsocial: []'), /하나만/);
 });
 
+test('구역의 buttons는 제목 옆에 놓고, 바깥 주소만 새 탭에서 연다', async (t) => {
+  const s = await site(t, {
+    'page.yaml': `pages:
+  - link: /
+    sections:
+      - title: 예시
+        source: a.md
+        type: text
+        buttons:
+          - { label: 안, url: a.md }
+          - { label: 밖, icon: github, url: https://example.com }`,
+    'a.md': '# A',
+  });
+  const html = s.read('index.html');
+  assert.match(html, /class="section-head">\s*<h2 class="section-title">예시<\/h2>/);
+  assert.doesNotMatch(html.match(/<a [^>]*title="안"[^>]*>/)[0], /_blank|\.md/);
+  assert.match(html.match(/<a [^>]*title="밖"[^>]*>/)[0], /target="_blank"/);
+});
+
+test('제목이 없는 구역의 buttons는 빌드를 멈춘다', async (t) => {
+  const yaml = 'pages: [{link: /, sections: [{source: a.md, type: text, buttons: [{label: A, url: x}]}]}]';
+  await assert.rejects(site(t, { 'page.yaml': yaml, 'a.md': '# A' }), /title이 있는 구역/);
+});
+
 test('배포하는 아이콘 글꼴에는 ttf가 없다', async (t) => {
   const s = await site(t, { 'a.md': '# A' });
   assert.doesNotMatch(s.read('style/font-awesome/css/all.min.css'), /\.ttf/);
