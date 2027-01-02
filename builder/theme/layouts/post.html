@@ -1,0 +1,17 @@
+---
+layout: default
+---
+
+<article class="section blog-post">
+  <div class="container">
+    <div class="deck-cover deck-cover--{{ page.bannerKind }} deck-cover--still{% if page.beside.dock %} deck-cover--stick{% endif %}" style="{{ page.banner }}">{% include article_header.html date=page.date banner=true %}</div>
+
+    {% include toc.html %}
+
+    <div class="blog-post-content">
+      {{ content }}
+    </div>
+
+    {% include post_nav.html %}
+  </div>
+</article>

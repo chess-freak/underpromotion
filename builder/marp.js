@@ -90,7 +90,7 @@ svg[data-marpit-svg] { display: block; width: 100%; height: auto; }
 .iframe-still { display: block; text-align: center; }
 .iframe-still img { max-width: 100%; max-height: 560px; object-fit: contain; }
 @media screen {
-  :host([data-scroll]) div.marpit > svg { scroll-margin-top: 76px; }
+  :host([data-scroll]) div.marpit > svg { scroll-margin-top: var(--slide-margin, 76px); }
   :host([data-scroll]) div.marpit > svg + svg { margin-top: 12px; }
   :host([data-cover]) { cursor: pointer; }
   /* 가려 둔 장도 자리를 두어야 코드 블록이 크기를 재서, 인쇄할 때 내용이 빠지지 않는다 */

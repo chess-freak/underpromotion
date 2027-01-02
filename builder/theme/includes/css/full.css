@@ -1,4 +1,4 @@
-/* list: collection. 글을 차례로 펼치고 제목 배너로 나눈다. 읽는 곳은 상단의 목차가 알려준다 */
+/* list: collection. 글을 차례로 펼치고 제목 배너로 나눈다. 읽는 곳은 상단의 색인이 알려준다 */
 .full-view[hidden],
 .full-print[hidden],
 .full-entry .deck-reading[hidden] {
@@ -50,7 +50,19 @@ body:has(.full-view):not(:has(#theme-toggle)) #scroll-top {
 }
 
 .full-toc a {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
     color: var(--text-muted);
+}
+
+/* 지금 글의 이름이 굵어져도 옆의 이름이 밀리지 않게, 처음부터 굵은 글씨의 너비를 잡아 둔다 */
+.full-toc a::after {
+    content: attr(data-text);
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font-weight: 700;
 }
 
 .full-toc a:hover {
@@ -64,7 +76,7 @@ body:has(.full-view):not(:has(#theme-toggle)) #scroll-top {
     text-underline-offset: 0.4em;
 }
 
-/* 목차는 상단 메뉴(60px) 밑에 붙는다. 폭은 배너와 같다 */
+/* 색인은 상단 메뉴(60px) 밑에 붙는다. 폭은 배너와 같다 */
 @media screen {
     .full-toc {
         position: sticky;
@@ -76,14 +88,39 @@ body:has(.full-view):not(:has(#theme-toggle)) #scroll-top {
         background: var(--primary-bg);
     }
 
-    /* 읽는 글의 배너를 배경으로 쓰고, 글자가 읽히게 옅게 덮는다 */
-    .full-toc--banner::before {
+    /* 붙은 색인의 바탕은 따로 둔다. 아래부터 바탕(1), 올라오는 배너(2), 색인의 글자(3) 순으로 겹친다 */
+    .full-toc.full-toc--stuck {
+        border-color: transparent;
+        background: transparent;
+    }
+
+    .full-toc-back {
+        position: fixed;
+        z-index: 1;
+        background: var(--primary-bg);
+        pointer-events: none;
+    }
+
+    /* 읽는 글의 배너를 배경으로 쓴다. 배너와 같은 크기로 그려 아래를 맞추면, 올라온 배너가 그대로 이어진다 */
+    /* 색인의 하단 선은 바탕에 긋는다. 올라오는 배너가 그 위를 지나며 가린다 */
+    .full-toc-back {
+        box-sizing: border-box;
+        overflow: hidden;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .full-toc-back.full-toc-back--banner {
+        border-bottom: 0;
+    }
+
+    .full-toc-back--banner::before {
         content: "";
         position: absolute;
-        inset: 0;
-        z-index: -1;
+        inset: auto 0 0;
+        height: var(--toc-height);
         background:
             linear-gradient(color-mix(in srgb, var(--toc-veil) 65%, transparent), color-mix(in srgb, var(--toc-veil) 65%, transparent)),
+            var(--toc-shade),
             var(--toc-image) center / cover no-repeat,
             var(--toc-color);
     }
@@ -91,8 +128,8 @@ body:has(.full-view):not(:has(#theme-toggle)) #scroll-top {
     .full-toc--banner a,
     .full-toc--banner a:hover,
     .full-toc--banner a[aria-current] {
-        color: var(--toc-text);
-        text-shadow: var(--toc-shadow);
+        color: var(--link-text);
+        text-shadow: var(--link-shadow);
     }
 }
 
@@ -123,7 +160,7 @@ body:has(.full-entry) {
 }
 
 .full-single :is(h1, h2, h3, h4, h5, h6)[id] {
-    scroll-margin-top: 128px;
+    scroll-margin-top: calc(72px + var(--banner-bar-height, 56px));
 }
 
 .full-entry .article-header.article-header--banner {
@@ -134,7 +171,7 @@ body:has(.full-entry) {
     margin-bottom: 2rem;
 }
 
-/* 배너를 덮는 색. 목차의 배경과 글이 하나뿐일 때의 배너 띠가 쓴다 */
+/* 배너를 덮는 색. 색인의 배경과 글이 하나뿐일 때의 배너 띠가 쓴다 */
 .full-entry .deck-cover--image {
     --veil: #222;
 }
@@ -143,40 +180,51 @@ body:has(.full-entry) {
     --veil: var(--primary-bg);
 }
 
-/* 글이 하나뿐이면 목차 대신 배너가 올라가다가 아래 56px만 남는다 */
+/* 여러 글의 배너는 색인의 바탕 위로 올라와, 맨 아래가 색인에 들어오면 색인의 바탕이 된다.
+   제목은 올라오는 동안 색인의 자기 이름으로 옮겨 간다 */
 @media screen {
-    .full-single > .deck-cover {
-        position: sticky;
-        top: calc(60px - var(--travel, 0px));
-        z-index: 2;
+    .full-entry > .deck-cover {
+        transition: opacity 0.25s ease, visibility 0.25s;
     }
 
-    /* 올라간 만큼 그림을 배너의 바탕색으로 옅게 한다. 글자색은 그대로라 어느 높이에서나 읽힌다 */
-    .full-single .article-header.article-header--banner::after {
-        background: color-mix(in srgb, var(--veil, var(--primary-bg)) calc(var(--p, 0) * 65%), transparent);
-    }
-
-    .full-single .article-header.article-header--banner.article-header {
-        height: var(--height, auto);
-        padding-bottom: calc((1.2rem + var(--banner-blur)) * (1 - var(--p, 0)) + 17px * var(--p, 0));
-    }
-
-    .full-single .article-header.article-header--banner h1 {
-        --size: 1.8rem;
-        font-size: calc(var(--size) - (var(--size) - 1rem) * var(--p, 0));
-        line-height: 1.4;
-    }
-
-    /* 태그와 버튼은 띠에 남기지 않는다 */
-    .full-single .article-header.article-header--banner :is(.article-meta, .article-social) {
-        opacity: calc(1 - var(--p, 0) * 2);
+    /* 색인을 다 덮은 배너는 같은 그림의 바탕에 자리를 넘긴다 */
+    .full-entry > .deck-cover.deck-cover--merged {
+        opacity: 0;
+        visibility: hidden;
     }
 }
 
-@media screen and (max-width: 747px) {
-    .full-single .article-header.article-header--banner h1 {
-        --size: 1.4rem;
+@media (prefers-reduced-motion: reduce) {
+    .full-entry > .deck-cover {
+        transition: none;
     }
+}
+
+/* 합쳐지는 동안 띠의 제목은 색인 위에 떠서 자기 이름으로 옮겨 간다 */
+@media screen {
+    .full-flying {
+        position: fixed;
+        z-index: 4;
+        margin: 0;
+        font-weight: 700;
+        line-height: 1.4;
+        white-space: nowrap;
+        pointer-events: none;
+        transform: translateY(-100%);
+    }
+
+}
+
+@media print {
+    .full-toc-back,
+    .full-flying {
+        display: none;
+    }
+}
+
+/* index: false면 배너 띠가 상단 메뉴 밑에 남는다 */
+.container:not(:has(.full-toc)) .full-entry :is(h1, h2, h3, h4, h5, h6)[id] {
+    scroll-margin-top: calc(72px + var(--banner-bar-height, 56px));
 }
 
 /* 배너의 빈 곳을 눌러도 상세 페이지로 간다. 태그와 버튼은 원래대로 동작한다 */
@@ -197,7 +245,7 @@ body:has(.full-entry) {
     }
 }
 
-/* 다음 글의 본문은 화면에 들어오며 떠오른다. 배너는 목차의 배경이 바뀌는 기준이라 움직이지 않는다.
+/* 다음 글의 본문은 화면에 들어오며 떠오른다. 배너는 색인의 배경이 바뀌는 기준이라 움직이지 않는다.
    지원하지 않는 브라우저에서는 처음부터 보인다 */
 @media screen and (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
@@ -266,7 +314,76 @@ body:has(.full-entry) {
     }
 }
 
+/* 한 화면에 여러 장. 가로 화면은 나란히, 세로 화면은 위아래로 놓는다 */
+.full-stage[hidden] {
+    display: none;
+}
+
+@media screen {
+    .full-slides.full-staged .full-entry[data-marp] {
+        position: absolute;
+        width: 100%;
+        height: 0;
+        margin: 0;
+        overflow: hidden;
+        visibility: hidden;
+    }
+
+    /* 본문 폭보다 넓게 써야 장이 작아지지 않는다 */
+    .full-stage {
+        --height: calc(100vh - 160px);
+        width: min(1800px, 100vw - 48px);
+        margin: 1.5rem 0 0 50%;
+        transform: translateX(-50%);
+    }
+
+    .full-stage-cells {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .full-stage[data-column] .full-stage-cells {
+        flex-direction: column;
+    }
+
+    /* 마지막 화면에 장이 모자라도 크기는 같다 */
+    .full-cell {
+        flex: none;
+        width: min((100% - (var(--n) - 1) * 12px) / var(--n), var(--height) * var(--ratio));
+        aspect-ratio: var(--ratio);
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius);
+    }
+
+    .full-stage[data-column] .full-cell {
+        width: min(100%, (var(--height) - (var(--n) - 1) * 12px) / var(--n) * var(--ratio));
+    }
+
+    .full-cell[role="link"] {
+        cursor: pointer;
+    }
+
+    .full-stage:fullscreen {
+        --height: calc(100vh - 80px);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        width: 100%;
+        margin: 0;
+        padding: 0 12px;
+        transform: none;
+        background: var(--primary-bg);
+    }
+}
+
 @media print {
+    .full-stage {
+        display: none;
+    }
+
     .full-slides .full-entry[data-marp] {
         margin-top: 0;
         break-before: auto;

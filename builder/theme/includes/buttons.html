@@ -1,0 +1,8 @@
+{% comment %} 제목 줄의 버튼. new_tab이 아니면 바깥 주소만 새 탭에서 연다. {% endcomment %}
+  <div class="article-social">
+    {% for button in include.buttons %}
+    <a href="{{ button.url }}" class="btn-social" title="{{ button.label }}" aria-label="{{ button.label }}"{% if include.new_tab or button.external %} target="_blank"{% endif %}>
+      {% if button.image %}<img class="btn-icon" src="{{ button.image }}" alt="">{% else %}<i class="{{ button.icon }} fa-fw" aria-hidden="true"></i>{% endif %}<span>{{ button.label }}</span>
+    </a>
+    {% endfor %}
+  </div>

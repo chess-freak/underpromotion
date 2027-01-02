@@ -166,8 +166,11 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     if (!list) {
       return [social ?? []].flat().map(({ title, info, url }) => ({ label: escape(info), url: escape(url), icon: escape(`fa-brands fa-${title}`) }));
     }
-    return list.map(({ label, url, icon }) => ({ label: escape(label), url: escape(resolveLink(url, { id: doc.id, file })), ...buttonIcon(icon, file) }));
+    return toButtons(list, { id: doc.id, file });
   };
+  /** id의 폴더를 기준으로 주소를 잇고, file의 폴더를 기준으로 아이콘 그림을 찾는다. */
+  const toButtons = (list, { id, file }) => list.map(({ label, url, icon }) => ({ label: escape(label),
+    url: escape(resolveLink(url, { id, file })), external: isExternal(url), ...buttonIcon(icon, file) }));
   const buttonIcon = (icon, file) => {
     const fallback = { icon: 'fa-solid fa-up-right-from-square' };
     if (icon === undefined) return fallback;
@@ -181,6 +184,11 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     warnings.push(`${file}: "${name}" 아이콘이 없어 기본 아이콘을 썼습니다. Font Awesome Free의 이름이나 그림 파일을 적으세요`);
     return fallback;
   };
+  for (const page of pages) {
+    for (const section of page.sections) {
+      if (section.buttons) section.buttons = toButtons(section.buttons, { id: page.file, file: page.file });
+    }
+  }
   for (const doc of documents) {
     const tokens = parse(doc.body);
     const visit = (list) => list.forEach((token) => {

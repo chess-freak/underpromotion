@@ -1,7 +1,7 @@
 // 본문의 iframe 위에서 스크롤해도 페이지가 지나가게, 「시연해보기」를 누르기 전에는 덮개를 씌운다.
 // Safari는 pointer-events: none만으로는 iframe 안이 스크롤되어 덮개가 필요하다.
 // 마우스를 밖으로 옮기거나 다른 곳을 누르면 다시 덮는다. 영상(allowfullscreen)은 한 번에 눌려야 해서 뺀다.
-document.querySelectorAll(':is(.blog-post-content, .portfolio-body, .about-description) iframe:not([allowfullscreen])').forEach((frame) => {
+document.querySelectorAll(':is(.blog-post-content, .about-description) iframe:not([allowfullscreen])').forEach((frame) => {
   // iframe을 감싸면 다시 불러오므로, 바로 앞에 높이 없는 자리를 두고 안내를 얹는다.
   const hint = document.createElement('div');
   hint.className = 'embed-hint';

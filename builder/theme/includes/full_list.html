@@ -1,33 +1,29 @@
 {% assign switchable = include.docs | where: "deck" %}
 {% if switchable.size > 0 %}
-<button type="button" class="float-button full-view" aria-label="슬라이드로 보기" title="슬라이드로 보기" hidden><i class="fa-solid fa-display" aria-hidden="true"></i></button>
+<button type="button" class="float-button full-view" data-landscape="{{ include.per_screen.landscape | default: 1 }}" data-portrait="{{ include.per_screen.portrait | default: 1 }}" data-fill="{{ include.fill | default: 'slides' }}" aria-label="슬라이드로 보기" title="슬라이드로 보기" hidden><i class="fa-solid fa-display" aria-hidden="true"></i></button>
 {% endif %}
 {% if include.pdf %}
 <a class="float-button full-print" href="{{ include.pdf.document | relative_url }}" download="{{ include.name }}.pdf"{% if include.pdf.slides %} data-document-pdf="{{ include.pdf.document | relative_url }}" data-slides-pdf="{{ include.pdf.slides | relative_url }}"{% endif %} aria-label="PDF로 저장" title="PDF로 저장" hidden><i class="fa-solid fa-file-pdf" aria-hidden="true"></i></a>
 {% else %}
 <button type="button" class="float-button full-print" aria-label="PDF로 저장" title="PDF로 저장" hidden><i class="fa-solid fa-file-pdf" aria-hidden="true"></i></button>
 {% endif %}
-{% if include.docs.size > 1 %}
-<nav class="full-toc" aria-label="글 목차">
+{% if include.docs.size > 1 and include.index != false %}
+<nav class="full-toc" aria-label="글 색인">
   {% comment %} 페이지 제목과 같은 글은 표지이므로, 바로 위의 제목을 되풀이하지 않는다. {% endcomment %}
-  <div class="full-toc-list">{% for doc in include.docs %}{% unless doc.title == include.name %}<a href="#{{ doc.anchor }}">{{ doc.title }}</a>{% endunless %}{% endfor %}</div>
+  <div class="full-toc-list">{% for doc in include.docs %}{% unless doc.title == include.name %}<a href="#{{ doc.anchor }}" data-text="{{ doc.title }}">{{ doc.title }}</a>{% endunless %}{% endfor %}</div>
 </nav>
 {% endif %}
 {% for doc in include.docs %}
 {% assign doc_url = doc.url | relative_url %}
-<article id="{{ doc.anchor }}" class="full-entry{% if include.docs.size == 1 %} full-single{% endif %}"{% if doc.deck %} data-marp{% endif %}>
-  <div class="deck-cover deck-cover--{{ doc.bannerKind }}" style="{{ doc.banner }}">
-    {% if include.type == 'post' %}
+<article id="{{ doc.anchor }}" class="full-entry{% if include.docs.size == 1 %} full-single{% endif %}"{% if doc.deck %} data-marp data-url="{{ doc_url }}" data-title="{{ doc.title }}"{% endif %}>
+  <div class="deck-cover deck-cover--{{ doc.bannerKind }} deck-cover--stick" style="{{ doc.banner }}">
     {% include article_header.html entry=doc link=doc_url banner=true date=doc.date %}
-    {% else %}
-    {% include article_header.html entry=doc link=doc_url banner=true %}
-    {% endif %}
   </div>
   {% if doc.deck %}
   <div data-expanded{% if doc.reading %} data-slides hidden{% endif %}>{% include deck.html deck=doc.deck %}</div>
   {% endif %}
   {% if doc.reading or doc.deck == nil %}
-  <div class="deck-reading {{ doc.bodyClass }}">{{ doc.content }}</div>
+  <div class="deck-reading blog-post-content">{{ doc.content }}</div>
   {% endif %}
 </article>
 {% endfor %}
@@ -46,67 +42,154 @@
       const loaded = waiting.map((img) => { img.loading = 'eager'; return img.decode().catch(() => {}); });
       Promise.race([Promise.all(loaded), new Promise((resolve) => setTimeout(resolve, 3000))]).then(() => print());
     });
-    // 목차는 상단 메뉴 밑에 붙고, 목차에 닿은 배너의 글을 강조하며 그 배너를 배경으로 쓴다.
+    // 색인은 상단 메뉴 밑에 붙고, 색인에 닿은 배너의 글을 강조하며 그 배너를 배경으로 쓴다.
     const toc = section.querySelector('.full-toc');
     const entries = [...section.querySelectorAll('.full-entry')];
     let current = null;
     /** 사이트의 CSS가 배너마다 정한 값도 따르도록, 배너에 실제로 적용된 값을 옮긴다. */
-    const paint = () => {
-      const header = current?.querySelector('.article-header');
+    const paint = (entry, prefix) => {
+      const header = entry?.querySelector('.article-header');
       if (!header) return;
       const style = getComputedStyle(header);
       const values = { text: style.getPropertyValue('--banner-text'), veil: style.getPropertyValue('--veil') || 'transparent',
-        image: style.getPropertyValue('--banner-image') || 'none', color: style.backgroundColor, shadow: style.textShadow };
-      Object.entries(values).forEach(([name, value]) => toc.style.setProperty(`--toc-${name}`, value));
+        image: style.getPropertyValue('--banner-image') || 'none', color: style.backgroundColor, shadow: style.textShadow,
+        // 그림 배너의 아래쪽 어두운 막. deck.css와 같다.
+        shade: entry.querySelector('.deck-cover--image') ? 'linear-gradient(transparent 40%, rgba(0, 0, 0, 0.45) 65%, rgba(0, 0, 0, 0.75))' : 'linear-gradient(transparent, transparent)',
+        height: `${header.offsetHeight}px` };
+      Object.entries(values).forEach(([name, value]) => [toc, back].forEach((element) => element.style.setProperty(`--${prefix}-${name}`, value)));
+    };
+    // 붙은 색인의 바탕. 올라오는 배너보다 아래에 깔려야 해서 색인과 나눈다.
+    const back = document.createElement('div');
+    back.className = 'full-toc-back';
+    back.setAttribute('aria-hidden', 'true');
+    back.hidden = true;
+    toc?.before(back);
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const linkOf = (entry) => (entry ? [...toc.querySelectorAll('a')].find((link) => link.hash === `#${encodeURIComponent(entry.id)}`) : undefined);
+    /** 색인은 옆으로만 움직인다. scrollIntoView는 페이지까지 움직일 수 있다. */
+    const center = (link) => {
+      const list = link.parentElement;
+      list.scrollLeft += link.getBoundingClientRect().left - list.getBoundingClientRect().left - (list.clientWidth - link.offsetWidth) / 2;
+    };
+    let incoming = null;
+    let flying;
+    /** 합쳐지던 글을 원래대로 돌린다. */
+    const release = () => {
+      if (!incoming) return;
+      incoming.querySelector('.article-header h1').style.visibility = '';
+      const link = linkOf(incoming);
+      if (link) link.style.opacity = '';
+      flying?.remove();
+      flying = null;
+      incoming = null;
+    };
+    /** 배너가 색인에 닿은 때부터 amount(0~1)만큼 온 entry의 제목을 색인의 자기 이름으로 옮긴다. */
+    const merge = (entry, amount) => {
+      if (incoming !== entry) {
+        release();
+        incoming = entry;
+        const link = linkOf(entry);
+        if (link) center(link);
+      }
+      const cover = entry.querySelector('.deck-cover');
+      const link = linkOf(entry);
+      // 표지처럼 색인에 없는 글은 배너만 합친다.
+      if (!link) return;
+      const heading = cover.querySelector('h1');
+      if (!flying) {
+        flying = document.createElement('div');
+        flying.className = 'full-flying';
+        flying.setAttribute('aria-hidden', 'true');
+        flying.textContent = heading.textContent.trim();
+        section.append(flying);
+      }
+      heading.style.visibility = 'hidden';
+      // 제목 상자가 아니라 글자가 놓인 자리에서 출발한다.
+      const range = document.createRange();
+      range.selectNodeContents(heading.querySelector('a') ?? heading);
+      const text = range.getBoundingClientRect();
+      const from = heading.getBoundingClientRect();
+      const to = link.getBoundingClientRect();
+      const between = (start, end, at = amount) => start + (end - start) * at;
+      const style = getComputedStyle(heading);
+      // 배너와 함께 올라오다 색인의 이름 줄에서 멈춘다.
+      // 글자는 아래쪽을 기준으로 작아진다. top은 글자의 아래 끝이다(full.css의 translateY).
+      const size = between(parseFloat(style.fontSize), parseFloat(getComputedStyle(link).fontSize));
+      flying.style.top = `${Math.max(from.bottom, to.top + to.height / 2 + size * 0.7)}px`;
+      flying.style.fontSize = `${size}px`;
+      // 가로로는 색인의 자기 이름 중심을 향해 작아지며 옮겨 간다. 이름 줄에 닿기 전에 마친다.
+      const width = flying.offsetWidth;
+      const middle = (heading.style.width ? from.width : text.width) / 2 + from.left;
+      const ease = (value) => { const t = Math.min(Math.max(value, 0), 1); return t * t * (3 - 2 * t); };
+      let left = between(middle, to.left + to.width / 2, ease(amount / 0.9)) - width / 2;
+      // 같은 줄의 태그가 사라지는 절반(deck.css)까지는 태그 왼쪽을 넘지 않고, 그 뒤에 제자리로 간다.
+      const meta = cover.querySelector('.article-meta')?.getBoundingClientRect();
+      if (meta && meta.top < from.bottom && meta.bottom > from.top) {
+        left = between(Math.min(left, meta.left - 12 - width), left, ease((amount - 0.5) / 0.4));
+      }
+      flying.style.left = `${left}px`;
+      flying.style.color = style.color;
+      flying.style.textShadow = style.textShadow;
+      // 색인의 이름은 제목이 가까워질수록 옅어져, 두 글자가 하나로 겹쳐 보인다.
+      link.style.opacity = (1 - amount ** 3).toFixed(3);
     };
     const mark = () => {
       const box = toc.getBoundingClientRect();
-      const next = (box.top <= 61 && entries.findLast((entry) => entry.getBoundingClientRect().top <= box.bottom + 2)) || null;
-      if (next === current) return;
-      current = next;
-      toc.classList.toggle('full-toc--banner', Boolean(current));
-      paint();
-      if (current && !matchMedia('(prefers-reduced-motion: reduce)').matches) toc.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, pseudoElement: '::before' });
-      toc.querySelectorAll('a').forEach((link) => {
-        if (!current || link.hash !== `#${encodeURIComponent(current.id)}`) return link.removeAttribute('aria-current');
-        link.setAttribute('aria-current', 'true');
-        // scrollIntoView는 페이지까지 움직일 수 있어 목차 안에서만 옮긴다.
-        const list = link.parentElement;
-        list.scrollLeft += link.getBoundingClientRect().left - list.getBoundingClientRect().left - (list.clientWidth - link.offsetWidth) / 2;
+      // 슬라이드로 볼 때는 색인이 없다.
+      const stuck = box.height > 0 && box.top <= 61;
+      toc.classList.toggle('full-toc--stuck', stuck);
+      back.hidden = !stuck;
+      Object.assign(back.style, { top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px`, height: `${box.height}px` });
+      const travelOf = (entry) => parseFloat(entry.querySelector('.deck-cover').style.getPropertyValue('--travel')) || 0;
+      /** 배너의 위가 색인의 아래를 지나 올라온 거리 */
+      const passed = entries.map((entry) => (stuck ? box.bottom - entry.getBoundingClientRect().top : 0));
+      const index = entries.findLastIndex((entry, i) => stuck && passed[i] >= travelOf(entries[i]) - 1);
+      const next = index < 0 ? null : entries[index];
+      const coming = still.matches ? -1 : entries.findIndex((entry, i) => i > index && passed[i] > 2);
+      entries.forEach((entry, i) => entry.querySelector('.deck-cover').classList.toggle('deck-cover--merged', i <= index));
+      if (incoming && incoming !== entries[coming]) release();
+      if (next !== current) {
+        const forward = entries.indexOf(next) > entries.indexOf(current);
+        current = next;
+        paint(current, 'toc');
+        toc.querySelectorAll('a').forEach((link) => link.removeAttribute('aria-current'));
+        const link = linkOf(current);
+        if (link) {
+          link.setAttribute('aria-current', 'true');
+          center(link);
+          // 제목이 도착하면 이름이 한 번 커졌다가 돌아온다. 되돌아 올라갈 때는 하지 않는다.
+          if (forward && !still.matches) link.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' });
+        }
+      }
+      back.classList.toggle('full-toc-back--banner', Boolean(current));
+      // 색인의 글자색은 지금 뒤에 깔린 배너를 따른다. 올라오는 배너가 절반 넘게 덮으면 그 배너다.
+      const behind = coming >= 0 && passed[coming] > box.height / 2 ? entries[coming] : current;
+      toc.classList.toggle('full-toc--banner', Boolean(behind));
+      if (behind !== current) paint(behind, 'next');
+      for (const name of ['text', 'shadow']) toc.style.setProperty(`--link-${name}`, toc.style.getPropertyValue(`--${behind === current ? 'toc' : 'next'}-${name}`));
+      if (coming >= 0) {
+        merge(entries[coming], Math.min(passed[coming] / travelOf(entries[coming]), 1));
+      }
+      // 배너는 색인 위로 올라가 상단 메뉴에 비치지 않는다. 옆으로 나간 폭은 자르지 않는다.
+      entries.forEach((entry) => {
+        const cover = entry.querySelector('.deck-cover');
+        const over = stuck ? box.top - cover.getBoundingClientRect().top : 0;
+        cover.style.clipPath = over > 0 ? `inset(${over}px -100px -100px -100px)` : '';
       });
     };
-    // 글이 하나뿐이면 목차가 없다. 배너가 올라가다가 아래쪽 띠만 남고, --p(띠만 남기까지 온 만큼 0~1)를 따라 제목이 작아진다.
-    const covers = [...section.querySelectorAll('.full-single > .deck-cover')];
-    const follow = () => {
-      if (toc) mark();
-      covers.forEach((cover) => {
-        const travel = parseFloat(cover.style.getPropertyValue('--travel'));
-        const passed = 60 - cover.parentElement.getBoundingClientRect().top;
-        if (travel > 0) cover.style.setProperty('--p', Math.min(Math.max(passed / travel, 0), 1).toFixed(3));
-      });
-    };
+    const follow = () => { if (toc) mark(); };
     const measure = () => {
-      // 목차를 눌러 간 자리가 목차에 가리지 않게 그 높이를 알려 둔다.
-      if (toc) section.style.setProperty('--toc', `${toc.offsetHeight}px`);
-      covers.forEach((cover) => {
-        const header = cover.querySelector('.article-header');
-        cover.style.removeProperty('--height');
-        cover.style.removeProperty('--travel');
-        cover.style.setProperty('--p', 0);
-        const height = header.offsetHeight;
-        if (!height) return;
-        // 제목이 작아져도 배너의 높이는 그대로여야 아래 글이 튀지 않는다.
-        cover.style.setProperty('--height', `${height}px`);
-        cover.style.setProperty('--travel', `${height - 56}px`);
-      });
+      // 색인을 눌러 간 자리와 줄어든 배너가 색인에 가리지 않게 그 높이를 알려 둔다.
+      if (toc) section.style.setProperty('--toc', `${toc.getBoundingClientRect().height}px`);
       follow();
     };
     addEventListener('scroll', follow, { passive: true });
     addEventListener('resize', measure);
+    addEventListener('bannermeasure', follow);
     view?.addEventListener('click', () => requestAnimationFrame(measure));
     addEventListener('load', measure);
     // 다크 모드를 바꾸면 배너의 색도 달라진다.
-    if (toc) addEventListener('themechange', paint);
+    if (toc) addEventListener('themechange', () => { paint(current, 'toc'); paint(incoming, 'next'); follow(); });
     measure();
     // 빌드할 때 PDF를 만들려고 연 것이다. ?pdf=slides는 슬라이드로 바꿔 인쇄한다.
     const mode = new URLSearchParams(location.search).get('pdf');

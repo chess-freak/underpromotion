@@ -21,7 +21,12 @@ layout: default
 {% endif %}
 <section id="{{ section.id }}" class="section{% if section.list == 'icons' %} portfolio-grid{% endif %}">
   <div class="container">
-    {% if section.title != "" %}<h2 class="section-title">{{ section.title }}</h2>{% endif %}
+    {% if section.buttons.size > 0 %}
+    <div class="section-head">
+      <h2 class="section-title">{{ section.title }}</h2>
+      {% include buttons.html buttons=section.buttons %}
+    </div>
+    {% elsif section.title != "" %}<h2 class="section-title">{{ section.title }}</h2>{% endif %}
     {% case section.type %}
     {% when 'about' %}
       {% for doc in section.documents %}
@@ -41,7 +46,7 @@ layout: default
     {% when 'portfolio', 'post' %}
       {% case section.list %}
       {% when 'collection' %}
-        {% include full_list.html docs=section.documents type=section.type pdf=page.pdf name=page.title %}
+        {% include full_list.html docs=section.documents type=section.type pdf=page.pdf name=page.title per_screen=section.per_screen fill=section.fill index=section.index %}
       {% when 'icons' %}
       <div class="portfolio-flex-row">
         {% for doc in section.documents %}

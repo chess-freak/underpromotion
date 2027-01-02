@@ -13,15 +13,15 @@ pages:
       - title: 시작하기
         source: docs/시작하기.md
         type: text
+        buttons:
+          - { label: 설정 방법 전체 보기, icon: book, url: docs/설명서.md }
       - title: 예시
         source: docs/프로젝트.md
         type: text
-      - source: docs/모아보기.md
-        type: text
-        nav: false
+        buttons:
+          - { label: 세 프로젝트를 한 번에 보기 · PDF, icon: file-pdf, url: /projects/all/ }
       - title: 가이드
         source: docs/blog
-        type: post
         limit: 4
       - title: 만드는 기준
         source: docs/만드는-기준.md
@@ -63,7 +63,6 @@ pages:
   - link: /projects/
     title: 프로젝트
     source: docs/projects
-    type: portfolio
     nav: false
 
   # 프로젝트를 하나씩 누르지 않고 이어서 읽는 페이지. 인쇄해서 건넬 때도 씁니다.
@@ -72,7 +71,7 @@ pages:
     nav: false
     sections:
       - { type: intro, title: underpromotion, description: "Marp 슬라이드 하나로 블로그 글, 발표 자료, PDF까지" }
-      - { sources: [docs/projects/outpost.md, docs/projects], type: portfolio, list: collection, exclude: [app] }
+      - { sources: [docs/projects/outpost.md, docs/projects], type: collection, exclude: [app] }
 
   - link: /docs/
     title: 설명서
@@ -83,11 +82,9 @@ pages:
   - link: /docs/all/
     title: 설명서 전체
     source: docs/설명서
-    type: post
     nav: false
 
   - link: /blog/
     title: 가이드
     description: 이 사이트를 만든 underpromotion으로 글과 슬라이드를 어떻게 쓰는지 보여줍니다.
     source: docs/blog
-    type: post

@@ -167,7 +167,8 @@ async function buildSite({ root = '.', out = '_site', url = '', base = '', pdf =
   if (!documents.length) throw new Error('사이트로 만들 Markdown 문서가 없습니다');
   const byId = assignUrls(documents, pages);
   const articles = documents.filter((doc) => !doc.inline && !doc.partOf);
-  const posts = articles.filter((doc) => doc.listType === 'post');
+  // 날짜가 있는 글은 이전 글, 다음 글로 잇고 RSS에 담는다.
+  const posts = articles.filter((doc) => doc.listType !== 'about' && doc.date);
 
   const output = createOutput(out, root);
   const links = createLinks({ root, base, documents, pages, byId, warnings });

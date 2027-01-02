@@ -7,13 +7,5 @@
     {% for tag in entry.tags %}<a class="article-tag" href="{{ '/search/' | relative_url }}?tag={{ tag | url_encode }}">#{{ tag | escape }}</a>{% endfor %}
   </div>
   {% endif %}
-  {% if entry.buttons.size > 0 %}
-  <div class="article-social">
-    {% for button in entry.buttons %}
-    <a href="{{ button.url }}" class="btn-social" title="{{ button.label }}" aria-label="{{ button.label }}" target="_blank">
-      {% if button.image %}<img class="btn-icon" src="{{ button.image }}" alt="">{% else %}<i class="{{ button.icon }} fa-fw" aria-hidden="true"></i>{% endif %}<span>{{ button.label }}</span>
-    </a>
-    {% endfor %}
-  </div>
-  {% endif %}
+  {% if entry.buttons.size > 0 %}{% include buttons.html buttons=entry.buttons new_tab=true %}{% endif %}
 </header>
