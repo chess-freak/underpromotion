@@ -13,12 +13,13 @@ pages:
       - title: 시작하기
         source: docs/시작하기.md
         type: text
+        buttons:
+          - { label: 설정 방법 전체 보기, icon: book, url: docs/설명서.md }
       - title: 예시
         source: docs/프로젝트.md
         type: text
-      - source: docs/모아보기.md
-        type: text
-        nav: false
+        buttons:
+          - { label: 세 프로젝트를 한 번에 보기 · PDF, icon: file-pdf, url: /projects/all/ }
       - title: 가이드
         source: docs/blog
         limit: 4
