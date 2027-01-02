@@ -91,8 +91,8 @@
 /* list: cards. 큰 썸네일, 제목, 요약 */
 .card-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
-    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--card-width, 320px), 100%), 1fr));
+    gap: var(--card-gap, 1.25rem);
     width: 100%;
     padding: 20px 0;
 }
@@ -175,7 +175,7 @@
 section .article-header h1 {
     min-width: 0;
     margin: 0;
-    font-size: 1.8rem;
+    font-size: var(--title-size, 1.8rem);
     overflow-wrap: anywhere;
 }
 
@@ -235,7 +235,7 @@ section .article-header h1 {
     .article-header h1,
     section .article-header h1 {
         flex: 1 1 0;
-        font-size: 1.4rem;
+        font-size: var(--title-size, 1.4rem);
     }
 
     .article-meta {

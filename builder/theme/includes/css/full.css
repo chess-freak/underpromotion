@@ -160,7 +160,7 @@ body:has(.full-entry) {
 }
 
 .full-single :is(h1, h2, h3, h4, h5, h6)[id] {
-    scroll-margin-top: 128px;
+    scroll-margin-top: calc(72px + var(--banner-bar-height, 56px));
 }
 
 .full-entry .article-header.article-header--banner {
@@ -224,7 +224,7 @@ body:has(.full-entry) {
 
 /* index: false면 배너 띠가 상단 메뉴 밑에 남는다 */
 .container:not(:has(.full-toc)) .full-entry :is(h1, h2, h3, h4, h5, h6)[id] {
-    scroll-margin-top: 128px;
+    scroll-margin-top: calc(72px + var(--banner-bar-height, 56px));
 }
 
 /* 배너의 빈 곳을 눌러도 상세 페이지로 간다. 태그와 버튼은 원래대로 동작한다 */

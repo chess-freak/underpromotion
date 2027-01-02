@@ -40,6 +40,34 @@ css: style.css
 .blog-post-item { border-radius: 4px; }
 ```
 
+### 모양을 바꾸는 변수
+
+색 말고도 다음 값을 `:root`에 적어 바꿉니다. 적지 않으면 기본값입니다.
+
+| 변수 | 기본값 | 바뀌는 것 |
+| --- | --- | --- |
+| `--page-width` | 창 높이에 따라 700~1600px | 가운데 본문의 폭. 좁은 화면(748px 미만)에는 적용되지 않습니다. |
+| `--font` | Pretendard | 글꼴. 웹 글꼴은 파일에서 따로 불러옵니다. |
+| `--radius` | `8px` | 카드, 버튼, 슬라이드 모서리의 둥글기 |
+| `--section-title-size` | `1.75rem` | 구역 제목의 크기 |
+| `--title-size` | `1.8rem`, 좁은 화면 `1.4rem` | 글 제목의 크기. 적으면 두 화면에 같이 적용됩니다. |
+| `--banner-height` | `200px` | 제목 배너의 가장 낮은 높이 |
+| `--banner-bar-height` | `56px` | 내려갔을 때 남는 배너 띠의 높이. `px`로 적습니다. |
+| `--banner-blur` | `0px` | [배너 위아래의 번짐](writing.md#marp-글의-상세-화면) |
+| `--card-width` | `320px` | `cards` 목록에서 카드 한 칸의 가장 좁은 폭 |
+| `--card-gap` | `1.25rem` | `cards` 목록의 칸 사이 |
+| `--icon-size` | `140px` | `icons` 목록의 아이콘 폭 |
+| `--icon-gap` | `24px` | `icons` 목록의 아이콘 사이 |
+| `--slide-around` 등 | | [슬라이드 크기](writing.md#슬라이드-크기) |
+
+```css
+:root {
+  --page-width: 900px;
+  --banner-height: 280px;
+  --card-width: 260px;
+}
+```
+
 소개의 목록은 보통의 Markdown 목록으로 보입니다. 옆으로 늘어놓고 싶다면 다음처럼 적습니다.
 
 ```css

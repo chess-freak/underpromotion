@@ -3,13 +3,13 @@
     display: flex;
     flex-flow: row wrap;
     align-items: stretch;
-    margin: 0 -12px; /* 첫 카드의 왼쪽을 제목에 맞춘다 */
+    margin: 0 calc(var(--icon-gap, 24px) / -2); /* 첫 카드의 왼쪽을 제목에 맞춘다 */
 }
 
 .portfolio-item {
     position: relative;
-    width: 140px;
-    margin: 12px;
+    width: var(--icon-size, 140px);
+    margin: calc(var(--icon-gap, 24px) / 2);
 }
 
 .portfolio-link {

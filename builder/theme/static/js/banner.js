@@ -22,8 +22,9 @@
       if (!height) return;
       // 제목이 작아져도 배너의 높이는 그대로여야 아래 글이 튀지 않는다.
       cover.style.setProperty('--height', `${height}px`);
-      // 색인이 있으면 배너의 맨 아래까지 색인으로 들어가고, 없으면 56px 띠가 남는다.
-      const rest = cover.closest('section')?.querySelector('.full-toc') ? 0 : 56;
+      // 색인이 있으면 배너의 맨 아래까지 색인으로 들어가고, 없으면 띠가 남는다. 띠의 높이는 css에서 px로 바꿀 수 있다.
+      const bar = parseFloat(getComputedStyle(cover).getPropertyValue('--banner-bar-height')) || 56;
+      const rest = cover.closest('section')?.querySelector('.full-toc') ? 0 : bar;
       cover.style.setProperty('--travel', `${height - rest}px`);
       // 색인으로 옮겨 갈 제목은 처음 너비를 지켜, 작아져도 옆의 태그가 움직이지 않는다.
       // 좁은 화면은 태그가 제목 아랫줄이라 그대로 둔다.

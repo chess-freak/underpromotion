@@ -91,7 +91,7 @@ section h3 {
 .section-title {
     width: 100%;
     margin-bottom: 20px;
-    font-size: 1.75rem;
+    font-size: var(--section-title-size, 1.75rem);
     font-weight: 800;
     letter-spacing: -0.025em;
     color: var(--text-main);
