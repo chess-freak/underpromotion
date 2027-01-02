@@ -733,3 +733,18 @@ test('제목 뒤의 배너는 yaml의 banner에 적는다', async (t) => {
   // 적지 않은 Markdown 글도 같은 자리를 바탕색으로 둔다.
   assert.equal(banner('e'), 'plain ');
 });
+
+test('HTML 주석은 배포하는 페이지와 검색 색인에 남기지 않는다', async (t) => {
+  const s = await site(t, {
+    'blog/a.md': '# A\n\n<!-- SECRET 블록 -->\n\n문장 <!-- SECRET 중간 --> 끝\n\n<div>\n<!-- SECRET 안쪽 -->\n</div>\n\n`<!-- 코드 -->`\n\n```html\n<!-- 예시 -->\n```\n\n<script>\nconst a = "<!-- 스크립트 -->";\n</script>\n\n<div title="<!-- 속성">상자</div>\n\n<!-- SECRET 안 닫음\n\nSECRET 뒤',
+    'blog/b.md': '---\nmarp: true\n---\n\n<!-- SECRET 표지 -->\n\n# 표지\n\n---\n\n둘째\n\n<!-- SECRET 안 닫음',
+    'about.md': '# 소개\n\n<!-- SECRET 소개 -->\n\n안녕',
+  });
+  for (const file of ['blog/a.html', 'blog/b.html', 'index.html', 'search/search.json']) assert.doesNotMatch(s.read(file), /SECRET/, file);
+  const html = s.read('blog/a.html');
+  assert.match(html, /&lt;!-- 코드 --&gt;/);
+  assert.match(html, /예시/);
+  assert.match(html, /const a = "<!-- 스크립트 -->";/);
+  assert.match(html, /<div title="<!-- 속성">상자<\/div>/);
+  assert.match(s.warnings.join('\n'), /blog\/a\.md: 닫지 않은 주석/);
+});
