@@ -31,6 +31,9 @@ pages:
         type: timeline
         items:
           - period: 2027.01
+            title: v2 공개
+            description: "블로그와 프로젝트의 상세 페이지 통합, 모아보기와 슬라이드 설정 추가"
+          - period: 2027.01
             title: v1.4.0 공개
             description: "상세 페이지의 발표자 노트, 제목 줄의 buttons 설정 추가"
           - period: 2027.01

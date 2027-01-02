@@ -9,7 +9,7 @@
 
 ## 사이트 붙이기
 
-지금 `main`은 `v2`를 내기 전의 베타입니다. `v1`을 쓰려면 `@main`, `#main`을 `@v1`, `#v1`로 바꾸고 [v1의 설명서](https://github.com/chess-freak/underpromotion/tree/v1/demo/docs)를 봅니다.
+`v1`을 쓰던 사이트는 [v1에서 v2로 올리기](demo/docs/설명서/upgrade-v2.md)를 보고 설정을 고친 뒤 `@v2`로 바꿉니다.
 
 1. 문서 저장소에 `.github/workflows/site.yml`을 추가합니다.
 
@@ -21,7 +21,7 @@
    permissions: { contents: read, pages: write, id-token: write }
    jobs:
      site:
-       uses: chess-freak/underpromotion/.github/workflows/build.yml@main
+       uses: chess-freak/underpromotion/.github/workflows/build.yml@v2
    ```
 
 2. 저장소 Settings → Pages에서 Source를 **GitHub Actions**로 바꿉니다.
@@ -36,8 +36,8 @@ Markdown의 HTML 주석은 배포하는 페이지에서 지웁니다. v1.3.0까�
 Node.js 22 이상이 필요합니다. 문서 폴더에서 실행하면 저장할 때마다 새로고침됩니다.
 
 ```bash
-npx github:chess-freak/underpromotion#main preview
-npx github:chess-freak/underpromotion#main build --out _site
+npx github:chess-freak/underpromotion#v2 preview
+npx github:chess-freak/underpromotion#v2 build --out _site
 ```
 
 ## 구조

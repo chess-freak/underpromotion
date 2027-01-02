@@ -4,7 +4,7 @@
 
 ## 워크플로
 
-`build.yml@v1`을 `build.yml@v2`로, 내 컴퓨터에서는 `#v1`을 `#v2`로 바꿉니다. `v2`를 내기 전까지는 `@main`, `#main`이 같은 내용입니다.
+`build.yml@v1`을 `build.yml@v2`로, 내 컴퓨터에서는 `#v1`을 `#v2`로 바꿉니다.
 
 ## page.yaml
 
