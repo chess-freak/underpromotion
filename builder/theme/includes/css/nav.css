@@ -170,6 +170,13 @@
     pointer-events: auto;
 }
 
+/* 좁은 화면에서는 끝까지 내렸을 때 떠 있는 버튼이 푸터 글자를 가리지 않게 아래를 비운다 */
+@media screen and (max-width: 900px) {
+    .footer-below {
+        padding-bottom: 76px;
+    }
+}
+
 /* 좁은 화면에서는 사이트 이름을 빼고 메뉴에 폭을 준다 */
 @media (max-width: 600px) {
     .navbar > .container {
