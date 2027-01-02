@@ -31,4 +31,4 @@ Font Awesome Free는 [theme/static/style/font-awesome/](../builder/theme/static/
 
 ## 버전
 
-문서 저장소는 `build.yml@v1`을 부르고, 빌더도 그 태그의 커밋을 씁니다. 번호를 올리고 배포하는 방법은 [버전 관리](versioning.md)에 있습니다.
+문서 저장소는 `build.yml@v2`처럼 큰 버전 태그를 부르고, 빌더도 그 태그의 커밋을 씁니다. 번호를 올리고 배포하는 방법은 [버전 관리](versioning.md)에 있습니다.

@@ -276,7 +276,7 @@ test('글의 주소는 page.yaml과 상관없이 파일 경로를 따르고, 옆
 
 test('글 옆의 yaml이 카드와 버튼을 정하고, 없으면 본문에서 가져온다', async (t) => {
   const s = await site(t, {
-    'projects/a.md': '# A\n\n첫 문단\n\n![](body.png)', 'projects/a.yaml': 'thumbnail: ../img/t.png\nsummary: 한 줄 & 소개\nsocial: [{title: github, info: Code, url: "https://example.com/a"}]',
+    'projects/a.md': '# A\n\n첫 문단\n\n![](body.png)', 'projects/a.yaml': 'thumbnail: ../img/t.png\nsummary: 한 줄 & 소개\nbuttons: [{label: Code, icon: github, url: "https://example.com/a"}]',
     'projects/b.md': '# B\n\n둘째 문단\n\n![](body.png)', 'projects/body.png': 'b', 'img/t.png': 't',
     '소개.md': '안녕', '소개.yaml': 'thumbnail: img/t.png\nimage_position: right',
     'projects/openapi.yaml': 'openapi: 3',
@@ -527,9 +527,8 @@ test('등록한 Marp 테마의 theme과 size를 쓰고, 없는 이름은 알려�
   await assert.rejects(site(t, { 'configure.yaml': 'marp_themes: [x.css]', 'x.css': 'section {}', 'a.md': '---\nmarp: true\n---\n# A' }), /Marp 테마를 읽을 수 없습니다/);
 });
 
-test('social 버튼은 글의 제목 줄에 놓는다', async (t) => {
-  const s = await site(t, { 'projects/a.md': '# A', 'projects/a.yaml': 'social: [{title: github, info: Code, url: "https://example.com/a"}]' });
-  assert.match(s.read('projects/a.html'), /<header class="article-header article-header--banner"[^>]*>[\s\S]*href="https:\/\/example\.com\/a" class="btn-social" title="Code"[\s\S]*<\/header>/);
+test('없어진 social은 buttons로 바꾸라고 알리고 멈춘다', async (t) => {
+  await assert.rejects(site(t, { 'projects/a.md': '# A', 'projects/a.yaml': 'social: []' }), /social은 없어졌습니다/);
 });
 
 test('type은 목록의 생김새만 바꾸고 상세 페이지는 같다', async (t) => {
@@ -812,11 +811,10 @@ test('buttons는 제목 줄에 놓고, 아이콘은 이름이나 그림 파일�
   assert.equal(s.warnings.filter((w) => w.includes('아이콘이 없어')).length, 1);
 });
 
-test('buttons에 label이나 url이 없거나 social과 함께 적으면 빌드가 멈춘다', async (t) => {
+test('buttons에 label이나 url이 없으면 빌드가 멈춘다', async (t) => {
   const build = (yaml) => site(t, { 'projects/a.md': '# A', 'projects/a.yaml': yaml });
   await assert.rejects(build('buttons: [{url: "https://example.com"}]'), /label을 적어야/);
   await assert.rejects(build('buttons: [{label: A}]'), /url을 적어야/);
-  await assert.rejects(build('buttons: [{label: A, url: x}]\nsocial: []'), /하나만/);
 });
 
 test('구역의 buttons는 제목 옆에 놓고, 바깥 주소만 새 탭에서 연다', async (t) => {

@@ -160,14 +160,8 @@ export function renderDocuments(documents, pages, { parse, toHtml }, { resolveLi
     const items = headings.filter((heading) => heading.level <= top + 1).map((heading) => ({ ...heading, sub: heading.level > top }));
     return items.length > 1 ? items : null;
   };
-  /** 제목 줄의 버튼. social은 buttons의 옛 이름으로, 브랜드 아이콘만 쓰고 주소를 적은 그대로 둔다. */
-  const buttons = (doc) => {
-    const { buttons: list, social, file } = doc.beside;
-    if (!list) {
-      return [social ?? []].flat().map(({ title, info, url }) => ({ label: escape(info), url: escape(url), icon: escape(`fa-brands fa-${title}`) }));
-    }
-    return toButtons(list, { id: doc.id, file });
-  };
+  /** 글의 제목 줄에 놓는 버튼 */
+  const buttons = (doc) => toButtons(doc.beside.buttons ?? [], { id: doc.id, file: doc.beside.file });
   /** id의 폴더를 기준으로 주소를 잇고, file의 폴더를 기준으로 아이콘 그림을 찾는다. */
   const toButtons = (list, { id, file }) => list.map(({ label, url, icon }) => ({ label: escape(label),
     url: escape(resolveLink(url, { id, file })), external: isExternal(url), ...buttonIcon(icon, file) }));

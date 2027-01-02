@@ -5,9 +5,11 @@
 - **원본:** 맨 위에 `marp: true`를 적은 Markdown 하나
 - **글:** 장을 이어 문서로 읽습니다
 - **슬라이드:** 그 자리에서 한 장씩 넘깁니다
-- **PDF:** 여러 글을 [한 페이지에 모아](demo/docs/설명서/page.md#글-전체를-펼치기-list-collection) 문서나 슬라이드 모양으로 내려받습니다
+- **PDF:** 여러 글을 [한 페이지에 모아](demo/docs/설명서/page.md#글-전체를-펼치기-type-collection) 문서나 슬라이드 모양으로 내려받습니다
 
 ## 사이트 붙이기
+
+지금 `main`은 `v2`를 내기 전의 베타입니다. `v1`을 쓰려면 `@main`, `#main`을 `@v1`, `#v1`로 바꾸고 [v1의 설명서](https://github.com/chess-freak/underpromotion/tree/v1/demo/docs)를 봅니다.
 
 1. 문서 저장소에 `.github/workflows/site.yml`을 추가합니다.
 
@@ -19,7 +21,7 @@
    permissions: { contents: read, pages: write, id-token: write }
    jobs:
      site:
-       uses: chess-freak/underpromotion/.github/workflows/build.yml@v1
+       uses: chess-freak/underpromotion/.github/workflows/build.yml@main
    ```
 
 2. 저장소 Settings → Pages에서 Source를 **GitHub Actions**로 바꿉니다.
@@ -34,8 +36,8 @@ Markdown의 HTML 주석은 배포하는 페이지에서 지웁니다. v1.3.0까�
 Node.js 22 이상이 필요합니다. 문서 폴더에서 실행하면 저장할 때마다 새로고침됩니다.
 
 ```bash
-npx github:chess-freak/underpromotion#v1 preview
-npx github:chess-freak/underpromotion#v1 build --out _site
+npx github:chess-freak/underpromotion#main preview
+npx github:chess-freak/underpromotion#main build --out _site
 ```
 
 ## 구조
@@ -70,8 +72,8 @@ pages:
 - [페이지 구성](demo/docs/설명서/page.md): `page.yaml`의 목록, 글의 주소
 - [사이트 정보와 모양](demo/docs/설명서/configure.md): `configure.yaml`, CSS 바꾸기
 - [원칙](demo/docs/설명서/principles.md): 설정과 기능을 정하는 기준
-- [버전 관리](docs/versioning.md): `v1`과 `v1.0.0` 태그, 배포하는 방법, 베타 기능
-- [업그레이드 안내](demo/docs/설명서/upgrade-v1.md): v0에서 v1로, 다음 판의 배너 변화
+- [버전 관리](docs/versioning.md): `v2`와 `v2.0.0` 같은 태그, 배포하는 방법, 베타 기능
+- 업그레이드 안내: [v1에서 v2로](demo/docs/설명서/upgrade-v2.md), [v0에서 v1로](demo/docs/설명서/upgrade-v1.md)
 - [빌더 개발](docs/development.md): 테스트, 폴더 구조, 배포
 
 [데모 사이트](https://chess-freak.github.io/underpromotion/)

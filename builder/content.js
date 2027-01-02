@@ -20,7 +20,7 @@ const PAGE_KEYS = ['link', 'title', 'description', 'nav', 'sections'];
 const SECTION_KEYS = ['title', 'source', 'sources', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'exclude', 'notes', 'per_screen', 'fill', 'index', 'nav', 'buttons'];
 const ITEMS_KEYS = ['title', 'type', 'items', 'nav', 'buttons'];
 // 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
-const BESIDE_KEYS = ['view', 'portrait', 'autoplay', 'zoom', 'link', 'thumbnail', 'banner', 'image_position', 'summary', 'notes', 'dock', 'toc', 'buttons', 'social'];
+const BESIDE_KEYS = ['view', 'portrait', 'autoplay', 'zoom', 'link', 'thumbnail', 'banner', 'image_position', 'summary', 'notes', 'dock', 'toc', 'buttons'];
 const BUTTON_KEYS = ['label', 'icon', 'url'];
 const FOLDERS = {
   about: 'about', 소개: 'about',
@@ -274,6 +274,7 @@ function readBeside(root, skip, documents, warnings) {
     if (data.view === 'marp') throw new Error(`${file}: view: marp는 view: slide로 바뀌었습니다`);
     if (data.view === 'md') throw new Error(`${file}: view: md는 없어졌습니다. view를 지우고, 슬라이드가 필요 없으면 글의 marp: true를 지우세요`);
     if (data.view === 'marp-reactive' || data.view === 'split') throw new Error(`${file}: view: ${data.view}은(는) 없어졌습니다. ${VIEWS.join(', ')} 중에서 적으세요`);
+    if (data.social !== undefined) throw new Error(`${file}: social은 없어졌습니다. buttons에 label, icon, url로 적으세요`);
     if (data.start !== undefined) throw new Error(`${file}: start는 없어졌습니다. 슬라이드로 열려면 view: slide를 적고, 아니면 지우세요`);
     if (!keys.some((key) => BESIDE_KEYS.includes(key))) {
       warnUnknown(data, BESIDE_KEYS, file, warnings);
@@ -306,7 +307,6 @@ function readBeside(root, skip, documents, warnings) {
     if (data.zoom !== undefined && typeof data.zoom !== 'boolean') throw new Error(`${file}: zoom은 true나 false로 적어야 합니다`);
     if (data.notes !== undefined && typeof data.notes !== 'boolean') throw new Error(`${file}: notes는 true나 false로 적어야 합니다`);
     if (data.buttons !== undefined) {
-      if (data.social !== undefined) throw new Error(`${file}: social과 buttons 중 하나만 적으세요. social은 buttons의 옛 이름입니다`);
       checkButtons(data.buttons, file, warnings);
     }
     beside.set(id, { ...data, file, link, portrait });

@@ -124,7 +124,7 @@ pages:
 
 - 노트 안의 Markdown은 본문처럼 보이고, `<div class="note">`로 감싸므로 `css`에 지정한 파일에서 모양을 바꿀 수 있습니다.
 - `_class` 같은 Marp 지시어와 `<!-- fit -->`은 노트가 아닙니다. 그 밖의 주석은 줄 가운데에 적은 것도 펼칩니다.
-- 처음부터 슬라이드로 여는 글(`view`나 `start`를 적은 글)은 문서 본문이 없어 노트가 나오지 않습니다.
+- 처음부터 슬라이드로 여는 글(`view: slide`나 `autoplay`를 적은 글)은 모든 장을 펼치므로 노트가 나오지 않습니다.
 - 주석은 `notes`를 적든 적지 않든 배포하는 페이지에서 지웁니다. `notes`를 적으면 노트는 본문으로만 남습니다. 문서 저장소가 공개라면 원본 Markdown에서는 읽을 수 있습니다.
 - `-->`로 닫지 않은 주석은 블록 끝까지 지우고 경고합니다.
 
@@ -152,6 +152,28 @@ pages:
 - 글이 많거나 영상과 `iframe`이 있으면 페이지가 무거워집니다.
 
 `tag`, `limit`, `sort`, `sources`를 함께 쓸 수 있습니다.
+
+### 한 화면에 여러 장
+
+모아보기의 「슬라이드로 보기」에서 한 화면에 장을 여러 개 놓습니다. `type: collection` 항목에 적습니다.
+
+```yaml
+- link: /projects/all/
+  title: 전체 보기
+  source: docs/projects
+  type: collection
+  per_screen: { landscape: 3, portrait: 1 }
+  fill: projects
+```
+
+| 설정 | 값 | 뜻 |
+| --- | --- | --- |
+| `per_screen` | `landscape`, `portrait`에 각각 `1`~`3` | 화면 방향마다 한 화면에 놓는 장 수. 가로 화면은 나란히, 세로 화면은 위아래로 놓습니다. 적지 않은 방향은 `1`입니다 |
+| `fill` | `slides`(기본), `projects` | `slides`는 모든 장을 순서대로, `projects`는 글마다 첫 장만 놓습니다. `projects`에서 장을 누르면 그 글로 갑니다 |
+
+- 2장 이상일 때 가로 화면은 [`portrait`](writing.md#세로-화면용-슬라이드-portrait)로 지정한 세로용 슬라이드를, 세로 화면은 원래 슬라이드를 씁니다. 세로용이 없는 글은 원래 슬라이드가 작게 놓입니다.
+- 장을 여러 개 놓거나 `fill: projects`일 때는 `autoplay`로 스스로 넘어가지 않습니다.
+- 인쇄와 PDF는 지금처럼 모든 장을 한 쪽에 한 장씩 놓습니다.
 
 ## 이름과 한 줄 소개: intro
 
