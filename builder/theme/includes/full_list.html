@@ -1,6 +1,6 @@
 {% assign switchable = include.docs | where: "deck" %}
 {% if switchable.size > 0 %}
-<button type="button" class="float-button full-view" aria-label="슬라이드로 보기" title="슬라이드로 보기" hidden><i class="fa-solid fa-display" aria-hidden="true"></i></button>
+<button type="button" class="float-button full-view" data-landscape="{{ include.per_screen.landscape | default: 1 }}" data-portrait="{{ include.per_screen.portrait | default: 1 }}" data-fill="{{ include.fill | default: 'slides' }}" aria-label="슬라이드로 보기" title="슬라이드로 보기" hidden><i class="fa-solid fa-display" aria-hidden="true"></i></button>
 {% endif %}
 {% if include.pdf %}
 <a class="float-button full-print" href="{{ include.pdf.document | relative_url }}" download="{{ include.name }}.pdf"{% if include.pdf.slides %} data-document-pdf="{{ include.pdf.document | relative_url }}" data-slides-pdf="{{ include.pdf.slides | relative_url }}"{% endif %} aria-label="PDF로 저장" title="PDF로 저장" hidden><i class="fa-solid fa-file-pdf" aria-hidden="true"></i></a>
@@ -15,7 +15,7 @@
 {% endif %}
 {% for doc in include.docs %}
 {% assign doc_url = doc.url | relative_url %}
-<article id="{{ doc.anchor }}" class="full-entry{% if include.docs.size == 1 %} full-single{% endif %}"{% if doc.deck %} data-marp{% endif %}>
+<article id="{{ doc.anchor }}" class="full-entry{% if include.docs.size == 1 %} full-single{% endif %}"{% if doc.deck %} data-marp data-url="{{ doc_url }}" data-title="{{ doc.title }}"{% endif %}>
   <div class="deck-cover deck-cover--{{ doc.bannerKind }}" style="{{ doc.banner }}">
     {% if include.type == 'post' %}
     {% include article_header.html entry=doc link=doc_url banner=true date=doc.date %}

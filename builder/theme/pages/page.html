@@ -41,7 +41,7 @@ layout: default
     {% when 'portfolio', 'post' %}
       {% case section.list %}
       {% when 'collection' %}
-        {% include full_list.html docs=section.documents type=section.type pdf=page.pdf name=page.title %}
+        {% include full_list.html docs=section.documents type=section.type pdf=page.pdf name=page.title per_screen=section.per_screen fill=section.fill %}
       {% when 'icons' %}
       <div class="portfolio-flex-row">
         {% for doc in section.documents %}

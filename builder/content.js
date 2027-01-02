@@ -18,7 +18,7 @@ const VIEWS = ['md', 'marp'];
 const STARTS = ['scroll', 'slide'];
 const CONFIG_KEYS = ['title', 'description', 'keywords', 'author', 'copyright', 'email', 'icon', 'image', 'color', 'css', 'dark', 'marp_themes', 'lang'];
 const PAGE_KEYS = ['link', 'title', 'description', 'nav', 'sections'];
-const SECTION_KEYS = ['title', 'source', 'sources', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'list', 'exclude', 'notes', 'nav'];
+const SECTION_KEYS = ['title', 'source', 'sources', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'list', 'exclude', 'notes', 'per_screen', 'fill', 'nav'];
 const ITEMS_KEYS = ['title', 'type', 'items', 'nav'];
 // 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
 const BESIDE_KEYS = ['view', 'portrait', 'autoplay', 'zoom', 'start', 'link', 'thumbnail', 'banner', 'image_position', 'summary', 'notes', 'buttons', 'social'];
@@ -131,6 +131,18 @@ function readSection(section, where, warnings) {
     if (section.list !== 'collection') throw new Error(`${where}: notes는 list: collection에만 적습니다`);
     if (typeof section.notes !== 'boolean') throw new Error(`${where}: notes는 true나 false로 적어야 합니다`);
   }
+  // 슬라이드로 볼 때 한 화면에 놓는 장 수와, 칸에 넣는 것.
+  for (const key of ['per_screen', 'fill']) {
+    if (section?.[key] !== undefined && section.list !== 'collection') throw new Error(`${where}: ${key}은(는) list: collection에만 적습니다`);
+  }
+  if (section?.per_screen !== undefined) {
+    const entries = Object.entries(section.per_screen ?? {});
+    if (typeof section.per_screen !== 'object' || !entries.length
+      || !entries.every(([key, value]) => ['landscape', 'portrait'].includes(key) && [1, 2, 3].includes(value))) {
+      throw new Error(`${where}: per_screen은 { landscape: 3, portrait: 1 }처럼 화면 방향마다 1에서 3까지 적으세요`);
+    }
+  }
+  if (section?.fill !== undefined) checkType(section.fill, ['slides', 'projects'], where, 'fill');
   if (Array.isArray(section?.items)) {
     warnUnknown(section, ITEMS_KEYS, where, warnings);
     return readItems(section, where);

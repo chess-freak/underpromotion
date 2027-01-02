@@ -854,3 +854,17 @@ test('PDF는 한 번 더 만들어 본다', { skip: process.platform === 'win32'
   assert.ok(s.has('all/document.pdf') && s.has('all/slides.pdf'));
   assert.match(s.read('all/index.html'), /href="\/all\/document\.pdf"/);
 });
+
+test('list: collection의 per_screen과 fill은 슬라이드 버튼에 담고, 잘못 적으면 멈춘다', async (t) => {
+  const deck = '---\nmarp: true\n---\n\n# A\n\n---\n\n## B';
+  const page = (extra) => `pages:\n  - {link: /all/, source: blog, list: collection${extra}}`;
+  const plain = await site(t, { 'page.yaml': page(''), 'blog/a.md': deck });
+  assert.match(plain.read('all/index.html'), /data-landscape="1" data-portrait="1" data-fill="slides"/);
+  const s = await site(t, { 'page.yaml': page(', per_screen: {landscape: 3}, fill: projects'), 'blog/a.md': deck });
+  assert.match(s.read('all/index.html'), /data-landscape="3" data-portrait="1" data-fill="projects"/);
+  for (const value of ['3', '{}', '{landscape: 4}', '{wide: 2}']) {
+    await assert.rejects(site(t, { 'page.yaml': page(`, per_screen: ${value}`), 'blog/a.md': deck }), /per_screen은/);
+  }
+  await assert.rejects(site(t, { 'page.yaml': page(', fill: covers'), 'blog/a.md': deck }), /모르는 fill/);
+  await assert.rejects(site(t, { 'page.yaml': 'pages:\n  - {link: /all/, source: blog, fill: projects}', 'blog/a.md': deck }), /list: collection에만/);
+});

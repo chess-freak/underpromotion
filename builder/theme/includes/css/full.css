@@ -266,7 +266,76 @@ body:has(.full-entry) {
     }
 }
 
+/* 한 화면에 여러 장. 가로 화면은 나란히, 세로 화면은 위아래로 놓는다 */
+.full-stage[hidden] {
+    display: none;
+}
+
+@media screen {
+    .full-slides.full-staged .full-entry[data-marp] {
+        position: absolute;
+        width: 100%;
+        height: 0;
+        margin: 0;
+        overflow: hidden;
+        visibility: hidden;
+    }
+
+    /* 본문 폭보다 넓게 써야 장이 작아지지 않는다 */
+    .full-stage {
+        --height: calc(100vh - 160px);
+        width: min(1800px, 100vw - 48px);
+        margin: 1.5rem 0 0 50%;
+        transform: translateX(-50%);
+    }
+
+    .full-stage-cells {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .full-stage[data-column] .full-stage-cells {
+        flex-direction: column;
+    }
+
+    /* 마지막 화면에 장이 모자라도 크기는 같다 */
+    .full-cell {
+        flex: none;
+        width: min((100% - (var(--n) - 1) * 12px) / var(--n), var(--height) * var(--ratio));
+        aspect-ratio: var(--ratio);
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius);
+    }
+
+    .full-stage[data-column] .full-cell {
+        width: min(100%, (var(--height) - (var(--n) - 1) * 12px) / var(--n) * var(--ratio));
+    }
+
+    .full-cell[role="link"] {
+        cursor: pointer;
+    }
+
+    .full-stage:fullscreen {
+        --height: calc(100vh - 80px);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        width: 100%;
+        margin: 0;
+        padding: 0 12px;
+        transform: none;
+        background: var(--primary-bg);
+    }
+}
+
 @media print {
+    .full-stage {
+        display: none;
+    }
+
     .full-slides .full-entry[data-marp] {
         margin-top: 0;
         break-before: auto;
