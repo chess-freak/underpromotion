@@ -18,10 +18,10 @@ const VIEWS = ['md', 'marp'];
 const STARTS = ['scroll', 'slide'];
 const CONFIG_KEYS = ['title', 'description', 'keywords', 'author', 'copyright', 'email', 'icon', 'image', 'color', 'css', 'dark', 'marp_themes', 'lang'];
 const PAGE_KEYS = ['link', 'title', 'description', 'nav', 'sections'];
-const SECTION_KEYS = ['title', 'source', 'sources', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'list', 'exclude', 'notes', 'per_screen', 'fill', 'nav'];
+const SECTION_KEYS = ['title', 'source', 'sources', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'list', 'exclude', 'notes', 'per_screen', 'fill', 'index', 'nav'];
 const ITEMS_KEYS = ['title', 'type', 'items', 'nav'];
 // 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
-const BESIDE_KEYS = ['view', 'portrait', 'autoplay', 'zoom', 'start', 'link', 'thumbnail', 'banner', 'image_position', 'summary', 'notes', 'buttons', 'social'];
+const BESIDE_KEYS = ['view', 'portrait', 'autoplay', 'zoom', 'start', 'link', 'thumbnail', 'banner', 'image_position', 'summary', 'notes', 'dock', 'toc', 'buttons', 'social'];
 const BUTTON_KEYS = ['label', 'icon', 'url'];
 const FOLDERS = {
   about: 'about', 소개: 'about',
@@ -132,7 +132,7 @@ function readSection(section, where, warnings) {
     if (typeof section.notes !== 'boolean') throw new Error(`${where}: notes는 true나 false로 적어야 합니다`);
   }
   // 슬라이드로 볼 때 한 화면에 놓는 장 수와, 칸에 넣는 것.
-  for (const key of ['per_screen', 'fill']) {
+  for (const key of ['per_screen', 'fill', 'index']) {
     if (section?.[key] !== undefined && section.list !== 'collection') throw new Error(`${where}: ${key}은(는) list: collection에만 적습니다`);
   }
   if (section?.per_screen !== undefined) {
@@ -142,6 +142,7 @@ function readSection(section, where, warnings) {
       throw new Error(`${where}: per_screen은 { landscape: 3, portrait: 1 }처럼 화면 방향마다 1에서 3까지 적으세요`);
     }
   }
+  if (section?.index !== undefined && typeof section.index !== 'boolean') throw new Error(`${where}: index는 true나 false로 적어야 합니다`);
   if (section?.fill !== undefined) checkType(section.fill, ['slides', 'projects'], where, 'fill');
   if (Array.isArray(section?.items)) {
     warnUnknown(section, ITEMS_KEYS, where, warnings);
@@ -278,6 +279,10 @@ function readBeside(root, skip, documents, warnings) {
     const link = data.link === undefined ? undefined : cleanLink(data.link);
     if (link === null || link === '/') throw new Error(`${file}: link는 /notation처럼 적어야 합니다`);
     const resolve = (source) => (source.startsWith('/') ? cleanSource(source) : path.posix.join(path.posix.dirname(id), source.normalize('NFC')));
+    // 상세 페이지의 배너를 상단에 띠로 남길지. 적지 않으면 남기지 않는다.
+    if (data.dock !== undefined && typeof data.dock !== 'boolean') throw new Error(`${file}: dock은 true나 false로 적어야 합니다`);
+    // 블로그 글의 목차. true를 적은 글에만 만든다.
+    if (data.toc !== undefined && typeof data.toc !== 'boolean') throw new Error(`${file}: toc는 true나 false로 적어야 합니다`);
     // 세로 화면에서 대신 보여줄 Marp 문서
     let portrait;
     if (data.portrait !== undefined) {

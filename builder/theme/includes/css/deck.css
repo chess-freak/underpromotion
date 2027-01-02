@@ -240,6 +240,69 @@ section.portfolio-section {
 
 }
 
+/* 배너는 올라가다가 아래쪽 56px 띠만 남아 지금 보는 글을 알려준다.
+   --p(띠만 남기까지 온 만큼 0~1)를 따라 제목이 작아진다. 높이와 --p는 js/banner.js가 잰다 */
+@media screen {
+    /* html과 body에 모두 overflow를 정하면 body가 따로 스크롤 상자가 되어 sticky가 붙지 않는다 */
+    body:has(.deck-cover--stick) {
+        overflow-x: visible;
+    }
+
+    .deck-cover--stick:not(.deck-cover--open) {
+        position: sticky;
+        top: calc(60px + var(--toc, 0px) - var(--travel, 0px));
+        z-index: 2;
+    }
+
+    /* 배너를 눌러 슬라이드를 연 글은 장도 덮개 안에 있어 제목 띠만 붙인다 */
+    .deck-cover--open > .article-header.article-header--banner {
+        position: sticky;
+        top: 60px;
+        z-index: 2;
+    }
+
+    /* 올라간 만큼 그림을 배너의 바탕색으로 옅게 한다. 글자색은 그대로라 어느 높이에서나 읽힌다 */
+    .deck-cover--stick .article-header.article-header--banner::after {
+        background: color-mix(in srgb, var(--veil, var(--primary-bg)) calc(var(--p, 0) * 65%), transparent);
+    }
+
+    .deck-cover--stick:not(.deck-cover--slides, .deck-cover--open) .article-header.article-header--banner {
+        height: var(--height, auto);
+        padding-bottom: calc((1.2rem + var(--banner-blur)) * (1 - var(--p, 0)) + 17px * var(--p, 0));
+    }
+
+    .deck-cover--stick:not(.deck-cover--slides, .deck-cover--open) .article-header.article-header--banner h1 {
+        --size: 1.8rem;
+        font-size: calc(var(--size) - (var(--size) - 1rem) * var(--p, 0));
+        line-height: 1.4;
+    }
+
+    /* 태그와 버튼은 띠에 남기지 않는다 */
+    .deck-cover--stick:not(.deck-cover--slides, .deck-cover--open) .article-header.article-header--banner :is(.article-meta, .article-social) {
+        opacity: calc(1 - var(--p, 0) * 2);
+    }
+
+    /* 배너를 덮는 색 */
+    .deck-cover--stick.deck-cover--image {
+        --veil: #222;
+    }
+
+    /* 눌러서 간 제목과 장이 띠에 가리지 않게 한다 */
+    :is(.blog-post, .portfolio-section):has(.deck-cover--stick) :is(h1, h2, h3, h4, h5, h6)[id] {
+        scroll-margin-top: 128px;
+    }
+
+    :is(.blog-post, .portfolio-section):has(.deck-cover--stick) {
+        --slide-margin: 132px;
+    }
+}
+
+@media screen and (max-width: 747px) {
+    .deck-cover--stick:not(.deck-cover--slides, .deck-cover--open) .article-header.article-header--banner h1 {
+        --size: 1.4rem;
+    }
+}
+
 /* 배너 아래의 본문. 슬라이드로 볼 때는 숨긴다. 인쇄는 가로 용지면 슬라이드를, 세로 용지면 본문을 쓴다. */
 /* 프로젝트 본문의 안쪽 여백은 제목 줄 바로 아래에서처럼 없앤다 */
 .deck-cover--still + .portfolio-body,

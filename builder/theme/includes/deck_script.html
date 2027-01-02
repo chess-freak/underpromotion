@@ -105,7 +105,10 @@
     };
     /** 펼쳐 볼 때 화면에 가장 많이 보이는 장. 같으면 위의 장이다. */
     const visibleIndex = () => {
-      const top = Math.max(document.querySelector('.navbar')?.getBoundingClientRect().bottom ?? 0, 0);
+      const navbar = Math.max(document.querySelector('.navbar')?.getBoundingClientRect().bottom ?? 0, 0);
+      // 상단에 남은 제목 띠도 장을 가린다.
+      const strip = document.querySelector('.deck-cover--stick .article-header')?.getBoundingClientRect();
+      const top = strip && strip.top < navbar ? Math.max(strip.bottom, navbar) : navbar;
       const heights = slides.map((slide) => {
         const rect = slide.getBoundingClientRect();
         return Math.round(Math.min(rect.bottom, innerHeight) - Math.max(rect.top, top));

@@ -32,6 +32,7 @@ export function createViews({ root, byId, themes, links: { resolveLink, resolveH
 
   const articlePage = async (doc) => {
     const page = { ...doc, content: doc.html, layout: doc.listType === 'portfolio' ? 'portfolio' : 'blog' };
+    if (doc.beside.toc !== undefined && (doc.view === 'marp' || page.layout !== 'blog')) warnings.push(`${doc.beside.file}: 목차는 Marp가 아닌 블로그 글에만 있어 toc는 쓰이지 않습니다`);
     if (doc.view !== 'marp') return page;
     const deck = await makeDeck(doc);
     const { notes } = doc.beside;
