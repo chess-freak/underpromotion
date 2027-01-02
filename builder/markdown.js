@@ -11,7 +11,19 @@ const slugify = (text) => text.normalize('NFC').toLowerCase().replace(/[^\p{L}\p
 const highlight = (code, language) => (hljs.getLanguage(language) ? hljs.highlight(code, { language, ignoreIllegals: true }).value : '');
 export const plain = (inline) => inline.children.map((t) => (['text', 'code_inline', 'image', 'math_inline'].includes(t.type) ? t.content : /break$/.test(t.type) ? ' ' : '')).join('').trim();
 
-/** toHtml에는 수식 경고에 적을 파일 이름을 함께 넘긴다. */
+// 주석 모양의 글자가 있어도 주석이 아닌 곳(<script> 같은 요소와 태그의 속성값)은 앞의 두 묶음으로 건너뛴다.
+const COMMENT = /(<(script|style|textarea)\b[\s\S]*?(?:<\/\2\s*>|$))|(<\/?[a-z](?:"[^"]*"|'[^']*'|[^'">])*>)|<!--(?:-?>|[\s\S]*?(?:--!?>|$))/gi;
+
+/** HTML에서 주석을 지운다. 닫지 않은 주석은 블록 끝까지 지우고 unclosed를 부른다. */
+function stripComments(html, unclosed = () => {}) {
+  return html.replace(COMMENT, (match, raw, name, tag) => {
+    if (raw || tag) return match;
+    if (!/^<!--(-?>|[\s\S]*--!?>)$/.test(match)) unclosed();
+    return '';
+  });
+}
+
+/** toHtml에는 경고에 적을 파일 이름을 함께 넘긴다. */
 export function createMarkdown(warnings) {
   const markdown = new MarkdownIt({ html: true, linkify: true, highlight });
   // GitHub와 같이 ```mermaid는 도표로, $…$와 $$…$$, ```math는 수식으로 보여준다.
@@ -30,6 +42,11 @@ export function createMarkdown(warnings) {
     }
   };
   markdown.use(texmath.default, { katex: { renderToString: renderMath }, enableFencedBlocks: true });
+  // 주석은 배포하는 HTML에 남기지 않는다. 토큰은 그대로라 headingDivider처럼 주석을 읽는 일에는 영향이 없다.
+  for (const rule of ['html_block', 'html_inline']) {
+    markdown.renderer.rules[rule] = (tokens, i) => stripComments(tokens[i].content,
+      () => warnings.push(`${rendering}: 닫지 않은 주석(<!--)이 있어 블록 끝까지 지웠습니다. -->로 닫으세요`));
+  }
   const toHtml = (tokens, file, options) => {
     rendering = file;
     return markdown.renderer.render(tokens, { ...markdown.options, ...options }, {});
@@ -185,6 +202,6 @@ export const searchText = (doc) => doc.tokens.map((token) => {
   // Marp의 ![bg]는 배경을 정하는 표시라서 뺀다.
   if (token.type === 'inline') return plain({ children: token.children.filter((t) => !(doc.data.marp && t.type === 'image' && /^bg\b/.test(t.content))) });
   if (['fence', 'code_block', 'math_block'].includes(token.type)) return token.content;
-  if (token.type === 'html_block') return token.content.replace(/<!--[\s\S]*?-->|<(script|style)\b[\s\S]*?<\/\1>|<[^>]*>/gi, ' ');
+  if (token.type === 'html_block') return stripComments(token.content).replace(/<(script|style)\b[\s\S]*?<\/\1>|<[^>]*>/gi, ' ');
   return '';
 }).join(' ').replace(/\s+/g, ' ').trim().normalize('NFC');
