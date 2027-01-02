@@ -61,7 +61,7 @@ on:
 permissions: { contents: read, pages: write, id-token: write }
 jobs:
   site:
-    uses: chess-freak/underpromotion/.github/workflows/build.yml@v1
+    uses: chess-freak/underpromotion/.github/workflows/build.yml@main
 ```
 
 저장소 Settings → Pages에서 Source를 **GitHub Actions**로 바꾸고 push합니다.
