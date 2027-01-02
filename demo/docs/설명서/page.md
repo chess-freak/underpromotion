@@ -8,14 +8,13 @@ pages:
     title: 블로그
     description: 작업하며 배운 것을 정리합니다
     source: docs/blog
-    type: post
 
   - link: /                      # 여러 소스를 보여주는 페이지는 sections로 나눈다
     sections:
       - { title: 소개, source: docs/소개.md, type: profile }
-      - { title: 게임, source: docs/projects, type: portfolio, tag: 게임 }
-      - { title: 기타 작업물, source: docs/projects, type: portfolio, exclude_tag: 게임, nav: false }
-      - { title: 블로그, source: docs/blog, type: post, limit: 4 }
+      - { title: 게임, source: docs/projects, tag: 게임 }
+      - { title: 기타 작업물, source: docs/projects, exclude_tag: 게임, nav: false }
+      - { title: 블로그, source: docs/blog, limit: 4 }
       - { title: 활동, items: [교육 활동] }   # 문서 없이 바로 적는 목록
 ```
 
@@ -24,14 +23,13 @@ pages:
 | `link` | 페이지 주소. 적은 순서가 메뉴 순서다 |
 | `source` | 보여줄 문서나 폴더. `page.yaml`이 있는 폴더에서 본 경로 |
 | `sources` | `source` 대신 여러 개를 [원하는 순서](#순서를-정하기-sources)로 |
-| `type` | 보여줄 모양(아래 표). 없으면 파일은 `profile`, 폴더는 이름에 따라 정하고 모르는 이름이면 `post` |
+| `type` | 보여줄 모양([아래 표](#목록의-모양-type)). 없으면 파일은 `profile`, 폴더는 이름에 따라 `cards`나 `rows` |
 | `tag`, `exclude_tag` | 이 태그가 있는 문서만, 또는 이 태그가 있는 문서를 빼고 |
 | `limit` | 최대 개수. 첫 화면에서는 같은 문서를 모아 둔 페이지로 가는 「더보기」가 붙는다 |
 | `sort` | `newest`(기본), `oldest`, `title` |
-| `list` | `portfolio`, `post` 목록의 생김새. [아래](#목록의-생김새-list) 참고 |
 | `nav: false` | 상단 메뉴에서 뺀다 |
 
-`page.yaml`이 있으면 어느 `source`에도 들지 않은 문서는 빼고, 빌드할 때 알려줍니다. `page.yaml`이 없으면 폴더 이름으로 타입을 정해 첫 화면과 블로그 목록을 자동으로 만듭니다. `소개.md`, `about.md`, 그리고 맨 위나 `docs/`의 `index.md`는 소개가 됩니다.
+`page.yaml`이 있으면 어느 `source`에도 들지 않은 문서는 빼고, 빌드할 때 알려줍니다. `page.yaml`이 없으면 폴더 이름으로 첫 화면과 블로그 목록을 자동으로 만듭니다. `소개.md`, `about.md`, 그리고 맨 위나 `docs/`의 `index.md`는 소개가 됩니다.
 
 `source`에 없는 경로를 적으면 경고하며, 비슷한 경로가 있으면 함께 알려줍니다.
 
@@ -41,7 +39,6 @@ pages:
 
 ```yaml
 - title: 프로젝트
-  type: portfolio
   sources:
     - docs/projects/notation.md
     - docs/projects/chess.md
@@ -50,14 +47,18 @@ pages:
 
 ## 목록의 모양: type
 
-| `type` | 페이지에서 보이는 모양 | 문서의 상세 페이지 | 자동으로 정해지는 폴더 |
-| --- | --- | --- | --- |
-| `text` | 본문만 | 없음 | |
-| `profile` | 본문과 옆의 그림 | 없음 | `about`, `소개` |
-| `portfolio` | 썸네일 카드 | 프로젝트 화면 | `portfolio`, `projects`, `포트폴리오`, `프로젝트` |
-| `post` | 날짜와 제목 목록 | 블로그 글 | `post`, `posts`, `blog`, `블로그`, `글` |
+`type`은 목록의 모양만 정합니다. 글의 상세 페이지는 어느 목록에서 열어도 같습니다.
 
-한 문서를 여러 페이지에서 다른 타입으로 보여주면, 상세 페이지는 첫 화면이 아닌 페이지의 타입을 따릅니다.
+| `type` | 페이지에서 보이는 모양 |
+| --- | --- |
+| `rows` | 날짜, 태그, 제목, 첫 문단이 있는 줄 |
+| `cards` | 16:9 자리에 자르지 않고 넣은 썸네일, 제목, 요약, 태그 |
+| `icons` | 앱 아이콘 같은 정사각 썸네일과 제목 |
+| `collection` | 목록 대신 [글 전체를 차례로 펼침](#글-전체를-펼치기-type-collection) |
+| `text`, `profile` | [본문을 그대로](#본문-구역-text-profile) |
+| `timeline` | `items`에 적은 기간과 설명 |
+
+적지 않으면 `portfolio`, `projects`, `포트폴리오`, `프로젝트` 폴더는 `cards`, 그 밖의 폴더는 `rows`입니다. 썸네일이 없는 글은 `icons`와 `cards`의 그림 자리에 제목을 씁니다. 검색 결과의 모양은 바뀌지 않습니다.
 
 ## 본문 구역 (text, profile)
 
@@ -75,24 +76,7 @@ pages:
 
 `marp: true`인 글은 어느 쪽에 적어도 슬라이드로 보입니다. `about`은 `profile`과 똑같이 동작하므로 기존 설정은 고치지 않아도 됩니다.
 
-## 목록의 생김새: list
-
-`type: portfolio`나 `type: post`인 구역은 `list`로 목록의 생김새만 바꿀 수 있습니다. 글을 열었을 때의 화면은 `type`을 따르므로 달라지지 않습니다.
-
-```yaml
-- { title: 블로그, source: docs/blog, type: post, list: cards }
-```
-
-| `list` | 모양 | 적지 않았을 때 |
-| --- | --- | --- |
-| `rows` | 날짜, 태그, 제목, 첫 문단이 있는 줄 | `post` |
-| `icons` | 앱 아이콘 같은 정사각 썸네일과 제목 | |
-| `cards` | 16:9 자리에 자르지 않고 넣은 썸네일, 제목, 요약, 태그 | `portfolio` |
-| `collection` | 목록 대신 [글 전체를 차례로 펼침](#글-전체를-펼치기-list-collection) | |
-
-썸네일이 없는 글은 `icons`와 `cards`의 그림 자리에 제목을 씁니다. 검색 결과의 모양은 바뀌지 않습니다.
-
-## 글 전체를 펼치기: list: collection
+## 글 전체를 펼치기: type: collection
 
 하나씩 누르지 않고 모든 글을 이어서 읽는 페이지를 만듭니다. 필요 없으면 이 항목을 지웁니다.
 
@@ -100,8 +84,7 @@ pages:
 - link: /projects/all/
   title: 전체 보기
   source: docs/projects
-  type: portfolio
-  list: collection
+  type: collection
 ```
 
 - `notes: true`를 적으면 장의 발표자 노트(HTML 주석)를 **문서에만** 그 장의 본문 아래에 펼칩니다. 슬라이드에는 나오지 않습니다. 상세 페이지는 [글 옆 yaml의 `notes`](writing.md#발표자-노트-notes)를 따로 따릅니다.
@@ -109,7 +92,7 @@ pages:
 - 모을 때 뺄 장은 `exclude`에 그 장의 `_class`를 적습니다. 예를 들어 `exclude: [app]`은 `<!-- _class: app -->`을 적은 장을 문서, 슬라이드, PDF에서 모두 뺍니다. 상세 페이지에는 그대로 있습니다.
 
 ```yaml
-    - { source: docs/projects, type: portfolio, list: collection, exclude: [app] }
+    - { source: docs/projects, type: collection, exclude: [app] }
 ```
 
 발표자 노트로는 슬라이드에 넣기에는 긴 설명을 적습니다.
@@ -148,7 +131,7 @@ pages:
   sections:
     - { type: intro, title: 내 이름, description: 한 줄 소개 }
     - { source: docs/연락.md, type: text }
-    - { source: docs/projects, type: portfolio, list: collection }
+    - { source: docs/projects, type: collection }
 ```
 
 - 글이 많거나 영상과 `iframe`이 있으면 페이지가 무거워집니다.

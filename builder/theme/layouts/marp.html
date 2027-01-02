@@ -1,34 +1,39 @@
 ---
 layout: default
 ---
-<section class="portfolio-section">
+<article class="section blog-post">
   <div class="container">
     {% if page.reading %}
-    <div class="deck-cover deck-cover--{{ page.bannerKind }}{% if page.beside.dock %} deck-cover--stick{% endif %}" style="{{ page.banner }}">
-      {% include article_header.html banner=true %}
+    <div class="deck-cover deck-cover--{{ page.bannerKind }}{% if page.start == "slide" %} deck-cover--open{% endif %}{% if page.beside.dock %} deck-cover--stick{% endif %}" style="{{ page.banner }}">
+      {% include article_header.html date=page.date banner=true %}
       {% include deck.html deck=page.deck cover=true paged=true %}
     </div>
-    <div class="deck-reading {{ page.bodyClass }}">{{ page.content }}</div>
+    <div class="deck-reading blog-post-content"{% if page.start == "slide" %} hidden{% endif %}>
+      {% include toc.html %}
+      {{ page.content }}
+    </div>
     {% else %}
     <div class="deck-cover deck-cover--{{ page.bannerKind }} deck-cover--still deck-cover--slides{% if page.beside.dock %} deck-cover--stick{% endif %}" style="{{ page.banner }}">
-      {% include article_header.html banner=true %}
+      {% include article_header.html date=page.date banner=true %}
     </div>
     {% include deck.html deck=page.deck paged=true %}
     {% endif %}
   </div>
   <div class="container">{% include post_nav.html %}</div>
-</section>
+</article>
 
+{% if page.reading %}
 <button type="button" class="view-toggle{% unless site.dark %} view-toggle--alone{% endunless %}" data-start="{{ page.start }}" hidden></button>
+{% endif %}
 
 <style>
   /* 슬라이드를 인쇄할 때는 장만 남기고 한 장이 한 쪽을 채운다. 문서로 여는 글은 가로 용지일 때다. */
   @media print{% if page.reading %} and (orientation: landscape){% endif %} {
     /* 용지를 장의 크기로 맞춰 남는 띠가 없게 한다 */
     @page { size: {{ page.deck.width }}px {{ page.deck.height }}px; margin: 0; }
-    body, #wrapper, section.portfolio-section, .portfolio-section .container { width: 100%; margin: 0; padding: 0; }
-    .portfolio-section .article-header, .portfolio-section .deck-reading, footer { display: none; }
-    .portfolio-section .deck { margin: 0; }
+    body, #wrapper, .blog-post, .blog-post .container { width: 100%; margin: 0; padding: 0; }
+    .blog-post .article-header, .blog-post .deck-reading, .blog-post .post-nav, footer { display: none; }
+    .blog-post .deck { margin: 0; }
   }
 </style>
 

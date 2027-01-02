@@ -215,12 +215,6 @@ section .article-header h1 {
     height: 1.25em;
 }
 
-/* 프로젝트 본문은 제목 줄과 왼쪽을 맞추고, 위 여백이 겹치지 않게 한다 */
-.article-header + .portfolio-body {
-    padding-top: 0;
-    padding-inline: 0;
-}
-
 /* 좁은 화면: 첫 줄은 제목과 아이콘 버튼. 날짜와 태그는 아랫줄 */
 @media (max-width: 747px) {
     .article-header h1,
@@ -254,24 +248,24 @@ section .article-header h1 {
 }
 
 /* 본문의 Markdown 요소 */
-:is(.blog-post-content, .portfolio-body, .about-description) a {
+:is(.blog-post-content, .about-description) a {
     color: var(--accent-color);
     text-decoration: underline;
     text-underline-offset: 3px;
 }
 
-:is(.blog-post-content, .portfolio-body) :is(h2, h3) {
+.blog-post-content :is(h2, h3) {
     margin: 2rem 0 1rem;
 }
 
-:is(.blog-post-content, .portfolio-body, .about-description) :not(pre) > code {
+:is(.blog-post-content, .about-description) :not(pre) > code {
     padding: 0.1em 0.35em;
     border-radius: var(--radius);
     background: var(--accent-soft);
     font-size: 0.92em;
 }
 
-:is(.blog-post-content, .portfolio-body, .about-description) pre {
+:is(.blog-post-content, .about-description) pre {
     margin: 1.25rem 0;
     padding: 1rem 1.25rem;
     overflow-x: auto;
@@ -328,11 +322,11 @@ section .article-header h1 {
 .hljs-strong { font-weight: 700; }
 
 /* #제목으로 이동했을 때 상단 바에 가리지 않는다 */
-:is(.blog-post-content, .portfolio-body, .about-section) :is(h1, h2, h3, h4, h5, h6)[id] {
+:is(.blog-post-content, .about-section) :is(h1, h2, h3, h4, h5, h6)[id] {
     scroll-margin-top: 80px;
 }
 
-:is(.blog-post-content, .portfolio-body) blockquote {
+.blog-post-content blockquote {
     margin: 1.25rem 0;
     padding: 0.25rem 1.25rem;
     border-left: 3px solid var(--accent-color);
@@ -340,7 +334,7 @@ section .article-header h1 {
 }
 
 /* 넓은 표는 안에서 옆으로 넘긴다 */
-:is(.blog-post-content, .portfolio-body, .about-description) table {
+:is(.blog-post-content, .about-description) table {
     display: block;
     max-width: 100%;
     margin: 1.25rem 0;
@@ -348,12 +342,12 @@ section .article-header h1 {
     border-collapse: collapse;
 }
 
-:is(.blog-post-content, .portfolio-body, .about-description) :is(th, td) {
+:is(.blog-post-content, .about-description) :is(th, td) {
     padding: 0.5rem 0.9rem;
     border: 1px solid var(--border-color);
 }
 
-:is(.blog-post-content, .portfolio-body, .about-description) th {
+:is(.blog-post-content, .about-description) th {
     background: var(--secondary-bg);
 }
 
@@ -423,7 +417,7 @@ section .article-header h1 {
     overflow-y: hidden;
 }
 
-:is(.blog-post-content, .portfolio-body) pre.mermaid {
+.blog-post-content pre.mermaid {
     border: 0;
     background: none;
     text-align: center;

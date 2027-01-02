@@ -78,7 +78,7 @@
     }
 
     /* iframe 안의 앱과 영상은 인쇄하는 순간의 화면이 잘려 찍히므로 뺀다 */
-    :is(.blog-post-content, .portfolio-body, .about-description) iframe {
+    :is(.blog-post-content, .about-description) iframe {
         display: none;
     }
 
@@ -91,11 +91,11 @@
     }
 
     /* 제목과 그 아래 내용은 한 쪽에 둔다. 다음 제목 앞에서만 나눌 수 있게 하며, 한 쪽보다 긴 단락은 브라우저가 나눈다 */
-    :is(.blog-post-content, .portfolio-body, .about-description) > * {
+    :is(.blog-post-content, .about-description) > * {
         break-inside: avoid;
     }
 
-    :is(.blog-post-content, .portfolio-body, .about-description) > :not(:has(+ :is(h1, h2, h3, h4, h5, h6))):not(:last-child) {
+    :is(.blog-post-content, .about-description) > :not(:has(+ :is(h1, h2, h3, h4, h5, h6))):not(:last-child) {
         break-after: avoid;
     }
 
@@ -109,13 +109,13 @@
     }
 
     /* 옆으로 넘기던 내용은 줄을 바꿔 모두 보인다 */
-    :is(.blog-post-content, .portfolio-body) pre {
+    .blog-post-content pre {
         overflow: visible;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
     }
 
-    :is(.blog-post-content, .portfolio-body) table {
+    .blog-post-content table {
         display: table;
         overflow: visible;
     }

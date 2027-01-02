@@ -6,16 +6,7 @@ layout: default
   <div class="container">
     <div class="deck-cover deck-cover--{{ page.bannerKind }} deck-cover--still{% if page.beside.dock %} deck-cover--stick{% endif %}" style="{{ page.banner }}">{% include article_header.html date=page.date banner=true %}</div>
 
-    {% if page.toc and page.beside.toc %}
-    <details class="toc" open>
-      <summary>목차</summary>
-      <ul>
-        {% for item in page.toc %}
-        <li{% if item.sub %} class="toc-sub"{% endif %}><a href="#{{ item.id }}">{{ item.title }}</a></li>
-        {% endfor %}
-      </ul>
-    </details>
-    {% endif %}
+    {% include toc.html %}
 
     <div class="blog-post-content">
       {{ content }}

@@ -1,13 +1,12 @@
 # 한 화면에 여러 장 (베타)
 
-[모아보기](../page.md#글-전체를-펼치기-list-collection)의 「슬라이드로 보기」에서 한 화면에 장을 여러 개 놓습니다. `page.yaml`의 `list: collection` 항목에 적습니다.
+[모아보기](../page.md#글-전체를-펼치기-type-collection)의 「슬라이드로 보기」에서 한 화면에 장을 여러 개 놓습니다. `page.yaml`의 `type: collection` 항목에 적습니다.
 
 ```yaml
 - link: /projects/all/
   title: 전체 보기
   source: docs/projects
-  type: portfolio
-  list: collection
+  type: collection
   per_screen: { landscape: 3, portrait: 1 }
   fill: projects
 ```

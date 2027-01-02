@@ -5,23 +5,22 @@ import path from 'node:path';
 import yaml from 'js-yaml';
 
 const SORTS = ['newest', 'oldest', 'title'];
-// 목록에서 보이는 모양은 page.yaml의 type이, 글을 열었을 때의 모양은 글 옆 yaml의 view가 정한다.
+// 목록에서 보이는 모양은 page.yaml의 type이 정한다. 글의 상세 페이지는 어느 목록에서나 같다.
+// portfolio와 post는 폴더 이름으로만 정해지는 안의 구분이다. 목록의 기본 모양, 첫 화면의 구역과 주소를 나눈다.
 const LIST_TYPES = ['about', 'portfolio', 'post'];
+// 목록의 생김새. collection은 목록 대신 글 전체를 차례로 펼쳐 놓는다. exclude에 적은 _class의 장은 거기서 뺀다.
+const SHAPES = ['rows', 'icons', 'cards', 'collection'];
 // 구역에 적는 type. text는 본문만, profile은 옆에 그림을 놓는 소개다. 둘 다 안에서는 about이고, about은 profile과 같다.
-const SECTION_TYPES = ['text', 'profile', 'portfolio', 'post', 'about'];
-// 목록의 생김새. 적지 않으면 type이 정한다. 글의 상세 화면에는 영향이 없다.
-// collection은 목록 대신 글 전체를 차례로 펼쳐 놓는다. exclude에 적은 _class의 장은 거기서 뺀다.
-const LISTS = ['rows', 'icons', 'cards', 'collection'];
+const SECTION_TYPES = ['text', 'profile', 'about', ...SHAPES];
 const TIMELINE_KEYS = ['period', 'title', 'description'];
-const VIEWS = ['md', 'marp'];
-// Marp 글의 상세 화면을 여는 모양. 모두 펼치거나 한 장씩 본다.
-const STARTS = ['scroll', 'slide'];
+// Marp 글의 상세 페이지를 여는 모양. 글로 읽거나 한 장씩 넘긴다.
+const VIEWS = ['document', 'slide'];
 const CONFIG_KEYS = ['title', 'description', 'keywords', 'author', 'copyright', 'email', 'icon', 'image', 'color', 'css', 'dark', 'marp_themes', 'lang'];
 const PAGE_KEYS = ['link', 'title', 'description', 'nav', 'sections'];
-const SECTION_KEYS = ['title', 'source', 'sources', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'list', 'exclude', 'notes', 'per_screen', 'fill', 'index', 'nav'];
+const SECTION_KEYS = ['title', 'source', 'sources', 'type', 'tag', 'exclude_tag', 'limit', 'sort', 'exclude', 'notes', 'per_screen', 'fill', 'index', 'nav'];
 const ITEMS_KEYS = ['title', 'type', 'items', 'nav'];
 // 글 옆에 같은 이름으로 두는 yaml의 설정. 글에는 Markdown만 남긴다.
-const BESIDE_KEYS = ['view', 'portrait', 'autoplay', 'zoom', 'start', 'link', 'thumbnail', 'banner', 'image_position', 'summary', 'notes', 'dock', 'toc', 'buttons', 'social'];
+const BESIDE_KEYS = ['view', 'portrait', 'autoplay', 'zoom', 'link', 'thumbnail', 'banner', 'image_position', 'summary', 'notes', 'dock', 'toc', 'buttons', 'social'];
 const BUTTON_KEYS = ['label', 'icon', 'url'];
 const FOLDERS = {
   about: 'about', 소개: 'about',
@@ -117,23 +116,26 @@ function readSection(section, where, warnings) {
     if (unknown) throw new Error(`${where}: intro에는 title, description, menu만 적습니다: "${unknown}"`);
     return { ...section };
   }
-  if (section?.list !== undefined) {
-    checkType(section.list, LISTS, where, 'list');
-    if (Array.isArray(section.items)) throw new Error(`${where}: list는 source의 문서를 보여줄 때만 적습니다`);
+  // v1의 설정은 무엇으로 바꿀지 알려준다.
+  if (section?.list !== undefined) throw new Error(`${where}: list는 없어졌습니다. type: ${section.list}처럼 type에 적으세요`);
+  if (section?.type === 'post' || section?.type === 'portfolio') {
+    throw new Error(`${where}: type: ${section.type}은(는) 없어졌습니다. 목록 모양(${SHAPES.join(', ')})을 type에 적거나 type을 지우세요`);
   }
+  const shape = SHAPES.includes(section?.type) ? section.type : undefined;
+  if (shape && Array.isArray(section.items)) throw new Error(`${where}: ${shape}은(는) source의 문서를 보여줄 때만 적습니다`);
   if (section?.exclude !== undefined) {
-    if (section.list !== 'collection') throw new Error(`${where}: exclude는 list: collection에만 적습니다`);
+    if (shape !== 'collection') throw new Error(`${where}: exclude는 type: collection에만 적습니다`);
     if (!(Array.isArray(section.exclude) && section.exclude.every((name) => typeof name === 'string' && name.trim()))) {
       throw new Error(`${where}: exclude에는 뺄 장의 _class를 [app]처럼 목록으로 적으세요`);
     }
   }
   if (section?.notes !== undefined) {
-    if (section.list !== 'collection') throw new Error(`${where}: notes는 list: collection에만 적습니다`);
+    if (shape !== 'collection') throw new Error(`${where}: notes는 type: collection에만 적습니다`);
     if (typeof section.notes !== 'boolean') throw new Error(`${where}: notes는 true나 false로 적어야 합니다`);
   }
   // 슬라이드로 볼 때 한 화면에 놓는 장 수와, 칸에 넣는 것.
   for (const key of ['per_screen', 'fill', 'index']) {
-    if (section?.[key] !== undefined && section.list !== 'collection') throw new Error(`${where}: ${key}은(는) list: collection에만 적습니다`);
+    if (section?.[key] !== undefined && shape !== 'collection') throw new Error(`${where}: ${key}은(는) type: collection에만 적습니다`);
   }
   if (section?.per_screen !== undefined) {
     const entries = Object.entries(section.per_screen ?? {});
@@ -160,12 +162,11 @@ function readSection(section, where, warnings) {
   warnUnknown(section, SECTION_KEYS, where, warnings);
   const { source, sources: list = [source], ...rest } = section;
   const sources = list.map(cleanSource);
-  const written = section.type !== undefined ? checkType(section.type, SECTION_TYPES, where)
-    : sources.every((name) => /\.md$/i.test(name)) ? 'about'
-      : sources.map((name) => folderType(name.split('/'))).find(Boolean) ?? 'post';
-  const type = written === 'text' || written === 'profile' ? 'about' : written;
-  if (type === 'about' && section.list !== undefined) throw new Error(`${where}: ${written}은 본문을 그대로 보여주므로 list를 적지 않습니다`);
-  return { ...rest, sources, type, plain: written === 'text' };
+  if (section.type !== undefined) checkType(section.type, SECTION_TYPES, where);
+  const group = sources.map((name) => folderType(name.split('/'))).find(Boolean) ?? 'post';
+  const written = section.type ?? (sources.every((name) => /\.md$/i.test(name)) ? 'about' : group);
+  const type = shape ? (group === 'about' ? 'post' : group) : written === 'text' || written === 'profile' ? 'about' : written;
+  return { ...rest, sources, type, ...(shape && { list: shape }), plain: written === 'text' };
 }
 
 /** page.yaml과 글 옆의 yaml에 적는 사이트 안의 주소. 쓸 수 없는 값이면 null */
@@ -265,9 +266,10 @@ function readBeside(root, skip, documents, warnings) {
     }
     const data = parseYaml(text, file);
     const keys = Object.keys(data);
-    if (data.view === 'slide') throw new Error(`${file}: view: slide는 없어졌습니다. 글을 marp: true로 적고, 세로용 문서가 필요하면 portrait에 적으세요`);
-    if (data.view === 'marp-reactive') throw new Error(`${file}: view: marp-reactive는 없어졌습니다. view를 지우거나 marp를 적으세요`);
-    if (data.view === 'split') throw new Error(`${file}: view: split은 없어졌습니다. ${VIEWS.join(', ')} 중에서 적으세요`);
+    if (data.view === 'marp') throw new Error(`${file}: view: marp는 view: slide로 바뀌었습니다`);
+    if (data.view === 'md') throw new Error(`${file}: view: md는 없어졌습니다. view를 지우고, 슬라이드가 필요 없으면 글의 marp: true를 지우세요`);
+    if (data.view === 'marp-reactive' || data.view === 'split') throw new Error(`${file}: view: ${data.view}은(는) 없어졌습니다. ${VIEWS.join(', ')} 중에서 적으세요`);
+    if (data.start !== undefined) throw new Error(`${file}: start는 없어졌습니다. 슬라이드로 열려면 view: slide를 적고, 아니면 지우세요`);
     if (!keys.some((key) => BESIDE_KEYS.includes(key))) {
       warnUnknown(data, BESIDE_KEYS, file, warnings);
       continue;
@@ -281,7 +283,7 @@ function readBeside(root, skip, documents, warnings) {
     const resolve = (source) => (source.startsWith('/') ? cleanSource(source) : path.posix.join(path.posix.dirname(id), source.normalize('NFC')));
     // 상세 페이지의 배너를 상단에 띠로 남길지. 적지 않으면 남기지 않는다.
     if (data.dock !== undefined && typeof data.dock !== 'boolean') throw new Error(`${file}: dock은 true나 false로 적어야 합니다`);
-    // 블로그 글의 목차. true를 적은 글에만 만든다.
+    // 글의 목차. true를 적은 글에만 만든다.
     if (data.toc !== undefined && typeof data.toc !== 'boolean') throw new Error(`${file}: toc는 true나 false로 적어야 합니다`);
     // 세로 화면에서 대신 보여줄 Marp 문서
     let portrait;
@@ -297,7 +299,6 @@ function readBeside(root, skip, documents, warnings) {
     }
     // 슬라이드 위에서 손가락이나 트랙패드로 확대할 수 있는지. 적지 않으면 된다.
     if (data.zoom !== undefined && typeof data.zoom !== 'boolean') throw new Error(`${file}: zoom은 true나 false로 적어야 합니다`);
-    if (data.start !== undefined) checkType(data.start, STARTS, file, 'start');
     if (data.notes !== undefined && typeof data.notes !== 'boolean') throw new Error(`${file}: notes는 true나 false로 적어야 합니다`);
     if (data.buttons !== undefined) {
       if (data.social !== undefined) throw new Error(`${file}: social과 buttons 중 하나만 적으세요. social은 buttons의 옛 이름입니다`);
@@ -331,7 +332,8 @@ function readDocuments(root, files, pages, beside, warnings) {
       warnings.push(`${file}: page.yaml의 어느 source에도 들어 있지 않아 뺐습니다`);
       continue;
     }
-    const listType = (linked.find((s) => s.type !== 'about') ?? linked[0])?.type
+    const group = linked.find((s) => s.type !== 'about');
+    const listType = (group ? folderType(id.split('/').slice(0, -1)) ?? group.type : linked[0]?.type)
         ?? folderType(id.split('/').slice(0, -1))
         // 맨 위나 docs/의 index.md는 첫 화면의 주소가 되므로 소개로 본다.
         ?? (FOLDERS[baseName(id).toLowerCase()] === 'about' || /^(docs\/)?index\.md$/i.test(id) ? 'about' : 'post');
@@ -342,14 +344,15 @@ function readDocuments(root, files, pages, beside, warnings) {
     if (date && !(/^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)))) {
       throw new Error(`${file}: date는 2026-01-31처럼 적어야 합니다`);
     }
-    const view = beside.get(id)?.view ?? (data.marp === true ? 'marp' : 'md');
-    if (view !== 'marp' && beside.get(id)?.portrait) throw new Error(`${beside.get(id).file}: portrait는 Marp 문서(marp: true)에만 적습니다`);
-    if (view !== 'marp' && beside.get(id)?.autoplay) throw new Error(`${beside.get(id).file}: autoplay는 Marp 문서(marp: true)에만 적습니다`);
-    if (view !== 'marp' && beside.get(id)?.zoom !== undefined) throw new Error(`${beside.get(id).file}: zoom은 Marp 문서(marp: true)에만 적습니다`);
-    if (view !== 'marp' && beside.get(id)?.start !== undefined) throw new Error(`${beside.get(id).file}: start는 Marp 문서(marp: true)에만 적습니다`);
-    // 노트는 문서로 여는 글에만 펼친다.
-    if (beside.get(id)?.notes !== undefined && (view !== 'marp' || beside.get(id).view !== undefined || beside.get(id).start !== undefined)) {
-      throw new Error(`${beside.get(id).file}: notes는 문서로 여는 Marp 글에만 적습니다. view나 start를 적은 글과 일반 Markdown 글에서는 notes를 지우세요`);
+    // 글의 형식. 어떻게 열지는 beside.view가 정한다.
+    const view = data.marp === true ? 'marp' : 'md';
+    if (view !== 'marp') {
+      for (const key of ['view', 'portrait', 'autoplay', 'zoom', 'notes']) {
+        const value = beside.get(id)?.[key];
+        if (value !== undefined && value !== 'document' && !(key === 'autoplay' && value === false)) {
+          throw new Error(`${beside.get(id).file}: ${key}${key === 'zoom' ? '은' : '는'} Marp 문서(marp: true)에만 적습니다`);
+        }
+      }
     }
     documents.push({ file, id, partOf: partOf.get(id), beside: beside.get(id) ?? {}, view, listType, data, body, date, name: named?.[2] ?? baseName(id), tags: [data.tags ?? []].flat().map(String) });
   }

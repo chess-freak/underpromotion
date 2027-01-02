@@ -124,11 +124,6 @@
     border-radius: 0;
 }
 
-/* 블로그 글(.blog-post)과 같은 위 여백 */
-section.portfolio-section {
-    padding-top: 80px;
-}
-
 /* 문서로 여는 글은 제목 뒤에 배너를 둔다. 옆의 yaml에 banner 그림을 적으면 흰 글자와 아래쪽의 어두운 막, 없으면 사이트의 색이다.
    배너는 본문보다 조금 넓게 상단 메뉴(60px) 바로 아래에 붙이고, 제목 줄은 아래에 둔다. */
 @media screen {
@@ -229,12 +224,12 @@ section.portfolio-section {
     }
 
     body:has(.deck-cover--still),
-    body:has(.portfolio-section .article-header--banner) {
+    body:has(.blog-post .article-header--banner) {
         margin-top: 0;
     }
 
     section:has(.deck-cover--still),
-    section.portfolio-section:has(.article-header--banner) {
+    .blog-post:has(.article-header--banner) {
         padding-top: 60px;
     }
 
@@ -288,11 +283,11 @@ section.portfolio-section {
     }
 
     /* 눌러서 간 제목과 장이 띠에 가리지 않게 한다 */
-    :is(.blog-post, .portfolio-section):has(.deck-cover--stick) :is(h1, h2, h3, h4, h5, h6)[id] {
+    .blog-post:has(.deck-cover--stick) :is(h1, h2, h3, h4, h5, h6)[id] {
         scroll-margin-top: 128px;
     }
 
-    :is(.blog-post, .portfolio-section):has(.deck-cover--stick) {
+    .blog-post:has(.deck-cover--stick) {
         --slide-margin: 132px;
     }
 }
@@ -304,13 +299,6 @@ section.portfolio-section {
 }
 
 /* 배너 아래의 본문. 슬라이드로 볼 때는 숨긴다. 인쇄는 가로 용지면 슬라이드를, 세로 용지면 본문을 쓴다. */
-/* 프로젝트 본문의 안쪽 여백은 제목 줄 바로 아래에서처럼 없앤다 */
-.deck-cover--still + .portfolio-body,
-.deck-reading.portfolio-body {
-    padding-top: 0;
-    padding-inline: 0;
-}
-
 .deck-reading img {
     max-width: 100%;
 }

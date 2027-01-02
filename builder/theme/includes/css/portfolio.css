@@ -109,44 +109,6 @@
     text-align: center;
 }
 
-/* 프로젝트 본문 */
-.portfolio-body {
-    padding: 1.5rem 2rem 2rem;
-    font-size: 1rem;
-    line-height: 1.7;
-    color: var(--body-text);
-}
-
-.portfolio-body :is(ul, ol) {
-    margin-bottom: 1.5rem;
-    list-style: none;
-}
-
-.portfolio-body li {
-    position: relative;
-    margin-bottom: 0.4rem;
-    padding-left: 1.25rem;
-}
-
-.portfolio-body ul > li::before {
-    content: "•";
-    position: absolute;
-    left: 0;
-    font-weight: bold;
-    color: var(--accent-color);
-}
-
-.portfolio-body li > :is(ul, ol) {
-    margin: 0.5rem 0 0.5rem 0.2rem;
-    padding-left: 1.2rem;
-    border-left: 1.5px solid var(--line-color);
-}
-
-.portfolio-body li > ul > li::before {
-    content: "◦";
-    color: var(--text-muted);
-}
-
 /* 본문에서 찾은 검색 결과의 발췌 */
 .search-snippet {
     font-size: 0.875rem;

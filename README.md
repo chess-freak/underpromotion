@@ -60,8 +60,8 @@ pages:
   - link: /
     sections:
       - { title: 소개, source: docs/소개.md, type: profile }
-      - { title: 프로젝트, source: docs/projects, type: portfolio }
-  - { link: /blog/, title: 블로그, source: docs/blog, type: post }
+      - { title: 프로젝트, source: docs/projects }
+  - { link: /blog/, title: 블로그, source: docs/blog }
 ```
 
 ## 더 알아보기
